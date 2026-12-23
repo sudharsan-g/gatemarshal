@@ -1,0 +1,36 @@
+{
+  "action": "requested_action",
+  "check_run": {
+    "id": 4242,
+    "name": "GateMarshal",
+    "head_sha": "abc123",
+    "app": {
+      "id": 15368,
+      "slug": "gatemarshal"
+    },
+    "pull_requests": [
+      {
+        "number": 7
+      }
+    ]
+  },
+  "repository": {
+    "id": 1,
+    "name": "payment-service",
+    "full_name": "sudharsan-g/payment-service",
+    "owner": {
+      "login": "sudharsan-g",
+      "type": "User"
+    }
+  },
+  "installation": {
+    "id": 99887766
+  },
+  "sender": {
+    "login": "tech-lead",
+    "type": "User"
+  },
+  "requested_action": {
+    "identifier": "accept"
+  }
+}

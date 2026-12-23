@@ -1,0 +1,34 @@
+{
+  "action": "created",
+  "issue": {
+    "number": 7,
+    "title": "PAY-118",
+    "pull_request": {
+      "url": "https://api.github.com/repos/sudharsan-g/payment-service/pulls/7"
+    }
+  },
+  "comment": {
+    "id": 555,
+    "body": "/gatemarshal accept moved to fraud checks",
+    "user": {
+      "login": "tech-lead",
+      "type": "User"
+    }
+  },
+  "repository": {
+    "id": 1,
+    "name": "payment-service",
+    "full_name": "sudharsan-g/payment-service",
+    "owner": {
+      "login": "sudharsan-g",
+      "type": "User"
+    }
+  },
+  "installation": {
+    "id": 99887766
+  },
+  "sender": {
+    "login": "tech-lead",
+    "type": "User"
+  }
+}

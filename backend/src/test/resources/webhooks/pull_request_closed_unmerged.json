@@ -1,0 +1,41 @@
+{
+  "action": "closed",
+  "number": 7,
+  "pull_request": {
+    "number": 7,
+    "state": "closed",
+    "title": "PAY-118: limit payment retries to 3",
+    "body": "Implements PAY-118.",
+    "draft": false,
+    "merged": false,
+    "merge_commit_sha": null,
+    "user": {
+      "login": "dev-one",
+      "type": "User"
+    },
+    "head": {
+      "ref": "story/payment-retry-limit",
+      "sha": "abc123"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "base000"
+    }
+  },
+  "repository": {
+    "id": 1,
+    "name": "payment-service",
+    "full_name": "sudharsan-g/payment-service",
+    "owner": {
+      "login": "sudharsan-g",
+      "type": "User"
+    }
+  },
+  "installation": {
+    "id": 99887766
+  },
+  "sender": {
+    "login": "dev-one",
+    "type": "User"
+  }
+}
