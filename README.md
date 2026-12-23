@@ -12,7 +12,12 @@ Built for ClaudeX Hackathon 2026 (earlier working title: StoryGraph).
 |---|---|
 | `gatemarshal` (this repo) | The app: Spring Boot backend (GitHub App), React dashboard, Claude prompts |
 | `gatemarshal-ledger` | The business rule ledger: markdown nodes for services, stories and rules, written only by the app |
-| `gatemarshal-demo-shop` | Synthetic demo services (payment, order, refund) that the GitHub App is installed on |
+| `payment-service` | Demo service: takes payment for confirmed orders (gateway retries, card verification) |
+| `checkout-service` | Demo service: prices the cart (big-order discount), validates customer details, confirms the order |
+| `refund-service` | Demo service: decides whether a refund is allowed (refund window) and whether it needs review |
+
+The three demo services are synthetic and hold no client code. Their `main` branch is "production today";
+the GitHub App is installed on them and demo pull requests carry seeded business-logic drift.
 
 ## Layout
 
