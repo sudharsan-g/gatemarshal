@@ -1,0 +1,106 @@
+# GitHub App setup (T04)
+
+GateMarshal runs as a GitHub App. GitHub sends it pull request events; it answers with a check run
+and one PR comment. This page is the one-time setup. It takes about 10 minutes.
+
+Only the owner of `sudharsan-g` can do steps 2–5, because they happen in GitHub settings.
+
+## 1. Create a webhook relay channel (anyone)
+
+GitHub cannot reach `localhost`, so webhooks go through a [smee.io](https://smee.io) channel.
+
+1. Open https://smee.io/new and copy the channel URL (`https://smee.io/AbC123...`).
+2. Generate a webhook secret:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+3. Put both in `.env` (copy `.env.example` first): `SMEE_URL=...` and `GITHUB_WEBHOOK_SECRET=...`.
+   Share them with the team privately, never in Git or a chat channel others can read.
+
+## 2. Create the App
+
+Go to **GitHub → Settings → Developer settings → GitHub Apps → New GitHub App**
+(https://github.com/settings/apps/new) and fill in:
+
+| Field | Value |
+|---|---|
+| GitHub App name | `GateMarshal` (must be unique on GitHub; if taken, `GateMarshal-sudharsan`) |
+| Homepage URL | `https://github.com/sudharsan-g/gatemarshal` |
+| Callback URL / Setup URL | leave empty |
+| Webhook → Active | ticked |
+| Webhook URL | your smee.io channel URL |
+| Webhook secret | the value from step 1 |
+| SSL verification | Enable |
+
+**Repository permissions** (leave everything else at "No access"):
+
+| Permission | Access | Why |
+|---|---|---|
+| Checks | Read and write | Post the GateMarshal check that blocks the merge |
+| Pull requests | Read and write | Read the PR and its diff, post the PR comment |
+| Issues | Read and write | Read `/gatemarshal accept <reason>` comments (PR comments are issue comments) |
+| Contents | Read and write | Read service code; write ledger commits to `gatemarshal-ledger` only (see note) |
+| Metadata | Read-only | Required by GitHub |
+
+**Subscribe to events:** Pull request, Issue comment, Check run.
+
+**Where can this GitHub App be installed?** Only on this account.
+
+Click **Create GitHub App**.
+
+> Note on Contents: the blueprint says Contents read. Ledger commits (T26) need write access to the
+> ledger repo, and a GitHub App has one permission set for every repo it is installed on.
+> GateMarshal's code only ever writes to the ledger repo. In a client deployment, a second App
+> scoped to the ledger repo would keep the service repos read-only.
+
+## 3. Get the credentials
+
+On the App's page:
+
+1. Copy the **App ID** into `.env` as `GITHUB_APP_ID`.
+2. Under **Private keys**, click **Generate a private key**. A `.pem` file downloads.
+   Save it in the repo root as `gatemarshal.private-key.pem` (git-ignored) and set
+   `GITHUB_PRIVATE_KEY_PATH=./gatemarshal.private-key.pem`. Share it with Dev 1 privately.
+
+## 4. Install the App
+
+App page → **Install App** → `sudharsan-g` → **Only select repositories**:
+
+- `payment-service`
+- `checkout-service`
+- `refund-service`
+- `gatemarshal-ledger`
+
+Do not install it on `gatemarshal` itself.
+
+## 5. Protect `main` on the three services
+
+Branch protection on private repos needs GitHub Pro (or a Team organization). On a free account,
+make the three service repos public first: they hold only synthetic demo code.
+
+For each service repo: **Settings → Branches → Add branch protection rule** (or **Rules → Rulesets**):
+
+- Branch name pattern: `main`
+- Require a pull request before merging: on (approvals: 0 for now)
+- Require status checks to pass: on, add **Build and test**
+- Add **GateMarshal** as a required check once T18 posts real checks (milestone M1, 3 Jan).
+  Adding it earlier blocks every merge, because nothing reports that check yet.
+
+## 6. Check it works
+
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+In a second terminal:
+
+```bash
+scripts/webhook-relay.sh
+```
+
+Then on the App page → **Advanced → Recent Deliveries**, click **Redeliver** on the `ping` event.
+The backend log shows `GitHub webhook accepted: event=ping`. Opening a PR on any service repo
+shows `event=pull_request`. A `401` in Recent Deliveries means the secret in `.env` does not match
+the App's webhook secret.

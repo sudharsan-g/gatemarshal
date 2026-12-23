@@ -57,6 +57,17 @@ cd backend && ./mvnw verify
 cd dashboard && npm run lint && npm run build
 ```
 
+## GitHub App and webhooks
+
+One-time setup: [docs/github-app-setup.md](docs/github-app-setup.md). To receive webhooks locally,
+run the backend and, in a second terminal:
+
+```bash
+scripts/webhook-relay.sh
+```
+
+Webhooks arrive at `POST /api/github/webhook`; requests without a valid `X-Hub-Signature-256` are rejected.
+
 ## Working agreement
 
 - Branch per task, named after its plan ID: `t12-webhook-endpoint`. Open a pull request to `main`; CI must be green.

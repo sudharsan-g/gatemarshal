@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: gatemarshal
+  config:
+    # Local runs: read secrets from the repo-root .env (git-ignored). Real environment variables win.
+    import: optional:file:../.env[.properties],optional:file:.env[.properties]
 
 management:
   endpoints:
