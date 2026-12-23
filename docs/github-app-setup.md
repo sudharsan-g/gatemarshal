@@ -102,5 +102,12 @@ scripts/webhook-relay.sh
 
 Then on the App page → **Advanced → Recent Deliveries**, click **Redeliver** on the `ping` event.
 The backend log shows `GitHub webhook accepted: event=ping`. Opening a PR on any service repo
-shows `event=pull_request`. A `401` in Recent Deliveries means the secret in `.env` does not match
-the App's webhook secret.
+shows `event=pull_request`.
+
+Recent Deliveries always shows smee.io's reply (200), not the backend's, so look at the relay
+terminal: `POST http://localhost:8080/api/github/webhook - 202` is good; `- 401` means the secret in
+`.env` does not match the App's webhook secret.
+
+On Windows, run the backend with `backend\mvnw.cmd spring-boot:run`, and the relay without bash:
+`npx smee-client --url <SMEE_URL> --target http://localhost:8080/api/github/webhook`.
+Only one relay should listen on a smee channel at a time, or every event goes to all of them.
