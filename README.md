@@ -1,1 +1,59 @@
-# gatemarshal
+# GateMarshal
+
+GateMarshal checks every pull request against its user story and against a business rule ledger,
+and blocks the merge when the code drifts from the business logic the story asked for.
+Only an authorized reviewer can accept a drift; approvals by bots and AI agents are ignored.
+
+Built for ClaudeX Hackathon 2026 (earlier working title: StoryGraph).
+
+## Repositories
+
+| Repo | What it holds |
+|---|---|
+| `gatemarshal` (this repo) | The app: Spring Boot backend (GitHub App), React dashboard, Claude prompts |
+| `gatemarshal-ledger` | The business rule ledger: markdown nodes for services, stories and rules, written only by the app |
+| `gatemarshal-demo-shop` | Synthetic demo services (payment, order, refund) that the GitHub App is installed on |
+
+## Layout
+
+```
+backend/     Spring Boot 4 app, Java 17 (webhooks, GitHub checks, Claude calls, ledger writer)
+dashboard/   React + Vite + TypeScript (graph, drift history, rules, Ask the graph)
+prompts/     Claude prompts and JSON output schemas
+```
+
+## Run locally
+
+Needs Java 17+ and Node 22+.
+
+```bash
+cp .env.example .env    # then fill in values as the setup tasks are done
+```
+
+Backend on http://localhost:8080:
+
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+Dashboard on http://localhost:5173 (calls to `/api` are forwarded to the backend):
+
+```bash
+cd dashboard && npm install && npm run dev
+```
+
+Checks run by CI on every push and pull request:
+
+```bash
+cd backend && ./mvnw verify
+```
+
+```bash
+cd dashboard && npm run lint && npm run build
+```
+
+## Working agreement
+
+- Branch per task, named after its plan ID: `t12-webhook-endpoint`. Open a pull request to `main`; CI must be green.
+- Never commit secrets. `.env` and `*.pem` are git-ignored.
+- Plan, owners and dates: see the team's `GateMarshal_Build_Plan.xlsx`.

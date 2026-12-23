@@ -1,0 +1,27 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: gatemarshal
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# Filled in by later tasks; values come from environment variables (see ../.env.example).
+gatemarshal:
+  github:
+    app-id: ${GITHUB_APP_ID:}
+    private-key-path: ${GITHUB_PRIVATE_KEY_PATH:}
+    webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
+  claude:
+    api-key: ${ANTHROPIC_API_KEY:}
+  tracker:
+    base-url: ${JIRA_BASE_URL:}
+    email: ${JIRA_EMAIL:}
+    api-token: ${JIRA_API_TOKEN:}
+  ledger:
+    repo: ${LEDGER_REPO:}
