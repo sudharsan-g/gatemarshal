@@ -1,0 +1,55 @@
+{
+  "schema_version": "0",
+  "verdict": "no_drift",
+  "summary": "Payments are tried at most 3 times and the customer is told when payment fails, as PAY-118 asks.",
+  "story": {"key": "PAY-118", "title": "Limit payment retries to 3"},
+  "vague_story": {"is_vague": false, "reason": null, "questions": []},
+  "rules": [
+    {
+      "key": "payment.max_attempts",
+      "statement": "A payment is attempted at most 3 times.",
+      "status": "changed",
+      "story_quote": "A failed payment is tried at most 3 times in total.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 9, "line_end": 9,
+        "snippet": "static final int MAX_ATTEMPTS = 3;"
+      }
+    },
+    {
+      "key": "payment.failure_notice",
+      "statement": "The customer is notified when all payment attempts fail.",
+      "status": "added",
+      "story_quote": "After the last failed attempt, the customer is told the payment failed.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 28, "line_end": 29,
+        "snippet": "notifier.paymentFailed(order);\n        return PaymentStatus.PAYMENT_FAILED;"
+      }
+    }
+  ],
+  "matches": [
+    {
+      "rule_key": "payment.max_attempts",
+      "story_quote": "A failed payment is tried at most 3 times in total.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 23, "line_end": 27,
+        "snippet": "for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {\n            if (gateway.charge(order.id(), order.amount())) {\n                return PaymentStatus.PAID;\n            }\n        }"
+      },
+      "explanation": "The charge loop stops after MAX_ATTEMPTS, which is now 3."
+    },
+    {
+      "rule_key": "payment.failure_notice",
+      "story_quote": "After the last failed attempt, the customer is told the payment failed.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 28, "line_end": 28,
+        "snippet": "notifier.paymentFailed(order);"
+      },
+      "explanation": "The customer notifier is called once the loop has used up all attempts."
+    }
+  ],
+  "drifts": [],
+  "release_note": "Failed payments are now retried at most 3 times instead of 5, and the customer gets a message when payment fails."
+}

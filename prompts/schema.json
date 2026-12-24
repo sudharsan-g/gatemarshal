@@ -1,0 +1,169 @@
+{
+  "type": "object",
+  "description": "GateMarshal drift-check result for one pull request: does the code do what the linked story says, in business terms?",
+  "additionalProperties": false,
+  "required": ["schema_version", "verdict", "summary", "story", "vague_story", "rules", "matches", "drifts", "release_note"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0",
+      "description": "Version of this schema. Always \"0\"."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["no_drift", "drift", "needs_clarification", "no_story"],
+      "description": "no_drift: the code does what the story says. drift: at least one entry in drifts. needs_clarification: the story is too vague to check against (see vague_story); drifts may still list clear problems. no_story: the PR links no story."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One sentence for the check title, in business language, e.g. \"Gateway timeouts are retried without limit; PAY-118 allows 3 attempts.\""
+    },
+    "story": {
+      "type": "object",
+      "description": "The story the PR was checked against.",
+      "additionalProperties": false,
+      "required": ["key", "title"],
+      "properties": {
+        "key": {"type": ["string", "null"], "description": "Tracker key, e.g. \"PAY-118\". Null when verdict is no_story."},
+        "title": {"type": ["string", "null"], "description": "Story title as written in the tracker."}
+      }
+    },
+    "vague_story": {
+      "type": "object",
+      "description": "Whether the story is too vague to tell drift from intent.",
+      "additionalProperties": false,
+      "required": ["is_vague", "reason", "questions"],
+      "properties": {
+        "is_vague": {"type": "boolean", "description": "True when the story states no checkable rule (no numbers, limits, outcomes or who may do what) for what the code changes."},
+        "reason": {"type": ["string", "null"], "description": "Why it is vague. Null when is_vague is false."},
+        "questions": {
+          "type": "array",
+          "description": "Questions for the story owner that would make it checkable. Empty when is_vague is false.",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "Business rules this PR touches: limits, thresholds, outcomes, permissions. Not code structure.",
+      "items": {"$ref": "#/$defs/rule"}
+    },
+    "matches": {
+      "type": "array",
+      "description": "Places where the code does what the story says. Each needs both the story sentence and the code line.",
+      "items": {"$ref": "#/$defs/match"}
+    },
+    "drifts": {
+      "type": "array",
+      "description": "Business-logic differences between story and code. Empty when verdict is no_drift. Refactors that keep behaviour (e.g. a loop replaced by one query) are not drift.",
+      "items": {
+        "anyOf": [
+          {"$ref": "#/$defs/extra_drift"},
+          {"$ref": "#/$defs/missing_drift"},
+          {"$ref": "#/$defs/changed_drift"}
+        ]
+      }
+    },
+    "release_note": {
+      "type": "string",
+      "description": "What changes for customers or the business if this PR ships as it is, in 1-3 plain sentences. Mentions unresolved drift."
+    }
+  },
+  "$defs": {
+    "code_ref": {
+      "type": "object",
+      "description": "Lines in the PR's head commit.",
+      "additionalProperties": false,
+      "required": ["file", "line_start", "line_end", "snippet"],
+      "properties": {
+        "file": {"type": "string", "description": "Repository-relative path, e.g. \"src/main/java/com/shopflow/payment/PaymentService.java\"."},
+        "line_start": {"type": "integer", "description": "First line, 1-based."},
+        "line_end": {"type": "integer", "description": "Last line, 1-based; equal to line_start for one line."},
+        "snippet": {"type": "string", "description": "The code on those lines, copied exactly, so the reference can be verified."}
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "statement", "status", "story_quote", "code_ref"],
+      "properties": {
+        "key": {"type": "string", "description": "Stable lower-case dotted id, e.g. \"payment.max_attempts\". Reuse the ledger key when the rule already exists."},
+        "statement": {"type": "string", "description": "The rule as the code now implements it, in one business sentence, e.g. \"A payment is attempted at most 3 times.\""},
+        "status": {
+          "type": "string",
+          "enum": ["added", "changed", "removed", "unchanged"],
+          "description": "Effect of this PR on the rule compared with the base branch."
+        },
+        "story_quote": {"type": ["string", "null"], "description": "Exact sentence from the story that states the rule. Null if the story does not mention it."},
+        "code_ref": {
+          "anyOf": [{"$ref": "#/$defs/code_ref"}, {"type": "null"}],
+          "description": "Where the code implements the rule. Null when status is removed."
+        }
+      }
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_key", "story_quote", "code_ref", "explanation"],
+      "properties": {
+        "rule_key": {"type": ["string", "null"], "description": "Key of the rule in rules, if any."},
+        "story_quote": {"type": "string", "description": "Exact sentence from the story."},
+        "code_ref": {"$ref": "#/$defs/code_ref"},
+        "explanation": {"type": "string", "description": "Why this code satisfies that sentence, in one sentence."}
+      }
+    },
+    "extra_drift": {
+      "type": "object",
+      "description": "The code does something the story does not ask for.",
+      "additionalProperties": false,
+      "required": ["type", "rule_key", "title", "story_quote", "code_ref", "explanation", "confidence"],
+      "properties": {
+        "type": {"type": "string", "const": "extra"},
+        "rule_key": {"type": ["string", "null"], "description": "Key of the affected rule in rules, if any."},
+        "title": {"type": "string", "description": "Short headline, e.g. \"Manager approval removed for orders over 50,000\"."},
+        "story_quote": {"type": ["string", "null"], "description": "Closest story sentence, if one is relevant; otherwise null."},
+        "code_ref": {"$ref": "#/$defs/code_ref"},
+        "explanation": {"type": "string", "description": "What the code does that the story does not say, and the business effect."},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+    "missing_drift": {
+      "type": "object",
+      "description": "The story asks for something the code does not do.",
+      "additionalProperties": false,
+      "required": ["type", "rule_key", "title", "story_quote", "code_ref", "explanation", "confidence"],
+      "properties": {
+        "type": {"type": "string", "const": "missing"},
+        "rule_key": {"type": ["string", "null"], "description": "Key of the affected rule in rules, if any."},
+        "title": {"type": "string", "description": "Short headline."},
+        "story_quote": {"type": "string", "description": "Exact story sentence that is not implemented."},
+        "code_ref": {
+          "anyOf": [{"$ref": "#/$defs/code_ref"}, {"type": "null"}],
+          "description": "Where it would be expected, if there is an obvious place; otherwise null."
+        },
+        "explanation": {"type": "string", "description": "What is missing and the business effect."},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+    "changed_drift": {
+      "type": "object",
+      "description": "Both mention the rule but disagree, e.g. a different limit or outcome.",
+      "additionalProperties": false,
+      "required": ["type", "rule_key", "title", "story_quote", "code_ref", "explanation", "confidence"],
+      "properties": {
+        "type": {"type": "string", "const": "changed"},
+        "rule_key": {"type": ["string", "null"], "description": "Key of the affected rule in rules, if any."},
+        "title": {"type": "string", "description": "Short headline."},
+        "story_quote": {"type": "string", "description": "Exact story sentence."},
+        "code_ref": {"$ref": "#/$defs/code_ref"},
+        "explanation": {"type": "string", "description": "How the code differs from the sentence, and the business effect."},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "medium", "low"],
+      "description": "high: the story and code clearly disagree. low: it depends on how the story is read; say so in explanation."
+    }
+  }
+}

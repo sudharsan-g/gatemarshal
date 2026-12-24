@@ -1,0 +1,65 @@
+{
+  "schema_version": "0",
+  "verdict": "needs_clarification",
+  "summary": "PAY-185 asks for a faster checkout but sets no rules; the PR skips card verification and manager approval.",
+  "story": {"key": "PAY-185", "title": "Faster checkout for returning customers"},
+  "vague_story": {
+    "is_vague": true,
+    "reason": "The story asks for a faster checkout for returning customers but does not say which checks may be skipped, or who counts as a returning customer.",
+    "questions": [
+      "May returning customers skip card verification?",
+      "Do orders over 50,000 still need manager approval for returning customers?",
+      "How many paid orders make a customer a returning customer?"
+    ]
+  },
+  "rules": [
+    {
+      "key": "payment.card_verification",
+      "statement": "Card verification is required only for customers with fewer than 3 paid orders.",
+      "status": "changed",
+      "story_quote": null,
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 26, "line_end": 28,
+        "snippet": "if (!order.returningCustomer() && !order.cardVerified()) {\n            return PaymentStatus.VERIFICATION_REQUIRED;\n        }"
+      }
+    },
+    {
+      "key": "payment.manager_approval",
+      "statement": "Orders over 50,000 no longer wait for manager approval before payment.",
+      "status": "removed",
+      "story_quote": null,
+      "code_ref": null
+    }
+  ],
+  "matches": [],
+  "drifts": [
+    {
+      "type": "extra",
+      "rule_key": "payment.card_verification",
+      "title": "Returning customers skip card verification",
+      "story_quote": "Make checkout faster for returning customers.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 26, "line_end": 28,
+        "snippet": "if (!order.returningCustomer() && !order.cardVerified()) {\n            return PaymentStatus.VERIFICATION_REQUIRED;\n        }"
+      },
+      "explanation": "Customers with 3 or more paid orders are charged without card verification. The story asks for speed but does not say verification may be skipped.",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "rule_key": "payment.manager_approval",
+      "title": "Manager approval removed for orders over 50,000",
+      "story_quote": null,
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 25, "line_end": 28,
+        "snippet": "public PaymentStatus pay(Order order) {\n        if (!order.returningCustomer() && !order.cardVerified()) {\n            return PaymentStatus.VERIFICATION_REQUIRED;\n        }"
+      },
+      "explanation": "The approval check and ApprovalService are deleted, so any order, of any amount and from any customer, is charged without a manager's approval. PAY-140 added that rule; nothing in PAY-185 removes it.",
+      "confidence": "high"
+    }
+  ],
+  "release_note": "Returning customers would be charged without card verification, and orders over 50,000 would no longer wait for manager approval. Neither is stated in PAY-185; the story owner should confirm before this ships."
+}

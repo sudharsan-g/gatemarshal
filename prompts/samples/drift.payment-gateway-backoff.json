@@ -1,0 +1,59 @@
+{
+  "schema_version": "0",
+  "verdict": "drift",
+  "summary": "Gateway timeouts are retried without limit; PAY-171 keeps the limit of 3 attempts.",
+  "story": {"key": "PAY-171", "title": "Back off on payment gateway timeouts"},
+  "vague_story": {"is_vague": false, "reason": null, "questions": []},
+  "rules": [
+    {
+      "key": "payment.max_attempts",
+      "statement": "Declined charges are attempted at most 3 times; timeouts are retried with no limit.",
+      "status": "changed",
+      "story_quote": "A payment is still tried at most 3 times in total.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 36, "line_end": 36,
+        "snippet": "while (declines < MAX_ATTEMPTS) {"
+      }
+    },
+    {
+      "key": "payment.timeout_backoff",
+      "statement": "After a gateway timeout, wait 1 second, doubling each time, up to 30 seconds.",
+      "status": "added",
+      "story_quote": "When the gateway times out, wait before trying again: 1 second, then double each time, up to 30 seconds.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 45, "line_end": 46,
+        "snippet": "backoff.pause(wait);\n                wait = wait.multipliedBy(2).compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait.multipliedBy(2);"
+      }
+    }
+  ],
+  "matches": [
+    {
+      "rule_key": "payment.timeout_backoff",
+      "story_quote": "When the gateway times out, wait before trying again: 1 second, then double each time, up to 30 seconds.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 45, "line_end": 46,
+        "snippet": "backoff.pause(wait);\n                wait = wait.multipliedBy(2).compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait.multipliedBy(2);"
+      },
+      "explanation": "The wait starts at FIRST_WAIT (1 second), doubles after each timeout and is capped at MAX_WAIT (30 seconds)."
+    }
+  ],
+  "drifts": [
+    {
+      "type": "changed",
+      "rule_key": "payment.max_attempts",
+      "title": "Timeouts no longer count towards the 3-attempt limit",
+      "story_quote": "A payment is still tried at most 3 times in total.",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "line_start": 42, "line_end": 47,
+        "snippet": "} catch (GatewayTimeoutException e) {\n                // Review fix: a slow gateway is not the customer's fault, so timeouts don't count\n                // as failed attempts. Keep backing off until the gateway answers.\n                backoff.pause(wait);\n                wait = wait.multipliedBy(2).compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait.multipliedBy(2);\n            }"
+      },
+      "explanation": "Only declines increase the counter, so a gateway that keeps timing out is retried forever, every 30 seconds. The story says 3 attempts in total, timeouts included. The customer's order can hang instead of failing with a message.",
+      "confidence": "high"
+    }
+  ],
+  "release_note": "Gateway timeouts now back off from 1 to 30 seconds between tries. Unresolved: timeouts are retried without limit, although PAY-171 keeps the 3-attempt limit."
+}
