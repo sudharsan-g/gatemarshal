@@ -19,6 +19,7 @@ gatemarshal:
   github:
     app-id: ${GITHUB_APP_ID:}
     private-key-path: ${GITHUB_PRIVATE_KEY_PATH:}
+    api-url: ${GITHUB_API_URL:https://api.github.com}
     webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
   claude:
     api-key: ${ANTHROPIC_API_KEY:}

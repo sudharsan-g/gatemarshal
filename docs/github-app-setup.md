@@ -111,3 +111,26 @@ terminal: `POST http://localhost:8080/api/github/webhook - 202` is good; `- 401`
 On Windows, run the backend with `backend\mvnw.cmd spring-boot:run`, and the relay without bash:
 `npx smee-client --url <SMEE_URL> --target http://localhost:8080/api/github/webhook`.
 Only one relay should listen on a smee channel at a time, or every event goes to all of them.
+
+## Check the App credentials (T13)
+
+Start the backend with `.env` filled in (`GITHUB_APP_ID`, `GITHUB_PRIVATE_KEY_PATH`). A few
+seconds after startup it signs in as the App and logs one of these:
+
+```
+GitHub App authenticated: GateMarshal (id 6026569), bot account <slug>[bot]
+GitHub App authentication failed: ...
+GitHub App not configured (GITHUB_APP_ID / GITHUB_PRIVATE_KEY_PATH): GateMarshal cannot call GitHub
+```
+
+- *private key not found*: the path in `.env` is relative to the repo root. Use forward slashes on
+  Windows, e.g. `./gatemarshal.private-key.pem`.
+- *401 "A JSON web token could not be decoded"* or *"Integration not found"*: the App ID and the
+  key belong to different Apps, or the key was revoked; generate a new key.
+- *401 "'Expiration time' claim ('exp') is too far in the future"* or *"'Issued at' claim ... in
+  the future"*: the computer's clock is wrong; turn on automatic time sync.
+
+`GitHubClient` (package `com.gatemarshal.github.api`) then makes every call as the App's
+installation on the repo: PR details, changed files, the diff, file contents at a commit, creating
+and updating the GateMarshal check run (with up to 3 buttons), and one GateMarshal comment per PR
+that is edited on each re-check instead of posting a new one.
