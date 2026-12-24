@@ -28,4 +28,8 @@ final class Fixtures {
     static JsonNode json(String name) {
         return JSON.readTree(bytes(name));
     }
+
+    static WebhookPayload payload(String name) {
+        return new WebhookPayload(json(name));
+    }
 }

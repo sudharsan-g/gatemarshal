@@ -1,7 +1,15 @@
-package com.gatemarshal.github.event;
+package com.gatemarshal.github.dto;
+
+import lombok.Builder;
+import lombok.Value;
 
 /** A GitHub account that caused an event. {@code type} is "User", "Bot" or "Organization". */
-public record Actor(String login, String type) {
+@Value
+@Builder
+public class ActorDto {
+
+    String login;
+    String type;
 
     /** True for GitHub App and bot accounts. Finer AI-agent filtering lives in the approval policy (T23). */
     public boolean isBot() {

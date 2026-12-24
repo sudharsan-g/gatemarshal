@@ -24,7 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import com.gatemarshal.github.event.GateMarshalEventHandler;
+import com.gatemarshal.github.handler.GateMarshalEventHandler;
 
 @SpringBootTest(properties = {
     "gatemarshal.github.webhook-secret=test-secret",

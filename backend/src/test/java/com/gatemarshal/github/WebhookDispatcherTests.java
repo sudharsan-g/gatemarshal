@@ -12,11 +12,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
-import com.gatemarshal.github.WebhookDispatcher.Route;
-import com.gatemarshal.github.event.CheckRunActionEvent;
-import com.gatemarshal.github.event.GateMarshalEventHandler;
-import com.gatemarshal.github.event.PullRequestCommentEvent;
-import com.gatemarshal.github.event.PullRequestEvent;
+import com.gatemarshal.github.dto.CheckRunActionEventDto;
+import com.gatemarshal.github.dto.PullRequestCommentEventDto;
+import com.gatemarshal.github.dto.PullRequestEventDto;
+import com.gatemarshal.github.handler.GateMarshalEventHandler;
 
 class WebhookDispatcherTests {
 
@@ -26,72 +25,72 @@ class WebhookDispatcherTests {
     @BeforeEach
     void setUp() {
         handler = mock(GateMarshalEventHandler.class);
-        dispatcher = new WebhookDispatcher(new WebhookPayloadParser(), handler, "6026569");
+        dispatcher = new WebhookDispatcher(new WebhookEventMapper(), handler, "6026569");
     }
 
-    private Route route(String event, String fixture) {
-        return dispatcher.route(event, "d-1", Fixtures.json(fixture));
+    private WebhookRoute route(String event, String fixture) {
+        return dispatcher.route(event, "d-1", Fixtures.payload(fixture));
     }
 
     @Test
-    void openedPullRequestIsCheckedWithParsedFields() {
-        Route r = route("pull_request", "pull_request_opened.json");
-        assertThat(r.ignored()).isFalse();
-        r.work().run();
+    void openedPullRequestIsCheckedWithMappedFields() {
+        WebhookRoute route = route("pull_request", "pull_request_opened.json");
+        assertThat(route.isIgnored()).isFalse();
+        route.getWork().run();
 
-        ArgumentCaptor<PullRequestEvent> captor = ArgumentCaptor.forClass(PullRequestEvent.class);
+        ArgumentCaptor<PullRequestEventDto> captor = ArgumentCaptor.forClass(PullRequestEventDto.class);
         verify(handler).onPullRequestUpdated(captor.capture());
-        PullRequestEvent e = captor.getValue();
-        assertThat(e.repo().fullName()).isEqualTo("sudharsan-g/payment-service");
-        assertThat(e.repo().installationId()).isEqualTo(99887766L);
-        assertThat(e.number()).isEqualTo(7);
-        assertThat(e.title()).isEqualTo("PAY-118: limit payment retries to 3");
-        assertThat(e.headRef()).isEqualTo("story/payment-retry-limit");
-        assertThat(e.headSha()).isEqualTo("abc123");
-        assertThat(e.baseRef()).isEqualTo("main");
-        assertThat(e.author().login()).isEqualTo("dev-one");
-        assertThat(e.deliveryId()).isEqualTo("d-1");
+        PullRequestEventDto event = captor.getValue();
+        assertThat(event.getRepo().getFullName()).isEqualTo("sudharsan-g/payment-service");
+        assertThat(event.getRepo().getInstallationId()).isEqualTo(99887766L);
+        assertThat(event.getNumber()).isEqualTo(7);
+        assertThat(event.getTitle()).isEqualTo("PAY-118: limit payment retries to 3");
+        assertThat(event.getHeadRef()).isEqualTo("story/payment-retry-limit");
+        assertThat(event.getHeadSha()).isEqualTo("abc123");
+        assertThat(event.getBaseRef()).isEqualTo("main");
+        assertThat(event.getAuthor().getLogin()).isEqualTo("dev-one");
+        assertThat(event.getDeliveryId()).isEqualTo("d-1");
     }
 
     @Test
     void newCommitsTriggerRecheck() {
-        route("pull_request", "pull_request_synchronize.json").work().run();
+        route("pull_request", "pull_request_synchronize.json").getWork().run();
         verify(handler).onPullRequestUpdated(any());
     }
 
     @Test
     void mergedPullRequestGoesToLedger() {
-        route("pull_request", "pull_request_closed_merged.json").work().run();
-        ArgumentCaptor<PullRequestEvent> captor = ArgumentCaptor.forClass(PullRequestEvent.class);
+        route("pull_request", "pull_request_closed_merged.json").getWork().run();
+        ArgumentCaptor<PullRequestEventDto> captor = ArgumentCaptor.forClass(PullRequestEventDto.class);
         verify(handler).onPullRequestMerged(captor.capture());
-        assertThat(captor.getValue().mergeCommitSha()).isEqualTo("m3rg3d");
+        assertThat(captor.getValue().getMergeCommitSha()).isEqualTo("m3rg3d");
     }
 
     @Test
     void humanCommandIsRouted() {
-        route("issue_comment", "issue_comment_command.json").work().run();
-        ArgumentCaptor<PullRequestCommentEvent> captor = ArgumentCaptor.forClass(PullRequestCommentEvent.class);
+        route("issue_comment", "issue_comment_command.json").getWork().run();
+        ArgumentCaptor<PullRequestCommentEventDto> captor = ArgumentCaptor.forClass(PullRequestCommentEventDto.class);
         verify(handler).onCommand(captor.capture());
-        assertThat(captor.getValue().pullRequestNumber()).isEqualTo(7);
-        assertThat(captor.getValue().commenter().login()).isEqualTo("tech-lead");
-        assertThat(captor.getValue().body()).startsWith("/gatemarshal accept");
+        assertThat(captor.getValue().getPullRequestNumber()).isEqualTo(7);
+        assertThat(captor.getValue().getCommenter().getLogin()).isEqualTo("tech-lead");
+        assertThat(captor.getValue().getBody()).startsWith("/gatemarshal accept");
     }
 
     @Test
     void checkRunButtonIsRouted() {
-        route("check_run", "check_run_requested_action.json").work().run();
-        ArgumentCaptor<CheckRunActionEvent> captor = ArgumentCaptor.forClass(CheckRunActionEvent.class);
+        route("check_run", "check_run_requested_action.json").getWork().run();
+        ArgumentCaptor<CheckRunActionEventDto> captor = ArgumentCaptor.forClass(CheckRunActionEventDto.class);
         verify(handler).onCheckRunAction(captor.capture());
-        CheckRunActionEvent e = captor.getValue();
-        assertThat(e.actionIdentifier()).isEqualTo("accept");
-        assertThat(e.checkRunId()).isEqualTo(4242L);
-        assertThat(e.pullRequestNumbers()).containsExactly(7);
-        assertThat(e.sender().login()).isEqualTo("tech-lead");
+        CheckRunActionEventDto event = captor.getValue();
+        assertThat(event.getActionIdentifier()).isEqualTo("accept");
+        assertThat(event.getCheckRunId()).isEqualTo(4242L);
+        assertThat(event.getPullRequestNumbers()).containsExactly(7);
+        assertThat(event.getSender().getLogin()).isEqualTo("tech-lead");
     }
 
     @Test
     void rerunOfOurCheckTriggersRecheck() {
-        route("check_run", "check_run_rerequested.json").work().run();
+        route("check_run", "check_run_rerequested.json").getWork().run();
         verify(handler).onRecheckRequested(any());
     }
 
@@ -110,19 +109,20 @@ class WebhookDispatcherTests {
         "push,          ping.json",
     })
     void irrelevantEventsAreIgnored(String event, String fixture) {
-        Route r = route(event, fixture);
-        assertThat(r.ignored()).as(r.description()).isTrue();
+        WebhookRoute route = route(event, fixture);
+        assertThat(route.isIgnored()).as(route.getDescription()).isTrue();
         verifyNoInteractions(handler);
     }
 
     @Test
     void checkRunActionsAreIgnoredWhenAppIdIsNotConfigured() {
-        WebhookDispatcher noAppId = new WebhookDispatcher(new WebhookPayloadParser(), handler, "");
-        assertThat(noAppId.route("check_run", "d-1", Fixtures.json("check_run_requested_action.json")).ignored()).isTrue();
+        WebhookDispatcher noAppId = new WebhookDispatcher(new WebhookEventMapper(), handler, "");
+        WebhookRoute route = noAppId.route("check_run", "d-1", Fixtures.payload("check_run_requested_action.json"));
+        assertThat(route.isIgnored()).isTrue();
     }
 
     @Test
     void missingEventHeaderIsIgnored() {
-        assertThat(dispatcher.route(null, "d-1", Fixtures.json("ping.json")).ignored()).isTrue();
+        assertThat(dispatcher.route(null, "d-1", Fixtures.payload("ping.json")).isIgnored()).isTrue();
     }
 }
