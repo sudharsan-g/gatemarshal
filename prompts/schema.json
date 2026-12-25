@@ -16,7 +16,7 @@
     },
     "summary": {
       "type": "string",
-      "description": "One sentence for the check title, in business language, e.g. \"Gateway timeouts are retried without limit; PAY-1 allows 3 attempts.\""
+      "description": "One sentence for the check title, in business language, e.g. \"Gateway timeouts are retried without limit; PAY-5 allows 3 attempts.\""
     },
     "story": {
       "type": "object",
@@ -24,7 +24,7 @@
       "additionalProperties": false,
       "required": ["key", "title"],
       "properties": {
-        "key": {"type": ["string", "null"], "description": "Tracker key, e.g. \"PAY-1\". Null when verdict is no_story."},
+        "key": {"type": ["string", "null"], "description": "Tracker key, e.g. \"PAY-5\". Null when verdict is no_story."},
         "title": {"type": ["string", "null"], "description": "Story title as written in the tracker."}
       }
     },

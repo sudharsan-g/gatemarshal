@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Stand-in for Claude until the API key and client (T16) arrive: answers with the sample output in
- * prompts/samples whose story key matches the PR's story (PAY-1, PAY-3, PAY-4). The rest of
+ * prompts/samples whose story key matches the PR's story (PAY-5, PAY-7, PAY-8). The rest of
  * the flow (check run, PR comment) is the real one.
  */
 @Slf4j
@@ -43,7 +43,7 @@ public class SampleDriftChecker implements DriftChecker {
         return "sample output (Claude is not connected yet)";
     }
 
-    /** Story keys that have a sample, e.g. [PAY-1, PAY-3, PAY-4]. */
+    /** Story keys that have a sample, e.g. [PAY-5, PAY-7, PAY-8]. */
     public Set<String> getStoryKeys() {
         return samples().keySet();
     }

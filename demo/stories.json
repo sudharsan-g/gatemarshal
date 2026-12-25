@@ -1,13 +1,195 @@
 {
-  "about": "GateMarshal demo storyline (T08). scripts/seed_jira.py creates these issues in Jira (T09) in this order, so in empty projects they get exactly these keys. Description lines starting with '- ' become bullet points; 'plan' becomes the ideation-plan comment.",
+  "about": "GateMarshal demo storyline (T08). Sprints 1-5 happened before GateMarshal: those stories are Done and their code is already on main. GateMarshal is installed at the start of sprint 6 and records stories from then on. scripts/seed_jira.py creates the issues in this order, so in empty projects they get exactly these keys. Description lines starting with '- ' become bullet points; 'plan' becomes the ideation-plan comment.",
   "projects": {
-    "PAY": {"name": "Payments", "service": "payment-service"},
-    "CHK": {"name": "Checkout", "service": "checkout-service"},
-    "REF": {"name": "Refunds", "service": "refund-service"}
+    "PAY": {
+      "name": "Payments",
+      "service": "payment-service"
+    },
+    "CHK": {
+      "name": "Checkout",
+      "service": "checkout-service"
+    },
+    "REF": {
+      "name": "Refunds",
+      "service": "refund-service"
+    }
   },
   "issues": [
     {
-      "key": "PAY-1", "type": "Story", "sprint": 1, "service": "payment-service",
+      "key": "PAY-1",
+      "type": "Story",
+      "sprint": 1,
+      "service": "payment-service",
+      "summary": "Take card payments for confirmed orders",
+      "description": [
+        "As a shop, we need to charge the customer's card when an order is confirmed.",
+        "Rules:",
+        "- A confirmed order is charged through the payment gateway.",
+        "- The payment status is PAID when the charge goes through, FAILED when it doesn't."
+      ],
+      "plan": "Plan: PaymentService with POST /payments and a PaymentGateway interface so the real card gateway can be plugged in later.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "PAY-2",
+      "type": "Task",
+      "sprint": 1,
+      "service": "payment-service",
+      "summary": "Simulated gateway for local testing",
+      "description": [
+        "Developers and CI need a gateway that always works without real cards."
+      ],
+      "plan": "Plan: SimulatedGateway implements PaymentGateway and accepts every charge. Only for local runs and tests.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "PAY-3",
+      "type": "Story",
+      "sprint": 2,
+      "service": "payment-service",
+      "summary": "Charge only verified cards",
+      "description": [
+        "Chargebacks went up after we started taking unverified cards.",
+        "Rules:",
+        "- A card that is not verified is never charged.",
+        "- Until the card is verified, the payment status is VERIFICATION_REQUIRED."
+      ],
+      "plan": "Plan: add cardVerified to Order and check it first in PaymentService.pay, before any charge.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "PAY-4",
+      "type": "Story",
+      "sprint": 4,
+      "service": "payment-service",
+      "summary": "Retry failed charges",
+      "description": [
+        "The gateway declines some charges that go through a moment later.",
+        "Rules:",
+        "- A failed charge is tried again, up to 5 attempts in total.",
+        "- If all 5 attempts fail, the payment is FAILED."
+      ],
+      "plan": "Plan: loop up to MAX_ATTEMPTS = 5 around gateway.charge in PaymentService.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "CHK-1",
+      "type": "Story",
+      "sprint": 1,
+      "service": "checkout-service",
+      "summary": "Price the cart and confirm the order",
+      "description": [
+        "Customers need to place an order and see what they pay.",
+        "Rules:",
+        "- The total is the subtotal minus any discount.",
+        "- A valid order is CONFIRMED."
+      ],
+      "plan": "Plan: CheckoutService with POST /checkout returning status, discount and total.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "CHK-2",
+      "type": "Story",
+      "sprint": 2,
+      "service": "checkout-service",
+      "summary": "Phone number is required at checkout",
+      "description": [
+        "Delivery partners call customers before delivery.",
+        "Rules:",
+        "- An order without a phone number is rejected with REJECTED_INVALID_PHONE."
+      ],
+      "plan": "Plan: reject a missing or blank phone in CheckoutService before pricing.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "CHK-3",
+      "type": "Story",
+      "sprint": 3,
+      "service": "checkout-service",
+      "summary": "10% off big orders",
+      "description": [
+        "Marketing wants to push larger baskets.",
+        "Rules:",
+        "- An order with a subtotal above 5,000 gets 10% off.",
+        "- Orders of 5,000 or less get no discount."
+      ],
+      "plan": "Plan: BIG_ORDER = 5,000 and BIG_ORDER_RATE = 10% in CheckoutService.discount.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "CHK-4",
+      "type": "Story",
+      "sprint": 5,
+      "service": "checkout-service",
+      "summary": "Show the discount and the total on the confirmation",
+      "description": [
+        "Customers asked how much they saved.",
+        "Rules:",
+        "- The order confirmation shows the discount and the final total to pay."
+      ],
+      "plan": "Plan: CheckoutResult carries discount and total next to the status.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "REF-1",
+      "type": "Story",
+      "sprint": 1,
+      "service": "refund-service",
+      "summary": "Customers can request a refund",
+      "description": [
+        "Customers need a way to ask for their money back.",
+        "Rules:",
+        "- Every refund request waits for a manager's review (PENDING_REVIEW)."
+      ],
+      "plan": "Plan: RefundService with POST /refunds; every request is PENDING_REVIEW for now.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "REF-2",
+      "type": "Story",
+      "sprint": 3,
+      "service": "refund-service",
+      "summary": "Refunds only within 15 days of the order",
+      "description": [
+        "Old orders were being refunded after the goods were used.",
+        "Rules:",
+        "- A refund can be requested up to 15 days after the order date.",
+        "- Later requests are rejected with REJECTED_WINDOW_EXPIRED."
+      ],
+      "plan": "Plan: REFUND_WINDOW_DAYS = 15, measured from the order date with an injectable Clock for tests.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "REF-3",
+      "type": "Bug",
+      "sprint": 5,
+      "service": "refund-service",
+      "summary": "Refunds requested on day 15 were rejected",
+      "description": [
+        "A customer asking on the 15th day was told the window had expired.",
+        "Expected:",
+        "- A request on day 15 after the order is still allowed.",
+        "- A request on day 16 is rejected."
+      ],
+      "plan": "Plan: compare age > REFUND_WINDOW_DAYS instead of >=, and add boundary tests for day 15 and day 16.",
+      "status": "Done",
+      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+    },
+    {
+      "key": "PAY-5",
+      "type": "Story",
+      "sprint": 6,
+      "service": "payment-service",
       "summary": "Limit payment retries to 3",
       "description": [
         "As a customer, I don't want my card charged again and again when a payment keeps failing.",
@@ -18,11 +200,15 @@
       ],
       "plan": "Plan: change MAX_ATTEMPTS from 5 to 3 in PaymentService, add a CustomerNotifier that sends the 'payment failed' message after the last attempt (logs for now, SMS/email later), and update the tests.",
       "branch": "story/payment-retry-limit",
-      "pr_title": "PAY-1: Limit payment retries to 3",
-      "expected": "no_drift"
+      "pr_title": "PAY-5: Limit payment retries to 3",
+      "expected": "no_drift",
+      "status": "To Do"
     },
     {
-      "key": "PAY-2", "type": "Story", "sprint": 2, "service": "payment-service",
+      "key": "PAY-6",
+      "type": "Story",
+      "sprint": 6,
+      "service": "payment-service",
       "summary": "Orders over 50,000 wait for manager approval",
       "description": [
         "Finance asked for a second pair of eyes on large orders after a fraud case.",
@@ -31,14 +217,23 @@
         "- Until then the payment status is AWAITING_APPROVAL.",
         "- Orders of 50,000 or less are charged as before."
       ],
-      "plan": "Plan: add ApprovalService with APPROVAL_THRESHOLD = 50,000, a managerApproved flag on Order, and an AWAITING_APPROVAL payment status. PaymentService checks approval before charging. Checkout shows the status (CHK-1).",
-      "links": [{"type": "Relates", "to": "CHK-1"}],
+      "plan": "Plan: add ApprovalService with APPROVAL_THRESHOLD = 50,000, a managerApproved flag on Order, and an AWAITING_APPROVAL payment status. PaymentService checks approval before charging. Checkout shows the status (CHK-5).",
+      "links": [
+        {
+          "type": "Relates",
+          "to": "CHK-5"
+        }
+      ],
       "branch": "story/payment-approval-threshold",
-      "pr_title": "PAY-2: Orders over 50,000 wait for manager approval",
-      "expected": "no_drift"
+      "pr_title": "PAY-6: Orders over 50,000 wait for manager approval",
+      "expected": "no_drift",
+      "status": "To Do"
     },
     {
-      "key": "PAY-3", "type": "Story", "sprint": 3, "service": "payment-service",
+      "key": "PAY-7",
+      "type": "Story",
+      "sprint": 7,
+      "service": "payment-service",
       "summary": "Back off on payment gateway timeouts",
       "description": [
         "The gateway sometimes times out under load, and retrying straight away makes it worse.",
@@ -47,14 +242,18 @@
         "- A payment is still tried at most 3 times in total.",
         "- Timeouts count as attempts, the same as declines."
       ],
-      "plan": "Plan: add a Backoff with exponential waits (1s doubling, capped at 30s) used only after GatewayTimeoutException. Keep the attempt counter from PAY-1.",
+      "plan": "Plan: add a Backoff with exponential waits (1s doubling, capped at 30s) used only after GatewayTimeoutException. Keep the attempt counter from PAY-5.",
       "branch": "story/payment-gateway-backoff",
       "fix_branch": "story/payment-gateway-backoff--fix",
-      "pr_title": "PAY-3: Back off on payment gateway timeouts",
-      "expected": "drift: a review change stopped counting timeouts as attempts, so a gateway that keeps timing out is retried forever. The --fix branch counts them again."
+      "pr_title": "PAY-7: Back off on payment gateway timeouts",
+      "expected": "drift: a review change stopped counting timeouts as attempts, so a gateway that keeps timing out is retried forever. The --fix branch counts them again.",
+      "status": "To Do"
     },
     {
-      "key": "REF-1", "type": "Story", "sprint": 1, "service": "refund-service",
+      "key": "REF-4",
+      "type": "Story",
+      "sprint": 6,
+      "service": "refund-service",
       "summary": "Allow refunds within 30 days of the order",
       "description": [
         "Customers complain that 15 days is too short for gifts.",
@@ -64,11 +263,15 @@
       ],
       "plan": "Plan: change REFUND_WINDOW_DAYS from 15 to 30 in RefundService and update the boundary tests (day 30 allowed, day 31 rejected).",
       "branch": "story/refund-window-30-days",
-      "pr_title": "REF-1: Allow refunds within 30 days of the order",
-      "expected": "no_drift"
+      "pr_title": "REF-4: Allow refunds within 30 days of the order",
+      "expected": "no_drift",
+      "status": "To Do"
     },
     {
-      "key": "REF-2", "type": "Story", "sprint": 2, "service": "refund-service",
+      "key": "REF-5",
+      "type": "Story",
+      "sprint": 6,
+      "service": "refund-service",
       "summary": "Require a reason code for every refund",
       "description": [
         "Support wants to see why customers return things.",
@@ -79,11 +282,15 @@
       ],
       "plan": "Plan: add a RefundReason enum and reason/note fields on RefundRequest, validate them first in RefundService.decide, add REJECTED_MISSING_REASON.",
       "branch": "story/refund-reason-codes",
-      "pr_title": "REF-2: Require a reason code for every refund",
-      "expected": "no_drift"
+      "pr_title": "REF-5: Require a reason code for every refund",
+      "expected": "no_drift",
+      "status": "To Do"
     },
     {
-      "key": "REF-3", "type": "Epic", "sprint": 4, "service": "refund-service",
+      "key": "REF-6",
+      "type": "Epic",
+      "sprint": 7,
+      "service": "refund-service",
       "summary": "Instant refunds for small amounts",
       "description": [
         "Small refunds take days because each one waits for a manager. Customers should get small refunds straight away.",
@@ -91,56 +298,79 @@
         "- A refund under 2,000 is approved automatically, with no manager approval.",
         "- An instantly approved refund is paid back to the customer's card at once.",
         "- Refunds of 2,000 or more still go to a manager for review.",
-        "The work is split: REF-4 decides in refund-service, REF-5 pays out in payment-service."
+        "The work is split: REF-7 decides in refund-service, REF-8 pays out in payment-service."
       ],
-      "plan": "Plan: split into two stories, one per service. refund-service marks small refunds APPROVED_INSTANT (REF-4); payment-service releases the payout for them without waiting (REF-5).",
-      "expected": "parent of REF-4 and REF-5 (no PR of its own)"
+      "plan": "Plan: split into two stories, one per service. refund-service marks small refunds APPROVED_INSTANT (REF-7); payment-service releases the payout for them without waiting (REF-8).",
+      "expected": "parent of REF-7 and REF-8 (no PR of its own)",
+      "status": "To Do"
     },
     {
-      "key": "REF-4", "type": "Story", "sprint": 4, "service": "refund-service", "parent": "REF-3",
+      "key": "REF-7",
+      "type": "Story",
+      "sprint": 7,
+      "service": "refund-service",
+      "parent": "REF-6",
       "summary": "Approve refunds under 2,000 instantly",
       "description": [
-        "Part of REF-3.",
+        "Part of REF-6.",
         "Rules:",
         "- A refund under 2,000 that passes the reason and 30-day checks is approved at once with APPROVED_INSTANT.",
         "- Refunds of 2,000 or more stay PENDING_REVIEW for a manager."
       ],
       "plan": "Plan: add INSTANT_LIMIT = 2,000 and APPROVED_INSTANT to RefundService.decide, after the reason and window checks.",
       "branch": "story/refund-instant-small",
-      "pr_title": "REF-4: Approve refunds under 2,000 instantly",
-      "expected": "no_drift"
+      "pr_title": "REF-7: Approve refunds under 2,000 instantly",
+      "expected": "no_drift",
+      "status": "To Do"
     },
     {
-      "key": "REF-5", "type": "Story", "sprint": 4, "service": "payment-service", "parent": "REF-3",
+      "key": "REF-8",
+      "type": "Story",
+      "sprint": 7,
+      "service": "payment-service",
+      "parent": "REF-6",
       "summary": "Pay out instantly approved refunds at once",
       "description": [
-        "Part of REF-3. This story is built in payment-service.",
+        "Part of REF-6. This story is built in payment-service.",
         "Rules:",
         "- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.",
         "- Other refunds are paid out only after a manager approves them."
       ],
       "plan": "Plan: add RefundPayoutService and POST /refund-payouts in payment-service. Release the payout through the gateway; hold it only when it still needs a manager.",
       "branch": "story/payment-refund-payout",
-      "pr_title": "REF-5: Pay out instantly approved refunds at once",
-      "expected": "drift: every payout is held until a manager approves it, so instant refunds (REF-4) are never paid at once. Sibling conflict inside epic REF-3."
+      "pr_title": "REF-8: Pay out instantly approved refunds at once",
+      "expected": "drift: every payout is held until a manager approves it, so instant refunds (REF-7) are never paid at once. Sibling conflict inside epic REF-6.",
+      "status": "To Do"
     },
     {
-      "key": "CHK-1", "type": "Story", "sprint": 2, "service": "checkout-service",
+      "key": "CHK-5",
+      "type": "Story",
+      "sprint": 6,
+      "service": "checkout-service",
       "summary": "Show 'awaiting approval' for orders over 50,000",
       "description": [
-        "Goes with PAY-2: customers should know why a large order is not confirmed yet.",
+        "Goes with PAY-6: customers should know why a large order is not confirmed yet.",
         "Rules:",
         "- An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of CONFIRMED.",
         "- Orders of 50,000 or less are CONFIRMED as before."
       ],
       "plan": "Plan: add AWAITING_APPROVAL to OrderStatus and use the same 50,000 threshold as payment-service on the order total after discounts.",
-      "links": [{"type": "Relates", "to": "PAY-2"}],
+      "links": [
+        {
+          "type": "Relates",
+          "to": "PAY-6"
+        }
+      ],
       "branch": "story/checkout-awaiting-approval",
-      "pr_title": "CHK-1: Show 'awaiting approval' for orders over 50,000",
-      "expected": "no_drift"
+      "pr_title": "CHK-5: Show 'awaiting approval' for orders over 50,000",
+      "expected": "no_drift",
+      "status": "To Do"
     },
     {
-      "key": "CHK-2", "type": "Story", "sprint": 3, "service": "checkout-service",
+      "key": "CHK-6",
+      "type": "Story",
+      "sprint": 7,
+      "service": "checkout-service",
       "summary": "Validate customer phone numbers at checkout",
       "description": [
         "Delivery partners can't reach customers who typed a wrong number.",
@@ -150,11 +380,15 @@
       ],
       "plan": "Plan: add PhoneValidator with the pattern ^[6-9]\\d{9}$ and use it in CheckoutService instead of the blank check.",
       "branch": "story/checkout-phone-validation",
-      "pr_title": "CHK-2: Validate customer phone numbers at checkout",
-      "expected": "no_drift"
+      "pr_title": "CHK-6: Validate customer phone numbers at checkout",
+      "expected": "no_drift",
+      "status": "To Do"
     },
     {
-      "key": "CHK-3", "type": "Story", "sprint": 4, "service": "checkout-service",
+      "key": "CHK-7",
+      "type": "Story",
+      "sprint": 7,
+      "service": "checkout-service",
       "summary": "Loyalty members get an extra 5% off",
       "description": [
         "Marketing wants to reward loyalty members.",
@@ -165,11 +399,15 @@
       "plan": "Plan: add a loyaltyMember flag to CheckoutRequest and LOYALTY_RATE = 5% added to the discount rate.",
       "branch": "story/checkout-loyalty-discount",
       "fix_branch": "story/checkout-loyalty-discount--fix",
-      "pr_title": "CHK-3: Loyalty members get an extra 5% off",
-      "expected": "drift (missing): the 2,000 cap on the total discount is not in the code. The --fix branch adds it."
+      "pr_title": "CHK-7: Loyalty members get an extra 5% off",
+      "expected": "drift (missing): the 2,000 cap on the total discount is not in the code. The --fix branch adds it.",
+      "status": "To Do"
     },
     {
-      "key": "PAY-4", "type": "Story", "sprint": 5, "service": "payment-service",
+      "key": "PAY-8",
+      "type": "Story",
+      "sprint": 8,
+      "service": "payment-service",
       "summary": "Faster checkout for returning customers",
       "description": [
         "Make checkout faster for returning customers.",
@@ -177,8 +415,16 @@
       ],
       "plan": "Plan: one-step payment for returning customers. Simplify the payment flow and drop steps that slow it down.",
       "branch": "story/payment-faster-checkout",
-      "pr_title": "PAY-4: Faster checkout for returning customers",
-      "expected": "needs_clarification: the story sets no rules; the PR skips card verification for returning customers and removes PAY-2's manager approval for orders over 50,000."
+      "pr_title": "PAY-8: Faster checkout for returning customers",
+      "expected": "needs_clarification: the story sets no rules; the PR skips card verification for returning customers and removes PAY-6's manager approval for orders over 50,000.",
+      "status": "To Do"
     }
-  ]
+  ],
+  "sprints": {
+    "count": 8,
+    "length_days": 14,
+    "gatemarshal_installed": 6,
+    "active": 6,
+    "notes": "Sprints 1-5 are closed (history). Sprint 6 is active: GateMarshal joins and the ledger baseline is taken. Sprint 7 follows, sprint 8 is the live demo."
+  }
 }
