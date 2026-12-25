@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,9 @@ import com.gatemarshal.github.dto.PullRequestEventDto;
 import com.gatemarshal.github.dto.RepoRefDto;
 import com.gatemarshal.story.StoryIdExtractor;
 import com.gatemarshal.story.StoryPolicy;
+import com.gatemarshal.tracker.StoryDto;
+import com.gatemarshal.tracker.TrackerClient;
+import com.gatemarshal.tracker.TrackerException;
 
 class DriftCheckHandlerTests {
 
@@ -39,6 +43,7 @@ class DriftCheckHandlerTests {
 
     private GitHubClient github;
     private GitHubAppJwtFactory credentials;
+    private TrackerClient tracker;
     private DriftCheckHandler handler;
 
     @BeforeEach
@@ -47,9 +52,11 @@ class DriftCheckHandlerTests {
         credentials = mock(GitHubAppJwtFactory.class);
         when(credentials.isConfigured()).thenReturn(true);
         when(github.createCheckRun(eq(REPO), any())).thenReturn(CheckRunDto.builder().id(777).build());
+        tracker = mock(TrackerClient.class);
+        when(tracker.getDescription()).thenReturn("Jira (https://shop.atlassian.test)");
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         handler = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                new SampleDriftChecker("prompts/samples"), new BaseBranchPolicy("demo/without-gatemarshal"));
+                new SampleDriftChecker("prompts/samples"), new BaseBranchPolicy("demo/without-gatemarshal"), tracker);
     }
 
     private static PullRequestEventDto.PullRequestEventDtoBuilder pr(String title) {
@@ -89,6 +96,46 @@ class DriftCheckHandlerTests {
         ArgumentCaptor<String> comment = ArgumentCaptor.forClass(String.class);
         verify(github).upsertPullRequestComment(eq(REPO), eq(3), comment.capture());
         assertThat(comment.getValue()).contains("A payment is still tried at most 3 times in total.");
+    }
+
+    @Test
+    void unknownStoryKeyBlocksWithStoryNotFound() {
+        when(tracker.isConfigured()).thenReturn(true);
+        when(tracker.findStory("PAY-99")).thenReturn(Optional.empty());
+
+        handler.onPullRequestUpdated(pr("PAY-99: Back off on gateway timeouts").build());
+
+        CheckRunRequestDto done = completedCheck();
+        assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
+        assertThat(done.getTitle()).isEqualTo("Story PAY-99 not found");
+        assertThat(done.getSummary()).contains("Jira (https://shop.atlassian.test)");
+        verify(github, never()).upsertPullRequestComment(any(), anyInt(), anyString());
+    }
+
+    @Test
+    void storyFoundInTheTrackerIsChecked() {
+        when(tracker.isConfigured()).thenReturn(true);
+        when(tracker.findStory("PAY-9")).thenReturn(Optional.of(StoryDto.builder()
+                .key("PAY-9").summary("Back off on payment gateway timeouts").status("Done").statusCategory("done")
+                .epicKey("PAY-5").sprintName("Sprint 6").build()));
+
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+
+        assertThat(completedCheck().getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
+        verify(github).upsertPullRequestComment(eq(REPO), eq(3), anyString());
+    }
+
+    @Test
+    void trackerErrorCompletesTheCheckAsNeutral() {
+        when(tracker.isConfigured()).thenReturn(true);
+        when(tracker.findStory("PAY-9")).thenThrow(new TrackerException("Jira GET failed: HTTP 401", 401, null));
+
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+
+        CheckRunRequestDto done = completedCheck();
+        assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
+        assertThat(done.getTitle()).isEqualTo("GateMarshal could not read PAY-9");
+        assertThat(done.getSummary()).contains("HTTP 401");
     }
 
     @Test

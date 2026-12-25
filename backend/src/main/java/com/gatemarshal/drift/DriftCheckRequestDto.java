@@ -1,6 +1,7 @@
 package com.gatemarshal.drift;
 
 import com.gatemarshal.github.dto.RepoRefDto;
+import com.gatemarshal.tracker.StoryDto;
 
 import lombok.Builder;
 import lombok.Value;
@@ -18,4 +19,6 @@ public class DriftCheckRequestDto {
     String headRef;
     String headSha;
     String storyKey;
+    /** The story from the tracker, with plan, epic and siblings; null when no tracker is configured. */
+    StoryDto story;
 }

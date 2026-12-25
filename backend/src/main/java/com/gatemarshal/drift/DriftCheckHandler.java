@@ -19,6 +19,10 @@ import com.gatemarshal.github.handler.GateMarshalEventHandler;
 import com.gatemarshal.story.StoryIdExtractor;
 import com.gatemarshal.story.StoryPolicy;
 import com.gatemarshal.story.StoryReferenceDto;
+import com.gatemarshal.tracker.StoryDto;
+import com.gatemarshal.tracker.StoryNotFoundCheck;
+import com.gatemarshal.tracker.TrackerClient;
+import com.gatemarshal.tracker.TrackerException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,15 +41,17 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final StoryPolicy storyPolicy;
     private final DriftChecker checker;
     private final BaseBranchPolicy baseBranches;
+    private final TrackerClient tracker;
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
-            StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches) {
+            StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker) {
         this.github = github;
         this.appCredentials = appCredentials;
         this.storyIds = storyIds;
         this.storyPolicy = storyPolicy;
         this.checker = checker;
         this.baseBranches = baseBranches;
+        this.tracker = tracker;
     }
 
     @Override
@@ -90,14 +96,36 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 log.info("{}: no story key, posted {} '{}'", where, noStory.getConclusion().apiValue(), noStory.getTitle());
                 return;
             }
-            runDriftCheck(pr, story, check.getId());
+            StoryDto tracked = null;
+            if (tracker.isConfigured()) {
+                Optional<StoryDto> found = tracker.findStory(story.getStoryKey());
+                if (found.isEmpty()) {
+                    CheckRunRequestDto notFound = StoryNotFoundCheck.request(story.getStoryKey(), tracker.getDescription());
+                    github.updateCheckRun(pr.getRepo(), check.getId(), notFound);
+                    log.info("{}: story {} not found in {}, posted failure '{}'", where, story.getStoryKey(),
+                            tracker.getDescription(), notFound.getTitle());
+                    return;
+                }
+                tracked = found.get();
+                log.info("{}: story {} '{}' ({}, {}{})", where, tracked.getKey(), tracked.getSummary(), tracked.getStatus(),
+                        tracked.getSprintName() == null ? "no sprint" : tracked.getSprintName(),
+                        tracked.getEpicKey() == null ? "" : ", epic " + tracked.getEpicKey() + " with "
+                                + tracked.getSiblings().size() + " other stories");
+            }
+            runDriftCheck(pr, story, tracked, check.getId());
+        } catch (TrackerException e) {
+            log.error("Could not read story {} for {}: {}", story.getStoryKey(), where, e.getMessage());
+            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not read " + story.getStoryKey(),
+                    "GateMarshal could not read story " + story.getStoryKey() + " from " + tracker.getDescription()
+                            + " (" + (e.getStatus() == 0 ? "no answer" : "HTTP " + e.getStatus()) + ").");
         } catch (RuntimeException e) {
             log.error("Drift check on {} failed", where, e);
-            completeAsCouldNotCheck(pr, check.getId(), e);
+            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not finish the check",
+                    "Something went wrong while checking this PR (" + e.getClass().getSimpleName() + ").");
         }
     }
 
-    private void runDriftCheck(PullRequestEventDto pr, StoryReferenceDto story, long checkRunId) {
+    private void runDriftCheck(PullRequestEventDto pr, StoryReferenceDto story, StoryDto tracked, long checkRunId) {
         String where = pr.getRepo().getFullName() + "#" + pr.getNumber();
         Optional<DriftResult> result = checker.check(DriftCheckRequestDto.builder()
                 .repo(pr.getRepo())
@@ -108,6 +136,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 .headRef(pr.getHeadRef())
                 .headSha(pr.getHeadSha())
                 .storyKey(story.getStoryKey())
+                .story(tracked)
                 .build());
 
         if (result.isEmpty()) {
@@ -139,14 +168,13 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 story.getStoryKey(), completed.getConclusion().apiValue(), completed.getTitle());
     }
 
-    private void completeAsCouldNotCheck(PullRequestEventDto pr, long checkRunId, RuntimeException cause) {
+    private void completeAsCouldNotCheck(PullRequestEventDto pr, long checkRunId, String title, String reason) {
         try {
             github.updateCheckRun(pr.getRepo(), checkRunId, CheckRunRequestDto.builder()
                     .status(CheckRunStatus.COMPLETED)
                     .conclusion(CheckRunConclusion.NEUTRAL)
-                    .title("GateMarshal could not finish the check")
-                    .summary("Something went wrong while checking this PR (" + cause.getClass().getSimpleName()
-                            + "). Use **Re-run** on this check to try again. This neutral result does not block the merge.")
+                    .title(title)
+                    .summary(reason + " Use **Re-run** on this check to try again. This neutral result does not block the merge.")
                     .build());
         } catch (RuntimeException e) {
             log.error("Could not complete check run {} on {}#{}: {}", checkRunId, pr.getRepo().getFullName(),

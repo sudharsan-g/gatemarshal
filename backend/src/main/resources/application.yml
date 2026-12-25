@@ -38,5 +38,7 @@ gatemarshal:
     base-url: ${JIRA_BASE_URL:}
     email: ${JIRA_EMAIL:}
     api-token: ${JIRA_API_TOKEN:}
+    # Jira's field that holds an issue's sprints; customfield_10020 on most Jira Cloud sites.
+    sprint-field: ${JIRA_SPRINT_FIELD:customfield_10020}
   ledger:
     repo: ${LEDGER_REPO:}

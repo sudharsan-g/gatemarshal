@@ -157,3 +157,25 @@ branch protection. GitHub offers it there once it has been posted at least once.
 
 The backend log shows each step, e.g.
 `sudharsan-g/payment-service#3: drift against PAY-9, posted failure '1 drift from PAY-9' and the PR comment`.
+
+## Check stories against Jira (T15)
+
+With `JIRA_BASE_URL`, `JIRA_EMAIL` and `JIRA_API_TOKEN` in `.env`, GateMarshal logs at startup:
+
+```
+Jira (https://gatemarshal.atlassian.net): signed in as <your name>
+```
+
+For every PR with a story key it then reads the story from Jira: description, the `Plan:` comment,
+its epic (the parent, or the linked epic for a story in another project) and the other stories of
+that epic. A key that Jira does not know gets a failing **Story PAY-999 not found** check, which
+blocks the merge. If Jira cannot be reached, the check is neutral and says so.
+
+Without the Jira settings GateMarshal still checks the key format but not that the story exists.
+
+To read the demo stories from your Jira in a test (it is skipped in normal builds):
+
+```
+GATEMARSHAL_JIRA_LIVE=1 ./mvnw test -Dtest=JiraClientLiveTests
+```
+
