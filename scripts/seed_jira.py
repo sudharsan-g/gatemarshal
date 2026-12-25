@@ -19,7 +19,7 @@ Epics: a child in the same project gets the epic as its parent. Jira does not al
 another project, so a child in another project gets a 'Relates' link to the epic instead. Every
 epic and child also gets the label epic-<EPIC KEY>, which is how GateMarshal finds siblings.
 
-Sprints: on each project's board it creates Sprint 1-8, two weeks each, dated so that sprint 8
+Sprints: on each project's board (Scrum, or a team-managed board with sprints turned on) it creates Sprint 1-8, two weeks each, dated so that sprint 8
 starts on 4 Jan 2027 (change with --sprint8-start YYYY-MM-DD). Sprints 1-7 are closed and
 sprint 8 is started. Use --no-sprints to skip this and keep only the sprint-N labels.
 
@@ -101,6 +101,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="check settings and projects, create nothing")
     parser.add_argument("--no-sprints", action="store_true", help="skip board sprints; keep only sprint-N labels")
+    parser.add_argument("--sprints-only", action="store_true",
+                        help="the issues already exist: only create Sprint 1-8 on each board and move the issues in")
     parser.add_argument("--sprint8-start", help="start date of sprint 8 (the live demo), YYYY-MM-DD")
     args = parser.parse_args()
 
@@ -119,6 +121,11 @@ def main():
     for key in data["projects"]:
         project = jira.call("GET", f"/rest/api/3/project/{key}")
         issue_types[key] = {t["name"]: t["id"] for t in project.get("issueTypes", [])}
+        if args.sprints_only:
+            check_existing_issues(jira, key, data)
+            board = find_board(jira, key)
+            print(f"Project {key} ({project.get('name')}): issues OK; board: {describe_board(jira, key, board)}")
+            continue
         found = jira.call("POST", "/rest/api/3/search/jql",
                           {"jql": f"project = {key}", "maxResults": 1, "fields": ["key"]})
         if found.get("issues"):
@@ -131,7 +138,16 @@ def main():
         print(f"Project {key} ({project.get('name')}): empty, issue types OK")
         if not args.no_sprints:
             board = find_board(jira, key)
-            print(f"  board: {board['name'] if board else 'none found (sprints will be skipped for ' + key + ')'}")
+            print(f"  board: {describe_board(jira, key, board)}")
+
+    if args.sprints_only:
+        if args.dry_run:
+            print(f"Dry run: would create Sprint 1-8 per board, with sprint 8 starting {sprint8}. Nothing was changed.")
+            return
+        for key in data["projects"]:
+            create_sprints(jira, key, data, sprint8)
+        print(f"Done: sprints created. Open {jira.base}/browse/PAY-1")
+        return
 
     if args.dry_run:
         print(f"Dry run: would create {len(data['issues'])} issues"
@@ -184,9 +200,45 @@ def main():
     print(f"Done: {len(data['issues'])} issues. Open {jira.base}/browse/PAY-1")
 
 
+def project_boards(jira, project_key):
+    return jira.call("GET", f"/rest/agile/1.0/board?projectKeyOrId={project_key}").get("values", [])
+
+
 def find_board(jira, project_key):
-    boards = jira.call("GET", f"/rest/agile/1.0/board?projectKeyOrId={project_key}&type=scrum").get("values", [])
-    return boards[0] if boards else None
+    """The project's board that can hold sprints. Team-managed Scrum projects report their board as 'simple'."""
+    for board in project_boards(jira, project_key):
+        if board.get("type") in ("scrum", "simple") and supports_sprints(jira, board):
+            return board
+    return None
+
+
+def supports_sprints(jira, board):
+    try:
+        jira.call("GET", f"/rest/agile/1.0/board/{board['id']}/sprint?maxResults=1")
+        return True
+    except SystemExit:
+        return False
+
+
+def describe_board(jira, project_key, board):
+    if board:
+        return f"{board['name']} ({board.get('type')})"
+    others = [f"{b['name']} ({b.get('type')})" for b in project_boards(jira, project_key)]
+    if others:
+        return ("no board with sprints, only " + ", ".join(others)
+                + ". Turn on sprints in the project (Project settings > Features > Sprints) or use a Scrum project")
+    return "none found (sprints will be skipped for " + project_key + ")"
+
+
+def check_existing_issues(jira, project_key, data):
+    """With --sprints-only: the project must hold exactly the demo issues, with the demo keys."""
+    expected = {i["key"] for i in data["issues"] if i["key"].startswith(project_key + "-")}
+    found = jira.call("POST", "/rest/api/3/search/jql",
+                      {"jql": f"project = {project_key}", "maxResults": 100, "fields": ["key"]}).get("issues", [])
+    keys = {i["key"] for i in found}
+    if keys != expected:
+        missing, extra = sorted(expected - keys), sorted(keys - expected)
+        raise SystemExit(f"Project {project_key} does not hold the demo issues (missing {missing}, extra {extra}).")
 
 
 def labels(issue):
@@ -213,6 +265,10 @@ def create_sprints(jira, project_key, data, sprint8_start):
     board = find_board(jira, project_key)
     if not board:
         print(f"  {project_key}: no scrum board, sprints skipped (labels still show the sprint)")
+        return
+    existing = [sp["name"] for sp in jira.call("GET", f"/rest/agile/1.0/board/{board['id']}/sprint?maxResults=50").get("values", [])]
+    if any(name in {f"Sprint {n}" for n in range(2, 9)} for name in existing):
+        print(f"  {project_key}: board already has demo sprints ({', '.join(existing)}); skipped")
         return
     plan = data.get("sprints", {})
     count, length = plan.get("count", 8), plan.get("length_days", 14)

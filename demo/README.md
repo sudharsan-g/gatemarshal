@@ -159,6 +159,13 @@ protection requires the GateMarshal check only on `main`. The same live PR is op
    titles. It creates Sprint 1–8 on each board, dated so sprint 8 starts on 4 Jan 2027 (change with
    `--sprint8-start YYYY-MM-DD`): sprints 1–7 closed with their stories Done, sprint 8 active with
    its stories To Do. Jira still shows today as each story's created date; it cannot be back-dated.
+5. If it printed *sprints skipped* (no board with sprints), turn sprints on for each project
+   (**Project settings → Features → Sprints**, or use a Scrum project), then create only the
+   sprints on the existing issues:
+   ```
+   python scripts/seed_jira.py --sprints-only --dry-run
+   python scripts/seed_jira.py --sprints-only
+   ```
 
 ## PR titles
 
