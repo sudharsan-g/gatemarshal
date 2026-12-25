@@ -1,5 +1,5 @@
 {
-  "about": "GateMarshal demo storyline (T08). Sprints 1-5 happened before GateMarshal: those stories are Done and their code is already on main. GateMarshal is installed at the start of sprint 6 and records stories from then on. scripts/seed_jira.py creates the issues in this order, so in empty projects they get exactly these keys. Description lines starting with '- ' become bullet points; 'plan' becomes the ideation-plan comment.",
+  "about": "GateMarshal demo storyline (T08): ShopFlow, an e-commerce backend with payment, checkout and refund services. Sprints 1-5 happened before GateMarshal (Done, code on main, nothing in the ledger). GateMarshal joins at the start of sprint 6 and takes a baseline; sprints 6-7 are checked and recorded; sprint 8 is the live demo. scripts/seed_jira.py creates the issues in this order, so in empty projects they get exactly these keys. People are fictional; their names are in each description. Lines starting with '- ' become bullets; 'plan' becomes the ideation-plan comment.",
   "projects": {
     "PAY": {
       "name": "Payments",
@@ -14,184 +14,397 @@
       "service": "refund-service"
     }
   },
+  "team": [
+    {
+      "name": "Ananya Rao",
+      "role": "Product Owner",
+      "squad": "All",
+      "responsibility": "Writes the stories; answers GateMarshal's questions on vague stories"
+    },
+    {
+      "name": "Vikram Shah",
+      "role": "Tech Lead",
+      "squad": "Payments",
+      "responsibility": "Approves or accepts drifts for payment-service"
+    },
+    {
+      "name": "Priya Nair",
+      "role": "Developer",
+      "squad": "Payments",
+      "responsibility": ""
+    },
+    {
+      "name": "Arjun Mehta",
+      "role": "Developer",
+      "squad": "Payments",
+      "responsibility": ""
+    },
+    {
+      "name": "Meera Iyer",
+      "role": "Tech Lead",
+      "squad": "Checkout",
+      "responsibility": "Approves or accepts drifts for checkout-service"
+    },
+    {
+      "name": "Rohan Das",
+      "role": "Developer",
+      "squad": "Checkout",
+      "responsibility": ""
+    },
+    {
+      "name": "Kavya Reddy",
+      "role": "Developer",
+      "squad": "Checkout",
+      "responsibility": ""
+    },
+    {
+      "name": "Farhan Qureshi",
+      "role": "Tech Lead",
+      "squad": "Refunds",
+      "responsibility": "Approves or accepts drifts for refund-service"
+    },
+    {
+      "name": "Sneha Pillai",
+      "role": "Developer",
+      "squad": "Refunds",
+      "responsibility": ""
+    },
+    {
+      "name": "Deepa Menon",
+      "role": "QA Engineer",
+      "squad": "All",
+      "responsibility": "Tests stories before release"
+    }
+  ],
+  "sprints": {
+    "count": 8,
+    "length_days": 14,
+    "sprint8_start": "2027-01-04",
+    "gatemarshal_installed": 6,
+    "active": 8,
+    "notes": "Sprints 1-5 before GateMarshal; 6-7 with GateMarshal (closed); 8 is the live demo (active)."
+  },
   "issues": [
     {
       "key": "PAY-1",
       "type": "Story",
       "sprint": 1,
       "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Priya Nair",
       "summary": "Take card payments for confirmed orders",
       "description": [
+        "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
         "As a shop, we need to charge the customer's card when an order is confirmed.",
         "Rules:",
         "- A confirmed order is charged through the payment gateway.",
         "- The payment status is PAID when the charge goes through, FAILED when it doesn't."
       ],
       "plan": "Plan: PaymentService with POST /payments and a PaymentGateway interface so the real card gateway can be plugged in later.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
     },
     {
       "key": "PAY-2",
       "type": "Task",
       "sprint": 1,
       "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Arjun Mehta",
       "summary": "Simulated gateway for local testing",
       "description": [
+        "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
         "Developers and CI need a gateway that always works without real cards."
       ],
       "plan": "Plan: SimulatedGateway implements PaymentGateway and accepts every charge. Only for local runs and tests.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
-    },
-    {
-      "key": "PAY-3",
-      "type": "Story",
-      "sprint": 2,
-      "service": "payment-service",
-      "summary": "Charge only verified cards",
-      "description": [
-        "Chargebacks went up after we started taking unverified cards.",
-        "Rules:",
-        "- A card that is not verified is never charged.",
-        "- Until the card is verified, the payment status is VERIFICATION_REQUIRED."
-      ],
-      "plan": "Plan: add cardVerified to Order and check it first in PaymentService.pay, before any charge.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
-    },
-    {
-      "key": "PAY-4",
-      "type": "Story",
-      "sprint": 4,
-      "service": "payment-service",
-      "summary": "Retry failed charges",
-      "description": [
-        "The gateway declines some charges that go through a moment later.",
-        "Rules:",
-        "- A failed charge is tried again, up to 5 attempts in total.",
-        "- If all 5 attempts fail, the payment is FAILED."
-      ],
-      "plan": "Plan: loop up to MAX_ATTEMPTS = 5 around gateway.charge in PaymentService.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
     },
     {
       "key": "CHK-1",
       "type": "Story",
       "sprint": 1,
       "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Rohan Das",
       "summary": "Price the cart and confirm the order",
       "description": [
+        "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
         "Customers need to place an order and see what they pay.",
         "Rules:",
         "- The total is the subtotal minus any discount.",
         "- A valid order is CONFIRMED."
       ],
       "plan": "Plan: CheckoutService with POST /checkout returning status, discount and total.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
-    },
-    {
-      "key": "CHK-2",
-      "type": "Story",
-      "sprint": 2,
-      "service": "checkout-service",
-      "summary": "Phone number is required at checkout",
-      "description": [
-        "Delivery partners call customers before delivery.",
-        "Rules:",
-        "- An order without a phone number is rejected with REJECTED_INVALID_PHONE."
-      ],
-      "plan": "Plan: reject a missing or blank phone in CheckoutService before pricing.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
-    },
-    {
-      "key": "CHK-3",
-      "type": "Story",
-      "sprint": 3,
-      "service": "checkout-service",
-      "summary": "10% off big orders",
-      "description": [
-        "Marketing wants to push larger baskets.",
-        "Rules:",
-        "- An order with a subtotal above 5,000 gets 10% off.",
-        "- Orders of 5,000 or less get no discount."
-      ],
-      "plan": "Plan: BIG_ORDER = 5,000 and BIG_ORDER_RATE = 10% in CheckoutService.discount.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
-    },
-    {
-      "key": "CHK-4",
-      "type": "Story",
-      "sprint": 5,
-      "service": "checkout-service",
-      "summary": "Show the discount and the total on the confirmation",
-      "description": [
-        "Customers asked how much they saved.",
-        "Rules:",
-        "- The order confirmation shows the discount and the final total to pay."
-      ],
-      "plan": "Plan: CheckoutResult carries discount and total next to the status.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
     },
     {
       "key": "REF-1",
       "type": "Story",
       "sprint": 1,
       "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Sneha Pillai",
       "summary": "Customers can request a refund",
       "description": [
+        "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
         "Customers need a way to ask for their money back.",
         "Rules:",
         "- Every refund request waits for a manager's review (PENDING_REVIEW)."
       ],
       "plan": "Plan: RefundService with POST /refunds; every request is PENDING_REVIEW for now.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
+    },
+    {
+      "key": "PAY-3",
+      "type": "Story",
+      "sprint": 2,
+      "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Priya Nair",
+      "summary": "Charge only verified cards",
+      "description": [
+        "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
+        "Chargebacks went up after we started taking unverified cards.",
+        "Rules:",
+        "- A card that is not verified is never charged.",
+        "- Until the card is verified, the payment status is VERIFICATION_REQUIRED."
+      ],
+      "plan": "Plan: add cardVerified to Order and check it first in PaymentService.pay, before any charge.",
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
+    },
+    {
+      "key": "CHK-2",
+      "type": "Story",
+      "sprint": 2,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Kavya Reddy",
+      "summary": "Phone number is required at checkout",
+      "description": [
+        "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Delivery partners call customers before delivery.",
+        "Rules:",
+        "- An order without a phone number is rejected with REJECTED_INVALID_PHONE."
+      ],
+      "plan": "Plan: reject a missing or blank phone in CheckoutService before pricing.",
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
+    },
+    {
+      "key": "CHK-3",
+      "type": "Story",
+      "sprint": 3,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Rohan Das",
+      "summary": "10% off big orders",
+      "description": [
+        "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Marketing wants to push larger baskets.",
+        "Rules:",
+        "- An order with a subtotal above 5,000 gets 10% off.",
+        "- Orders of 5,000 or less get no discount."
+      ],
+      "plan": "Plan: BIG_ORDER = 5,000 and BIG_ORDER_RATE = 10% in CheckoutService.discount.",
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
     },
     {
       "key": "REF-2",
       "type": "Story",
       "sprint": 3,
       "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Sneha Pillai",
       "summary": "Refunds only within 15 days of the order",
       "description": [
+        "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
         "Old orders were being refunded after the goods were used.",
         "Rules:",
         "- A refund can be requested up to 15 days after the order date.",
         "- Later requests are rejected with REJECTED_WINDOW_EXPIRED."
       ],
       "plan": "Plan: REFUND_WINDOW_DAYS = 15, measured from the order date with an injectable Clock for tests.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
+    },
+    {
+      "key": "PAY-4",
+      "type": "Story",
+      "sprint": 4,
+      "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Arjun Mehta",
+      "summary": "Retry failed charges",
+      "description": [
+        "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
+        "The gateway declines some charges that go through a moment later.",
+        "Rules:",
+        "- A failed charge is tried again, up to 5 attempts in total.",
+        "- If all 5 attempts fail, the payment is FAILED."
+      ],
+      "plan": "Plan: loop up to MAX_ATTEMPTS = 5 around gateway.charge in PaymentService.",
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
+    },
+    {
+      "key": "CHK-4",
+      "type": "Story",
+      "sprint": 5,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Kavya Reddy",
+      "summary": "Show the discount and the total on the confirmation",
+      "description": [
+        "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Customers asked how much they saved.",
+        "Rules:",
+        "- The order confirmation shows the discount and the final total to pay."
+      ],
+      "plan": "Plan: CheckoutResult carries discount and total next to the status.",
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
     },
     {
       "key": "REF-3",
       "type": "Bug",
       "sprint": 5,
       "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Sneha Pillai",
       "summary": "Refunds requested on day 15 were rejected",
       "description": [
+        "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
         "A customer asking on the 15th day was told the window had expired.",
         "Expected:",
         "- A request on day 15 after the order is still allowed.",
         "- A request on day 16 is rejected."
       ],
       "plan": "Plan: compare age > REFUND_WINDOW_DAYS instead of >=, and add boundary tests for day 15 and day 16.",
-      "status": "Done",
-      "expected": "history: already in production before GateMarshal (part of the sprint-6 baseline)"
+      "code": "On main today",
+      "expected": "Before GateMarshal",
+      "resolution": "Merged",
+      "status": "Done"
     },
     {
       "key": "PAY-5",
+      "type": "Epic",
+      "sprint": 6,
+      "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Vikram Shah",
+      "summary": "Payment reliability",
+      "description": [
+        "Owner: Vikram Shah (Tech Lead, Payments squad). Reporter: Ananya Rao (Product Owner).",
+        "Too many orders fail at payment, and customers don't hear about it.",
+        "Goal:",
+        "- Fewer failed charges.",
+        "- Customers always know the outcome of a payment."
+      ],
+      "plan": "Plan: split into stories per behaviour (retry limit, backoff, decline reasons); Payments squad.",
+      "code": "—",
+      "expected": "Epic",
+      "resolution": "—",
+      "status": "Done"
+    },
+    {
+      "key": "PAY-6",
+      "type": "Epic",
+      "sprint": 6,
+      "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Vikram Shah",
+      "summary": "Large-order approval",
+      "description": [
+        "Owner: Vikram Shah (Tech Lead, Payments squad). Reporter: Ananya Rao (Product Owner).",
+        "After a fraud case, finance wants a manager to approve large orders before we take the money.",
+        "Goal:",
+        "- Orders over 50,000 need a manager's approval.",
+        "- Customers see that their order is waiting."
+      ],
+      "plan": "Plan: payments holds the charge (Payments squad); checkout shows the status (Checkout squad). The checkout story is linked to this epic.",
+      "code": "—",
+      "expected": "Epic",
+      "resolution": "—",
+      "status": "Done"
+    },
+    {
+      "key": "REF-4",
+      "type": "Epic",
+      "sprint": 6,
+      "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Farhan Qureshi",
+      "summary": "Refund policy refresh",
+      "description": [
+        "Owner: Farhan Qureshi (Tech Lead, Refunds squad). Reporter: Ananya Rao (Product Owner).",
+        "Refund rules are too strict and give support no information.",
+        "Goal:",
+        "- A longer refund window.",
+        "- A reason for every refund.",
+        "- Customers are kept informed."
+      ],
+      "plan": "Plan: one story per rule; Refunds squad.",
+      "code": "—",
+      "expected": "Epic",
+      "resolution": "—",
+      "status": "In Progress"
+    },
+    {
+      "key": "CHK-5",
+      "type": "Epic",
+      "sprint": 6,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Meera Iyer",
+      "summary": "Loyalty programme",
+      "description": [
+        "Owner: Meera Iyer (Tech Lead, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Marketing wants to reward repeat customers without giving away margin.",
+        "Goal:",
+        "- Members are identified by a valid phone number.",
+        "- Members get an extra discount, within the discount cap."
+      ],
+      "plan": "Plan: phone validation first, then the member discount; Checkout squad.",
+      "code": "—",
+      "expected": "Epic",
+      "resolution": "—",
+      "status": "Done"
+    },
+    {
+      "key": "PAY-7",
       "type": "Story",
       "sprint": 6,
       "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Priya Nair",
       "summary": "Limit payment retries to 3",
       "description": [
+        "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
         "As a customer, I don't want my card charged again and again when a payment keeps failing.",
         "Rules:",
         "- A failed payment is tried at most 3 times in total.",
@@ -199,18 +412,24 @@
         "Today the service tries up to 5 times and says nothing to the customer."
       ],
       "plan": "Plan: change MAX_ATTEMPTS from 5 to 3 in PaymentService, add a CustomerNotifier that sends the 'payment failed' message after the last attempt (logs for now, SMS/email later), and update the tests.",
+      "epic": "PAY-5",
       "branch": "story/payment-retry-limit",
-      "pr_title": "PAY-5: Limit payment retries to 3",
-      "expected": "no_drift",
-      "status": "To Do"
+      "code": "Branch ready: story/payment-retry-limit",
+      "expected": "✅ No drift",
+      "resolution": "Merged",
+      "pr_title": "PAY-7: Limit payment retries to 3",
+      "status": "Done"
     },
     {
-      "key": "PAY-6",
+      "key": "PAY-8",
       "type": "Story",
       "sprint": 6,
       "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Arjun Mehta",
       "summary": "Orders over 50,000 wait for manager approval",
       "description": [
+        "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
         "Finance asked for a second pair of eyes on large orders after a fraud case.",
         "Rules:",
         "- An order over 50,000 is not charged until a manager approves it.",
@@ -218,24 +437,30 @@
         "- Orders of 50,000 or less are charged as before."
       ],
       "plan": "Plan: add ApprovalService with APPROVAL_THRESHOLD = 50,000, a managerApproved flag on Order, and an AWAITING_APPROVAL payment status. PaymentService checks approval before charging. Checkout shows the status (CHK-5).",
+      "epic": "PAY-6",
+      "branch": "story/payment-approval-threshold",
+      "code": "Branch ready: story/payment-approval-threshold",
+      "expected": "✅ No drift",
+      "resolution": "Merged",
+      "pr_title": "PAY-8: Orders over 50,000 wait for manager approval",
+      "status": "Done",
       "links": [
         {
           "type": "Relates",
-          "to": "CHK-5"
+          "to": "CHK-6"
         }
-      ],
-      "branch": "story/payment-approval-threshold",
-      "pr_title": "PAY-6: Orders over 50,000 wait for manager approval",
-      "expected": "no_drift",
-      "status": "To Do"
+      ]
     },
     {
-      "key": "PAY-7",
+      "key": "PAY-9",
       "type": "Story",
-      "sprint": 7,
+      "sprint": 6,
       "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Priya Nair",
       "summary": "Back off on payment gateway timeouts",
       "description": [
+        "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
         "The gateway sometimes times out under load, and retrying straight away makes it worse.",
         "Rules:",
         "- When the gateway times out, wait before trying again: 1 second, then double each time, up to 30 seconds.",
@@ -243,37 +468,97 @@
         "- Timeouts count as attempts, the same as declines."
       ],
       "plan": "Plan: add a Backoff with exponential waits (1s doubling, capped at 30s) used only after GatewayTimeoutException. Keep the attempt counter from PAY-5.",
+      "epic": "PAY-5",
       "branch": "story/payment-gateway-backoff",
       "fix_branch": "story/payment-gateway-backoff--fix",
-      "pr_title": "PAY-7: Back off on payment gateway timeouts",
-      "expected": "drift: a review change stopped counting timeouts as attempts, so a gateway that keeps timing out is retried forever. The --fix branch counts them again.",
-      "status": "To Do"
+      "code": "Branch ready: story/payment-gateway-backoff (+ --fix)",
+      "expected": "❌ Drift: timeouts retried forever",
+      "resolution": "Fixed by developer in the same PR (--fix), then merged",
+      "pr_title": "PAY-9: Back off on payment gateway timeouts",
+      "status": "Done"
     },
     {
-      "key": "REF-4",
+      "key": "CHK-6",
       "type": "Story",
       "sprint": 6,
-      "service": "refund-service",
-      "summary": "Allow refunds within 30 days of the order",
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Rohan Das",
+      "summary": "Show 'awaiting approval' for orders over 50,000",
       "description": [
-        "Customers complain that 15 days is too short for gifts.",
+        "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Goes with PAY-6: customers should know why a large order is not confirmed yet.",
         "Rules:",
-        "- A refund can be requested up to 30 days after the order date.",
-        "- Requests after 30 days are rejected with REJECTED_WINDOW_EXPIRED."
+        "- An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of CONFIRMED.",
+        "- Orders of 50,000 or less are CONFIRMED as before."
       ],
-      "plan": "Plan: change REFUND_WINDOW_DAYS from 15 to 30 in RefundService and update the boundary tests (day 30 allowed, day 31 rejected).",
-      "branch": "story/refund-window-30-days",
-      "pr_title": "REF-4: Allow refunds within 30 days of the order",
-      "expected": "no_drift",
-      "status": "To Do"
+      "plan": "Plan: add AWAITING_APPROVAL to OrderStatus and use the same 50,000 threshold as payment-service on the order total after discounts.",
+      "epic": "PAY-6",
+      "branch": "story/checkout-awaiting-approval",
+      "code": "Branch ready: story/checkout-awaiting-approval",
+      "expected": "✅ No drift",
+      "resolution": "Merged",
+      "pr_title": "CHK-6: Show 'awaiting approval' for orders over 50,000",
+      "status": "Done"
+    },
+    {
+      "key": "CHK-7",
+      "type": "Story",
+      "sprint": 6,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Kavya Reddy",
+      "summary": "Validate customer phone numbers at checkout",
+      "description": [
+        "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Delivery partners can't reach customers who typed a wrong number.",
+        "Rules:",
+        "- The phone number must be a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+        "- Checkout is rejected when the number is missing or invalid."
+      ],
+      "plan": "Plan: add PhoneValidator with the pattern ^[6-9]\\d{9}$ and use it in CheckoutService instead of the blank check.",
+      "epic": "CHK-5",
+      "branch": "story/checkout-phone-validation",
+      "code": "Branch ready: story/checkout-phone-validation",
+      "expected": "✅ No drift",
+      "resolution": "Merged",
+      "pr_title": "CHK-7: Validate customer phone numbers at checkout",
+      "status": "Done"
     },
     {
       "key": "REF-5",
       "type": "Story",
       "sprint": 6,
       "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Sneha Pillai",
+      "summary": "Allow refunds within 30 days of the order",
+      "description": [
+        "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
+        "Customers complain that 15 days is too short for gifts.",
+        "Rules:",
+        "- A refund can be requested up to 30 days after the order date.",
+        "- Requests after 30 days are rejected with REJECTED_WINDOW_EXPIRED."
+      ],
+      "plan": "Plan: change REFUND_WINDOW_DAYS from 15 to 30 in RefundService and update the boundary tests (day 30 allowed, day 31 rejected).",
+      "epic": "REF-4",
+      "branch": "story/refund-window-30-days",
+      "code": "Branch ready: story/refund-window-30-days",
+      "expected": "✅ No drift",
+      "resolution": "Merged",
+      "pr_title": "REF-5: Allow refunds within 30 days of the order",
+      "status": "Done"
+    },
+    {
+      "key": "REF-6",
+      "type": "Story",
+      "sprint": 6,
+      "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Sneha Pillai",
       "summary": "Require a reason code for every refund",
       "description": [
+        "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
         "Support wants to see why customers return things.",
         "Rules:",
         "- Every refund request has a reason: DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER.",
@@ -281,18 +566,69 @@
         "- Requests without a reason, or OTHER without a note, are rejected with REJECTED_MISSING_REASON."
       ],
       "plan": "Plan: add a RefundReason enum and reason/note fields on RefundRequest, validate them first in RefundService.decide, add REJECTED_MISSING_REASON.",
+      "epic": "REF-4",
       "branch": "story/refund-reason-codes",
-      "pr_title": "REF-5: Require a reason code for every refund",
-      "expected": "no_drift",
-      "status": "To Do"
+      "code": "Branch ready: story/refund-reason-codes",
+      "expected": "✅ No drift",
+      "resolution": "Merged",
+      "pr_title": "REF-6: Require a reason code for every refund",
+      "status": "Done"
     },
     {
-      "key": "REF-6",
+      "key": "CHK-8",
+      "type": "Epic",
+      "sprint": 6,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Meera Iyer",
+      "summary": "Cart and order flow",
+      "description": [
+        "Owner: Meera Iyer (Tech Lead, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Placing an order must be reliable: no overselling, and payment handled by the payment service.",
+        "Goal:",
+        "- Stock is held for the customer while they shop.",
+        "- Checkout charges the order through payment-service."
+      ],
+      "plan": "Plan: stock reservation in the cart, then the checkout-to-payment call; Checkout squad with Payments.",
+      "code": "—",
+      "expected": "Epic",
+      "resolution": "—",
+      "status": "In Progress"
+    },
+    {
+      "key": "CHK-9",
+      "type": "Story",
+      "sprint": 6,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Kavya Reddy",
+      "summary": "Reserve stock when a product is added to the cart",
+      "description": [
+        "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Customers lose items they had in the cart because someone else bought the last one first.",
+        "Rules:",
+        "- Adding a product to the cart reserves that stock for the customer for 15 minutes.",
+        "- If the customer doesn't buy within 15 minutes, the stock is released.",
+        "- Stock that is reserved cannot be added to another customer's cart."
+      ],
+      "plan": "Plan: StockReservations in checkout-service; reserve on add-to-cart, release on expiry or removal.",
+      "epic": "CHK-8",
+      "code": "New code needed",
+      "expected": "✅ No drift",
+      "resolution": "Merged; ledger rule: stock is reserved at add-to-cart",
+      "pr_title": "CHK-9: Reserve stock when a product is added to the cart",
+      "status": "Done"
+    },
+    {
+      "key": "REF-7",
       "type": "Epic",
       "sprint": 7,
       "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Farhan Qureshi",
       "summary": "Instant refunds for small amounts",
       "description": [
+        "Owner: Farhan Qureshi (Tech Lead, Refunds squad). Reporter: Ananya Rao (Product Owner).",
         "Small refunds take days because each one waits for a manager. Customers should get small refunds straight away.",
         "Rules:",
         "- A refund under 2,000 is approved automatically, with no manager approval.",
@@ -301,130 +637,311 @@
         "The work is split: REF-7 decides in refund-service, REF-8 pays out in payment-service."
       ],
       "plan": "Plan: split into two stories, one per service. refund-service marks small refunds APPROVED_INSTANT (REF-7); payment-service releases the payout for them without waiting (REF-8).",
-      "expected": "parent of REF-7 and REF-8 (no PR of its own)",
-      "status": "To Do"
+      "code": "—",
+      "expected": "Epic",
+      "resolution": "—",
+      "status": "Done"
     },
     {
-      "key": "REF-7",
-      "type": "Story",
-      "sprint": 7,
-      "service": "refund-service",
-      "parent": "REF-6",
-      "summary": "Approve refunds under 2,000 instantly",
-      "description": [
-        "Part of REF-6.",
-        "Rules:",
-        "- A refund under 2,000 that passes the reason and 30-day checks is approved at once with APPROVED_INSTANT.",
-        "- Refunds of 2,000 or more stay PENDING_REVIEW for a manager."
-      ],
-      "plan": "Plan: add INSTANT_LIMIT = 2,000 and APPROVED_INSTANT to RefundService.decide, after the reason and window checks.",
-      "branch": "story/refund-instant-small",
-      "pr_title": "REF-7: Approve refunds under 2,000 instantly",
-      "expected": "no_drift",
-      "status": "To Do"
-    },
-    {
-      "key": "REF-8",
-      "type": "Story",
-      "sprint": 7,
-      "service": "payment-service",
-      "parent": "REF-6",
-      "summary": "Pay out instantly approved refunds at once",
-      "description": [
-        "Part of REF-6. This story is built in payment-service.",
-        "Rules:",
-        "- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.",
-        "- Other refunds are paid out only after a manager approves them."
-      ],
-      "plan": "Plan: add RefundPayoutService and POST /refund-payouts in payment-service. Release the payout through the gateway; hold it only when it still needs a manager.",
-      "branch": "story/payment-refund-payout",
-      "pr_title": "REF-8: Pay out instantly approved refunds at once",
-      "expected": "drift: every payout is held until a manager approves it, so instant refunds (REF-7) are never paid at once. Sibling conflict inside epic REF-6.",
-      "status": "To Do"
-    },
-    {
-      "key": "CHK-5",
-      "type": "Story",
-      "sprint": 6,
-      "service": "checkout-service",
-      "summary": "Show 'awaiting approval' for orders over 50,000",
-      "description": [
-        "Goes with PAY-6: customers should know why a large order is not confirmed yet.",
-        "Rules:",
-        "- An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of CONFIRMED.",
-        "- Orders of 50,000 or less are CONFIRMED as before."
-      ],
-      "plan": "Plan: add AWAITING_APPROVAL to OrderStatus and use the same 50,000 threshold as payment-service on the order total after discounts.",
-      "links": [
-        {
-          "type": "Relates",
-          "to": "PAY-6"
-        }
-      ],
-      "branch": "story/checkout-awaiting-approval",
-      "pr_title": "CHK-5: Show 'awaiting approval' for orders over 50,000",
-      "expected": "no_drift",
-      "status": "To Do"
-    },
-    {
-      "key": "CHK-6",
+      "key": "CHK-10",
       "type": "Story",
       "sprint": 7,
       "service": "checkout-service",
-      "summary": "Validate customer phone numbers at checkout",
-      "description": [
-        "Delivery partners can't reach customers who typed a wrong number.",
-        "Rules:",
-        "- The phone number must be a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
-        "- Checkout is rejected when the number is missing or invalid."
-      ],
-      "plan": "Plan: add PhoneValidator with the pattern ^[6-9]\\d{9}$ and use it in CheckoutService instead of the blank check.",
-      "branch": "story/checkout-phone-validation",
-      "pr_title": "CHK-6: Validate customer phone numbers at checkout",
-      "expected": "no_drift",
-      "status": "To Do"
-    },
-    {
-      "key": "CHK-7",
-      "type": "Story",
-      "sprint": 7,
-      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Rohan Das",
       "summary": "Loyalty members get an extra 5% off",
       "description": [
+        "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
         "Marketing wants to reward loyalty members.",
         "Rules:",
         "- Loyalty members get an extra 5% off the subtotal, on top of the 10% big-order discount.",
         "- No order gets more than 2,000 discount in total."
       ],
       "plan": "Plan: add a loyaltyMember flag to CheckoutRequest and LOYALTY_RATE = 5% added to the discount rate.",
+      "epic": "CHK-5",
       "branch": "story/checkout-loyalty-discount",
       "fix_branch": "story/checkout-loyalty-discount--fix",
-      "pr_title": "CHK-7: Loyalty members get an extra 5% off",
-      "expected": "drift (missing): the 2,000 cap on the total discount is not in the code. The --fix branch adds it.",
-      "status": "To Do"
+      "code": "Branch ready: story/checkout-loyalty-discount (+ --fix)",
+      "expected": "❌ Drift (missing): 2,000 cap not in code",
+      "resolution": "Fixed by developer (--fix), then merged",
+      "pr_title": "CHK-10: Loyalty members get an extra 5% off",
+      "status": "Done"
     },
     {
-      "key": "PAY-8",
+      "key": "REF-8",
       "type": "Story",
-      "sprint": 8,
+      "sprint": 7,
+      "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Sneha Pillai",
+      "summary": "Approve refunds under 2,000 instantly",
+      "description": [
+        "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
+        "Part of REF-6.",
+        "Rules:",
+        "- A refund under 2,000 that passes the reason and 30-day checks is approved at once with APPROVED_INSTANT.",
+        "- Refunds of 2,000 or more stay PENDING_REVIEW for a manager."
+      ],
+      "plan": "Plan: add INSTANT_LIMIT = 2,000 and APPROVED_INSTANT to RefundService.decide, after the reason and window checks.",
+      "epic": "REF-7",
+      "branch": "story/refund-instant-small",
+      "code": "Branch ready: story/refund-instant-small",
+      "expected": "✅ No drift",
+      "resolution": "Merged",
+      "pr_title": "REF-8: Approve refunds under 2,000 instantly",
+      "status": "Done"
+    },
+    {
+      "key": "REF-9",
+      "type": "Story",
+      "sprint": 7,
       "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Priya Nair",
+      "summary": "Pay out instantly approved refunds at once",
+      "description": [
+        "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
+        "Part of REF-6. This story is built in payment-service.",
+        "Rules:",
+        "- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.",
+        "- Other refunds are paid out only after a manager approves them."
+      ],
+      "plan": "Plan: add RefundPayoutService and POST /refund-payouts in payment-service. Release the payout through the gateway; hold it only when it still needs a manager.",
+      "epic": "REF-7",
+      "branch": "story/payment-refund-payout",
+      "code": "Branch ready: story/payment-refund-payout (fix: new code)",
+      "expected": "❌ Drift (sibling conflict): every payout held for a manager",
+      "resolution": "Fixed by developer, then merged",
+      "pr_title": "REF-9: Pay out instantly approved refunds at once",
+      "status": "Done"
+    },
+    {
+      "key": "CHK-11",
+      "type": "Story",
+      "sprint": 7,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Rohan Das",
+      "summary": "Checkout charges the order through payment-service",
+      "description": [
+        "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Checkout should hand payment to payment-service instead of marking orders paid itself.",
+        "Rules:",
+        "- On checkout, checkout-service calls POST /payments on payment-service.",
+        "- The order is CONFIRMED only when the returned payment status is PAID.",
+        "- Any other status (FAILED, VERIFICATION_REQUIRED, AWAITING_APPROVAL) is shown to the customer as is."
+      ],
+      "plan": "Plan: PaymentClient in checkout-service calling POST /payments; map the returned status onto the order.",
+      "epic": "CHK-8",
+      "code": "New code needed",
+      "expected": "✅ No drift",
+      "resolution": "Merged; ledger records the contract: POST /payments returns the status, used by checkout-service",
+      "pr_title": "CHK-11: Checkout charges the order through payment-service",
+      "status": "Done"
+    },
+    {
+      "key": "PAY-10",
+      "type": "Story",
+      "sprint": 7,
+      "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Priya Nair",
       "summary": "Faster checkout for returning customers",
       "description": [
+        "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
         "Make checkout faster for returning customers.",
         "They already bought from us, so the payment step should not slow them down."
       ],
       "plan": "Plan: one-step payment for returning customers. Simplify the payment flow and drop steps that slow it down.",
+      "epic": "PAY-6",
       "branch": "story/payment-faster-checkout",
-      "pr_title": "PAY-8: Faster checkout for returning customers",
-      "expected": "needs_clarification: the story sets no rules; the PR skips card verification for returning customers and removes PAY-6's manager approval for orders over 50,000.",
+      "code": "Branch ready: story/payment-faster-checkout (+ fix: new code)",
+      "expected": "❌ Needs clarification: PR skips card verification and the 50,000 approval",
+      "resolution": "PO answered the questions; developer kept both checks; merged",
+      "pr_title": "PAY-10: Faster checkout for returning customers",
+      "status": "Done"
+    },
+    {
+      "key": "PAY-11",
+      "type": "Story",
+      "sprint": 7,
+      "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Arjun Mehta",
+      "summary": "Show the decline reason to the customer",
+      "description": [
+        "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
+        "Customers whose payment fails don't know what to do next.",
+        "Rules:",
+        "- The failure notice says why the payment failed: declined, timeout or verification needed.",
+        "- The reason is in plain words the customer understands."
+      ],
+      "plan": "Plan: add a reason to the failure notice in CustomerNotifier.",
+      "epic": "PAY-5",
+      "code": "New code needed",
+      "expected": "❌ Drift (extra): also shows the raw gateway error code",
+      "resolution": "Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger",
+      "pr_title": "PAY-11: Show the decline reason to the customer",
+      "status": "Done"
+    },
+    {
+      "key": "CHK-12",
+      "type": "Epic",
+      "sprint": 8,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Meera Iyer",
+      "summary": "Guest checkout",
+      "description": [
+        "Owner: Meera Iyer (Tech Lead, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Many first-time visitors leave when asked to create an account.",
+        "Goal:",
+        "- People can buy without an account.",
+        "- Everything after the order (payment, delivery, refunds) still works for guests."
+      ],
+      "plan": "Plan: checkout squad builds guest orders; refunds squad updates refunds. Two teams, one epic.",
+      "code": "—",
+      "expected": "Epic",
+      "resolution": "—",
+      "status": "In Progress"
+    },
+    {
+      "key": "CHK-13",
+      "type": "Story",
+      "sprint": 8,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Rohan Das",
+      "summary": "Guest checkout with just an email",
+      "description": [
+        "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Part of the 'Guest checkout' epic (Checkout squad).",
+        "Rules:",
+        "- A guest can place an order with only an email address, without creating an account.",
+        "- Guest orders go through the same pricing, discount and payment rules as other orders.",
+        "- The order confirmation is sent to the guest's email."
+      ],
+      "plan": "Plan: accept checkout requests without a customerId when an email is given; store the email on the order.",
+      "epic": "CHK-12",
+      "code": "New code needed",
+      "expected": "✅ LIVE: passes (merged first)",
+      "resolution": "Merged on stage; ledger: guest orders have no customer account",
+      "pr_title": "CHK-13: Guest checkout with just an email",
+      "status": "To Do"
+    },
+    {
+      "key": "REF-10",
+      "type": "Story",
+      "sprint": 8,
+      "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Sneha Pillai",
+      "summary": "Refunds go to store credit on the customer's account",
+      "description": [
+        "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
+        "Part of the 'Guest checkout' epic (Refunds squad). Finance wants to keep refunded money in the shop.",
+        "Rules:",
+        "- Every approved refund is added as store credit to the customer's account.",
+        "- Store credit can be used on any later order.",
+        "- No money is paid back to the card."
+      ],
+      "plan": "Plan: StoreCreditService in refund-service; credit the customer's account when a refund is approved.",
+      "epic": "CHK-12",
+      "code": "New code needed",
+      "expected": "❌ LIVE: sibling clash; guest orders (sibling CHK story) have no account, so their refunds have nowhere to go",
+      "resolution": "Blocked on stage; PO decides how guests are refunded. Same block if this PR merges first and guest checkout comes second",
+      "pr_title": "REF-10: Refunds go to store credit on the customer's account",
+      "status": "To Do"
+    },
+    {
+      "key": "PAY-12",
+      "type": "Story",
+      "sprint": 8,
+      "service": "payment-service",
+      "squad": "Payments",
+      "owner": "Arjun Mehta",
+      "summary": "Show payment details on the order confirmation page",
+      "description": [
+        "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
+        "Customers want proof of payment on the confirmation page.",
+        "Rules:",
+        "- The confirmation page shows the transaction ID.",
+        "- It shows the last 4 digits of the card, never the full number."
+      ],
+      "plan": "Plan: return the transaction ID and masked card from payment-service so the UI can show them.",
+      "code": "New code needed",
+      "expected": "❌ LIVE: contract conflict; POST /payments response changed from a status to an object; works for the UI but breaks checkout-service, which still reads the status",
+      "resolution": "Blocked on stage; developer adds a new field instead of changing the shape",
+      "pr_title": "PAY-12: Show payment details on the order confirmation page",
+      "status": "To Do"
+    },
+    {
+      "key": "CHK-14",
+      "type": "Story",
+      "sprint": 8,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Kavya Reddy",
+      "summary": "Speed up add to cart",
+      "description": [
+        "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Add to cart feels slow on mobile.",
+        "Rules:",
+        "- Adding a product to the cart responds within 200 ms."
+      ],
+      "plan": "Plan: make add-to-cart lighter; profile and remove slow steps from the request.",
+      "epic": "CHK-8",
+      "code": "New code needed",
+      "expected": "❌ LIVE: rule drift; stock is now reserved at payment instead of add-to-cart, so two customers can buy the last item",
+      "resolution": "Blocked on stage; developer keeps the reservation at add-to-cart",
+      "pr_title": "CHK-14: Speed up add to cart",
+      "status": "To Do"
+    },
+    {
+      "key": "CHK-15",
+      "type": "Story",
+      "sprint": 8,
+      "service": "checkout-service",
+      "squad": "Checkout",
+      "owner": "Rohan Das",
+      "summary": "Show 'Only N left' when stock is low",
+      "description": [
+        "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).",
+        "Low-stock hints help customers decide.",
+        "Rules:",
+        "- When 5 or fewer items are in stock, the product page shows 'Only N left'.",
+        "- Above 5, no stock hint is shown."
+      ],
+      "plan": "Plan: read available stock (after reservations) and add a lowStockHint to the product response.",
+      "epic": "CHK-8",
+      "code": "New code needed",
+      "expected": "✅ LIVE: passes",
+      "resolution": "Merged on stage",
+      "pr_title": "CHK-15: Show 'Only N left' when stock is low",
+      "status": "To Do"
+    },
+    {
+      "key": "REF-11",
+      "type": "Story",
+      "sprint": 8,
+      "service": "refund-service",
+      "squad": "Refunds",
+      "owner": "Farhan Qureshi",
+      "summary": "Email the customer when a refund is approved",
+      "description": [
+        "Owner: Farhan Qureshi (Tech Lead, Refunds squad). Reporter: Ananya Rao (Product Owner).",
+        "Customers keep calling support to ask about refunds.",
+        "Rules:",
+        "- When a refund is approved, the customer gets an email with the refund amount.",
+        "- No email is sent for rejected requests."
+      ],
+      "plan": "Plan: RefundNotifier sends the email after an approved decision.",
+      "epic": "REF-4",
+      "code": "New code needed",
+      "expected": "✅ LIVE: passes",
+      "resolution": "Merged on stage",
+      "pr_title": "REF-11: Email the customer when a refund is approved",
       "status": "To Do"
     }
-  ],
-  "sprints": {
-    "count": 8,
-    "length_days": 14,
-    "gatemarshal_installed": 6,
-    "active": 6,
-    "notes": "Sprints 1-5 are closed (history). Sprint 6 is active: GateMarshal joins and the ledger baseline is taken. Sprint 7 follows, sprint 8 is the live demo."
-  }
+  ]
 }

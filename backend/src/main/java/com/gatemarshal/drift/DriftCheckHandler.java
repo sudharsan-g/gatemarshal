@@ -36,14 +36,16 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final StoryIdExtractor storyIds;
     private final StoryPolicy storyPolicy;
     private final DriftChecker checker;
+    private final BaseBranchPolicy baseBranches;
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
-            StoryPolicy storyPolicy, DriftChecker checker) {
+            StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches) {
         this.github = github;
         this.appCredentials = appCredentials;
         this.storyIds = storyIds;
         this.storyPolicy = storyPolicy;
         this.checker = checker;
+        this.baseBranches = baseBranches;
     }
 
     @Override
@@ -51,6 +53,10 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         String where = pr.getRepo().getFullName() + "#" + pr.getNumber();
         if (pr.isDraft()) {
             log.info("Skipping draft {}: it is checked when marked ready for review", where);
+            return;
+        }
+        if (baseBranches.isIgnored(pr.getBaseRef())) {
+            log.info("Skipping {}: base branch '{}' is not checked by GateMarshal", where, pr.getBaseRef());
             return;
         }
         StoryReferenceDto story = storyIds.extract(pr);

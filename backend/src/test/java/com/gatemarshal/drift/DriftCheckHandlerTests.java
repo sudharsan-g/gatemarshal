@@ -49,7 +49,7 @@ class DriftCheckHandlerTests {
         when(github.createCheckRun(eq(REPO), any())).thenReturn(CheckRunDto.builder().id(777).build());
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         handler = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                new SampleDriftChecker("prompts/samples"));
+                new SampleDriftChecker("prompts/samples"), new BaseBranchPolicy("demo/without-gatemarshal"));
     }
 
     private static PullRequestEventDto.PullRequestEventDtoBuilder pr(String title) {
@@ -73,22 +73,30 @@ class DriftCheckHandlerTests {
 
     @Test
     void driftFailsTheCheckAndPostsTheComment() {
-        handler.onPullRequestUpdated(pr("PAY-7: Back off on gateway timeouts").build());
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 
         CheckRunRequestDto created = createdCheck();
         assertThat(created.getName()).isEqualTo("GateMarshal");
         assertThat(created.getHeadSha()).isEqualTo(SHA);
         assertThat(created.getStatus()).isEqualTo(CheckRunStatus.IN_PROGRESS);
-        assertThat(created.getTitle()).isEqualTo("Checking against PAY-7");
+        assertThat(created.getTitle()).isEqualTo("Checking against PAY-9");
         assertThat(created.getExternalId()).isEqualTo("d-1");
 
         CheckRunRequestDto done = completedCheck();
         assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
-        assertThat(done.getTitle()).isEqualTo("1 drift from PAY-7");
+        assertThat(done.getTitle()).isEqualTo("1 drift from PAY-9");
 
         ArgumentCaptor<String> comment = ArgumentCaptor.forClass(String.class);
         verify(github).upsertPullRequestComment(eq(REPO), eq(3), comment.capture());
         assertThat(comment.getValue()).contains("A payment is still tried at most 3 times in total.");
+    }
+
+    @Test
+    void prIntoAnIgnoredBaseBranchIsNotChecked() {
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").baseRef("demo/without-gatemarshal").build());
+
+        verify(github, never()).createCheckRun(any(), any());
+        verify(github, never()).upsertPullRequestComment(any(), anyInt(), anyString());
     }
 
     @Test
@@ -117,7 +125,7 @@ class DriftCheckHandlerTests {
     @Test
     void failureDuringTheCheckCompletesItAsNeutral() {
         when(github.upsertPullRequestComment(any(), anyInt(), anyString())).thenThrow(new IllegalStateException("boom"));
-        handler.onPullRequestUpdated(pr("PAY-7: Back off").build());
+        handler.onPullRequestUpdated(pr("PAY-9: Back off").build());
 
         ArgumentCaptor<CheckRunRequestDto> updates = ArgumentCaptor.forClass(CheckRunRequestDto.class);
         verify(github, org.mockito.Mockito.times(2)).updateCheckRun(eq(REPO), eq(777L), updates.capture());
@@ -130,27 +138,27 @@ class DriftCheckHandlerTests {
     @Test
     void failureToCreateTheCheckStopsQuietly() {
         when(github.createCheckRun(any(), any())).thenThrow(new IllegalStateException("no network"));
-        handler.onPullRequestUpdated(pr("PAY-7: Back off").build());
+        handler.onPullRequestUpdated(pr("PAY-9: Back off").build());
         verify(github, never()).updateCheckRun(any(), anyLong(), any());
     }
 
     @Test
     void draftsAreSkipped() {
-        handler.onPullRequestUpdated(pr("PAY-7: Back off").draft(true).build());
+        handler.onPullRequestUpdated(pr("PAY-9: Back off").draft(true).build());
         verifyNoInteractions(github);
     }
 
     @Test
     void withoutAppCredentialsItOnlyLogs() {
         when(credentials.isConfigured()).thenReturn(false);
-        handler.onPullRequestUpdated(pr("PAY-7: Back off").build());
+        handler.onPullRequestUpdated(pr("PAY-9: Back off").build());
         verifyNoInteractions(github);
     }
 
     @Test
     void rerunLoadsThePullRequestAsItIsNow() {
         when(github.getPullRequest(REPO, 3)).thenReturn(PullRequestDto.builder()
-                .number(3).title("PAY-5: Limit payment retries to 3").headRef("story/payment-retry-limit")
+                .number(3).title("PAY-7: Limit payment retries to 3").headRef("story/payment-retry-limit")
                 .headSha(SHA).baseRef("main").authorLogin("dev1").authorType("User").build());
 
         handler.onRecheckRequested(CheckRunActionEventDto.builder()
@@ -158,7 +166,7 @@ class DriftCheckHandlerTests {
                 .pullRequestNumbers(List.of(3)).sender(ActorDto.builder().login("lead").type("User").build())
                 .build());
 
-        assertThat(createdCheck().getTitle()).isEqualTo("Checking against PAY-5");
+        assertThat(createdCheck().getTitle()).isEqualTo("Checking against PAY-7");
         assertThat(completedCheck().getConclusion()).isEqualTo(CheckRunConclusion.SUCCESS);
     }
 

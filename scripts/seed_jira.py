@@ -12,11 +12,16 @@ Usage (from the gatemarshal folder):
     python scripts/seed_jira.py --dry-run   # check settings and projects, create nothing
     python scripts/seed_jira.py             # create issues, comments, links and sprints
 
-Sprints: on each project's board it creates Sprint 1-8, two weeks each. Sprints 1-5 (before
-GateMarshal) get past dates, their stories are moved to Done and the sprints are closed.
-Sprint 6 (GateMarshal joins) is started; 7 and 8 stay planned. By default sprint 6 starts on the
-Monday of this week; change it with --sprint6-start 2026-12-28. Use --no-sprints to skip this
-and keep only the sprint-N labels.
+Statuses: stories of sprints 1-7 are moved to Done, sprint 8 (the live demo) stays To Do, and
+epics with live children are In Progress.
+
+Epics: a child in the same project gets the epic as its parent. Jira does not allow parents in
+another project, so a child in another project gets a 'Relates' link to the epic instead. Every
+epic and child also gets the label epic-<EPIC KEY>, which is how GateMarshal finds siblings.
+
+Sprints: on each project's board it creates Sprint 1-8, two weeks each, dated so that sprint 8
+starts on 4 Jan 2027 (change with --sprint8-start YYYY-MM-DD). Sprints 1-7 are closed and
+sprint 8 is started. Use --no-sprints to skip this and keep only the sprint-N labels.
 
 Issues are created in file order, so in empty projects they get the keys in the file
 (PAY-1, PAY-2, ...). The script stops if a project already has issues, because the keys
@@ -96,11 +101,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="check settings and projects, create nothing")
     parser.add_argument("--no-sprints", action="store_true", help="skip board sprints; keep only sprint-N labels")
-    parser.add_argument("--sprint6-start", help="start date of sprint 6, YYYY-MM-DD (default: Monday of this week)")
+    parser.add_argument("--sprint8-start", help="start date of sprint 8 (the live demo), YYYY-MM-DD")
     args = parser.parse_args()
-    today = datetime.date.today()
-    sprint6 = (datetime.date.fromisoformat(args.sprint6_start) if args.sprint6_start
-               else today - datetime.timedelta(days=today.weekday()))
 
     load_env_file()
     missing = [v for v in ("JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN") if not os.environ.get(v)]
@@ -108,6 +110,7 @@ def main():
         raise SystemExit("Set " + ", ".join(missing) + " (in .env or the environment) first.")
     jira = Jira(os.environ["JIRA_BASE_URL"], os.environ["JIRA_EMAIL"], os.environ["JIRA_API_TOKEN"])
     data = json.loads(STORIES.read_text(encoding="utf-8"))
+    sprint8 = datetime.date.fromisoformat(args.sprint8_start or data.get("sprints", {}).get("sprint8_start", "2027-01-04"))
 
     me = jira.call("GET", "/rest/api/3/myself")
     print(f"Signed in to {jira.base} as {me.get('displayName')}")
@@ -132,7 +135,7 @@ def main():
 
     if args.dry_run:
         print(f"Dry run: would create {len(data['issues'])} issues"
-              + ("" if args.no_sprints else f" and Sprint 1-8 per board, with sprint 6 starting {sprint6}")
+              + ("" if args.no_sprints else f" and Sprint 1-8 per board, with sprint 8 starting {sprint8}")
               + ". Nothing was changed.")
         return
 
@@ -143,10 +146,11 @@ def main():
             "issuetype": {"id": issue_types[project][issue["type"]]},
             "summary": issue["summary"],
             "description": adf(issue["description"]),
-            "labels": [f"sprint-{issue['sprint']}", issue["service"]],
+            "labels": labels(issue),
         }
-        if issue.get("parent"):
-            fields["parent"] = {"key": issue["parent"]}
+        epic = issue.get("epic")
+        if epic and epic.split("-")[0] == project:
+            fields["parent"] = {"key": epic}
         created = jira.call("POST", "/rest/api/3/issue", {"fields": fields})
         if created["key"] != issue["key"]:
             raise SystemExit(f"Created {created['key']} but expected {issue['key']}; stop and check the project.")
@@ -156,6 +160,9 @@ def main():
 
     done = set()
     for issue in data["issues"]:
+        epic = issue.get("epic")
+        if epic and epic.split("-")[0] != issue["key"].split("-")[0]:
+            issue.setdefault("links", []).append({"type": "Relates", "to": epic})
         for link in issue.get("links", []):
             pair = frozenset((issue["key"], link["to"]))
             if pair in done:
@@ -166,13 +173,13 @@ def main():
             print(f"  linked {issue['key']} {link['type'].lower()} {link['to']}")
 
     for issue in data["issues"]:
-        if issue.get("status") == "Done":
-            move_to_done(jira, issue["key"])
-    print("  older stories (sprints 1-5) moved to Done")
+        if issue.get("status") in ("Done", "In Progress"):
+            move_to(jira, issue["key"], "done" if issue["status"] == "Done" else "indeterminate")
+    print("  statuses set: sprints 1-7 Done, sprint 8 To Do, epics with live children In Progress")
 
     if not args.no_sprints:
         for key in data["projects"]:
-            create_sprints(jira, key, data, sprint6)
+            create_sprints(jira, key, data, sprint8)
 
     print(f"Done: {len(data['issues'])} issues. Open {jira.base}/browse/PAY-1")
 
@@ -182,24 +189,34 @@ def find_board(jira, project_key):
     return boards[0] if boards else None
 
 
-def move_to_done(jira, issue_key):
+def labels(issue):
+    result = [f"sprint-{issue['sprint']}", issue["service"]]
+    if issue["type"] == "Epic":
+        result.append(f"epic-{issue['key']}")
+    elif issue.get("epic"):
+        result.append(f"epic-{issue['epic']}")
+    return result
+
+
+def move_to(jira, issue_key, category):
+    """Move an issue to the first status in the category: 'done' or 'indeterminate' (in progress)."""
     transitions = jira.call("GET", f"/rest/api/3/issue/{issue_key}/transitions").get("transitions", [])
-    done = [t for t in transitions if t.get("to", {}).get("statusCategory", {}).get("key") == "done"]
-    if not done:
-        print(f"  warning: no transition to Done for {issue_key}; move it by hand")
+    match = [t for t in transitions if t.get("to", {}).get("statusCategory", {}).get("key") == category]
+    if not match:
+        print(f"  warning: no transition to '{category}' for {issue_key}; move it by hand")
         return
-    jira.call("POST", f"/rest/api/3/issue/{issue_key}/transitions", {"transition": {"id": done[0]["id"]}})
+    jira.call("POST", f"/rest/api/3/issue/{issue_key}/transitions", {"transition": {"id": match[0]["id"]}})
 
 
-def create_sprints(jira, project_key, data, sprint6_start):
-    """Sprint 1-8 on the project's board: 1-5 closed with past dates, 6 active, 7-8 planned."""
+def create_sprints(jira, project_key, data, sprint8_start):
+    """Sprint 1-8 on the project's board: sprints before the active one are closed, the active one is started."""
     board = find_board(jira, project_key)
     if not board:
         print(f"  {project_key}: no scrum board, sprints skipped (labels still show the sprint)")
         return
     plan = data.get("sprints", {})
     count, length = plan.get("count", 8), plan.get("length_days", 14)
-    installed, active = plan.get("gatemarshal_installed", 6), plan.get("active", 6)
+    installed, active = plan.get("gatemarshal_installed", 6), plan.get("active", 8)
 
     # A new Scrum project comes with an empty planned sprint; remove empty planned sprints first.
     for sprint in jira.call("GET", f"/rest/agile/1.0/board/{board['id']}/sprint?state=future").get("values", []):
@@ -208,25 +225,27 @@ def create_sprints(jira, project_key, data, sprint6_start):
 
     sprint_ids = {}
     for n in range(1, count + 1):
-        start = sprint6_start + datetime.timedelta(days=(n - installed) * length)
+        start = sprint8_start + datetime.timedelta(days=(n - count) * length)
         end = start + datetime.timedelta(days=length - 1)
         goal = ("Before GateMarshal" if n < installed else
-                "GateMarshal joins: ledger baseline taken" if n == installed else "With GateMarshal")
+                "GateMarshal joins: ledger baseline taken" if n == installed else
+                "Live demo" if n == active else "With GateMarshal")
         sprint = jira.call("POST", "/rest/agile/1.0/sprint", {
             "name": f"Sprint {n}", "originBoardId": board["id"], "goal": goal,
             "startDate": f"{start.isoformat()}T09:00:00.000+05:30", "endDate": f"{end.isoformat()}T18:00:00.000+05:30"})
         sprint_ids[n] = sprint["id"]
-        keys = [i["key"] for i in data["issues"] if i["key"].startswith(project_key + "-") and i["sprint"] == n]
+        keys = [i["key"] for i in data["issues"]
+                if i["key"].startswith(project_key + "-") and i["sprint"] == n and i["type"] != "Epic"]
         if keys:
             jira.call("POST", f"/rest/agile/1.0/sprint/{sprint['id']}/issue", {"issues": keys})
 
-    # Only one sprint can be active at a time: start and close 1-5 in order, then start sprint 6.
+    # Only one sprint can be active at a time: start and close the earlier ones in order, then start the active one.
     for n in range(1, active):
         jira.call("POST", f"/rest/agile/1.0/sprint/{sprint_ids[n]}", {"state": "active"})
         jira.call("POST", f"/rest/agile/1.0/sprint/{sprint_ids[n]}", {"state": "closed"})
     jira.call("POST", f"/rest/agile/1.0/sprint/{sprint_ids[active]}", {"state": "active"})
-    print(f"  {project_key}: Sprint 1-{active - 1} closed, Sprint {active} active, "
-          f"Sprint {active + 1}-{count} planned (board '{board['name']}')")
+    planned = f", Sprint {active + 1}-{count} planned" if active < count else ""
+    print(f"  {project_key}: Sprint 1-{active - 1} closed, Sprint {active} active{planned} (board '{board['name']}')")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 {
   "schema_version": "0",
   "verdict": "drift",
-  "summary": "Gateway timeouts are retried without limit; PAY-7 keeps the limit of 3 attempts.",
-  "story": {"key": "PAY-7", "title": "Back off on payment gateway timeouts"},
+  "summary": "Gateway timeouts are retried without limit; PAY-9 keeps the limit of 3 attempts.",
+  "story": {"key": "PAY-9", "title": "Back off on payment gateway timeouts"},
   "vague_story": {"is_vague": false, "reason": null, "questions": []},
   "rules": [
     {
@@ -55,5 +55,5 @@
       "confidence": "high"
     }
   ],
-  "release_note": "Gateway timeouts now back off from 1 to 30 seconds between tries. Unresolved: timeouts are retried without limit, although PAY-7 keeps the 3-attempt limit."
+  "release_note": "Gateway timeouts now back off from 1 to 30 seconds between tries. Unresolved: timeouts are retried without limit, although PAY-9 keeps the 3-attempt limit."
 }

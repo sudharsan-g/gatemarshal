@@ -1,8 +1,8 @@
 {
   "schema_version": "0",
   "verdict": "needs_clarification",
-  "summary": "PAY-8 asks for a faster checkout but sets no rules; the PR skips card verification and manager approval.",
-  "story": {"key": "PAY-8", "title": "Faster checkout for returning customers"},
+  "summary": "PAY-10 asks for a faster checkout but sets no rules; the PR skips card verification and manager approval.",
+  "story": {"key": "PAY-10", "title": "Faster checkout for returning customers"},
   "vague_story": {
     "is_vague": true,
     "reason": "The story asks for a faster checkout for returning customers but does not say which checks may be skipped, or who counts as a returning customer.",
@@ -57,9 +57,9 @@
         "line_start": 25, "line_end": 28,
         "snippet": "public PaymentStatus pay(Order order) {\n        if (!order.returningCustomer() && !order.cardVerified()) {\n            return PaymentStatus.VERIFICATION_REQUIRED;\n        }"
       },
-      "explanation": "The approval check and ApprovalService are deleted, so any order, of any amount and from any customer, is charged without a manager's approval. PAY-6 added that rule; nothing in PAY-8 removes it.",
+      "explanation": "The approval check and ApprovalService are deleted, so any order, of any amount and from any customer, is charged without a manager's approval. PAY-8 added that rule; nothing in PAY-10 removes it.",
       "confidence": "high"
     }
   ],
-  "release_note": "Returning customers would be charged without card verification, and orders over 50,000 would no longer wait for manager approval. Neither is stated in PAY-8; the story owner should confirm before this ships."
+  "release_note": "Returning customers would be charged without card verification, and orders over 50,000 would no longer wait for manager approval. Neither is stated in PAY-10; the story owner should confirm before this ships."
 }

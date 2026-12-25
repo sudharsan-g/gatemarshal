@@ -1,85 +1,148 @@
 # Demo storyline (T08)
 
-**ShopFlow** is a small shop with three services: payment, checkout and refund. Its team has been
-working in two-week sprints for months. **GateMarshal joins at the start of sprint 6.**
+**ShopFlow** is an e-commerce backend with three services (payment, checkout and refund), each owned
+by its own squad. The team has worked in two-week sprints since 28 Sep 2026. **GateMarshal joins at
+the start of sprint 6.**
 
-- **Sprints 1–5, before GateMarshal:** 11 stories, all Done. Their code is what runs in production
-  today (`main` in each service repo). GateMarshal never saw these PRs.
-- **Sprint 6, GateMarshal is installed:** it takes a **baseline** of the business rules production
-  follows right now, and from then on checks every PR and records every merged story.
-- **Sprints 6–8, with GateMarshal:** 12 stories, each on a `story/...` branch. Some match their story;
-  some drift from it. Sprint 8 is the live demo.
+| Sprints | Dates | What happens | In the ledger |
+|---|---|---|---|
+| 1–5 | 28 Sep – 6 Dec 2026 | The team works without GateMarshal | Nothing |
+| start of 6 | 7 Dec 2026 | GateMarshal installed | A baseline of the rules production follows that day |
+| 6–7 | 7 Dec 2026 – 3 Jan 2027 | Every PR checked; drifts caught and fixed | Every merged story, drift and rule change |
+| 8 | 4 – 17 Jan 2027 (hackathon week) | **Live demo**: 6 PRs raised on stage | Live PRs are checked against the ledger |
 
-The stories (descriptions, rules, ideation-plan comments, sprints) are in [`stories.json`](stories.json);
-[`scripts/seed_jira.py`](../scripts/seed_jira.py) creates them in Jira projects **PAY**, **CHK** and **REF**.
+The stories (owners, descriptions, rules, plan comments, epics, sprints) are in
+[`stories.json`](stories.json); [`scripts/seed_jira.py`](../scripts/seed_jira.py) creates them in
+Jira projects **PAY**, **CHK** and **REF**. The review workbook *GateMarshal_Demo_Storyline.xlsx*
+has the same storyline with the stage script.
 
-## Before GateMarshal: sprints 1–5 (history)
+## The team (fictional)
 
-| Sprint | Story | Rules it put in production |
+| Name | Role | Squad |
 |---|---|---|
-| 1 | **CHK-1** Price the cart and confirm the order (story) | The total is the subtotal minus any discount.; A valid order is CONFIRMED. |
-| 1 | **PAY-1** Take card payments for confirmed orders (story) | A confirmed order is charged through the payment gateway.; The payment status is PAID when the charge goes through, FAILED when it doesn't. |
-| 1 | **PAY-2** Simulated gateway for local testing (task) | (no business rule) |
-| 1 | **REF-1** Customers can request a refund (story) | Every refund request waits for a manager's review (PENDING_REVIEW). |
-| 2 | **CHK-2** Phone number is required at checkout (story) | An order without a phone number is rejected with REJECTED_INVALID_PHONE. |
-| 2 | **PAY-3** Charge only verified cards (story) | A card that is not verified is never charged.; Until the card is verified, the payment status is VERIFICATION_REQUIRED. |
-| 3 | **CHK-3** 10% off big orders (story) | An order with a subtotal above 5,000 gets 10% off.; Orders of 5,000 or less get no discount. |
-| 3 | **REF-2** Refunds only within 15 days of the order (story) | A refund can be requested up to 15 days after the order date.; Later requests are rejected with REJECTED_WINDOW_EXPIRED. |
-| 4 | **PAY-4** Retry failed charges (story) | A failed charge is tried again, up to 5 attempts in total.; If all 5 attempts fail, the payment is FAILED. |
-| 5 | **CHK-4** Show the discount and the total on the confirmation (story) | The order confirmation shows the discount and the final total to pay. |
-| 5 | **REF-3** Refunds requested on day 15 were rejected (bug) | A request on day 15 after the order is still allowed.; A request on day 16 is rejected. |
+| Ananya Rao | Product Owner | All |
+| Vikram Shah | Tech Lead | Payments |
+| Priya Nair | Developer | Payments |
+| Arjun Mehta | Developer | Payments |
+| Meera Iyer | Tech Lead | Checkout |
+| Rohan Das | Developer | Checkout |
+| Kavya Reddy | Developer | Checkout |
+| Farhan Qureshi | Tech Lead | Refunds |
+| Sneha Pillai | Developer | Refunds |
+| Deepa Menon | QA Engineer | All |
+
+Jira can assign only real accounts, so each story names its owner in the first line of its description.
+
+## Before GateMarshal: sprints 1–5
+
+| Sprint | Story | Owner | Rules it put in production |
+|---|---|---|---|
+| 1 | **PAY-1** Take card payments for confirmed orders (story) | Priya Nair | A confirmed order is charged through the payment gateway.; The payment status is PAID when the charge goes through, FAILED when it doesn't. |
+| 1 | **PAY-2** Simulated gateway for local testing (task) | Arjun Mehta | (no business rule) |
+| 1 | **CHK-1** Price the cart and confirm the order (story) | Rohan Das | The total is the subtotal minus any discount.; A valid order is CONFIRMED. |
+| 1 | **REF-1** Customers can request a refund (story) | Sneha Pillai | Every refund request waits for a manager's review (PENDING_REVIEW). |
+| 2 | **PAY-3** Charge only verified cards (story) | Priya Nair | A card that is not verified is never charged.; Until the card is verified, the payment status is VERIFICATION_REQUIRED. |
+| 2 | **CHK-2** Phone number is required at checkout (story) | Kavya Reddy | An order without a phone number is rejected with REJECTED_INVALID_PHONE. |
+| 3 | **CHK-3** 10% off big orders (story) | Rohan Das | An order with a subtotal above 5,000 gets 10% off.; Orders of 5,000 or less get no discount. |
+| 3 | **REF-2** Refunds only within 15 days of the order (story) | Sneha Pillai | A refund can be requested up to 15 days after the order date.; Later requests are rejected with REJECTED_WINDOW_EXPIRED. |
+| 4 | **PAY-4** Retry failed charges (story) | Arjun Mehta | A failed charge is tried again, up to 5 attempts in total.; If all 5 attempts fail, the payment is FAILED. |
+| 5 | **CHK-4** Show the discount and the total on the confirmation (story) | Kavya Reddy | The order confirmation shows the discount and the final total to pay. |
+| 5 | **REF-3** Refunds requested on day 15 were rejected (bug) | Sneha Pillai | A request on day 15 after the order is still allowed.; A request on day 16 is rejected. |
 
 ## Sprint 6: GateMarshal joins, the ledger starts with a baseline
 
 GateMarshal does not rebuild five sprints of history. On day one it reads each service's code and
-writes what production does **today** into the ledger (`gatemarshal-ledger`):
+writes what production does **today** into `gatemarshal-ledger`:
 
-- `services/<service>.md` describes the service and lists its current rules, marked
-  *baseline, in production before GateMarshal (sprint 6)*, with the file and line where each lives.
-- `rules/<rule>.md` starts each rule's timeline with that baseline value, e.g.
-  *payment.max_attempts: 5 (baseline)*.
-- There are **no story nodes for sprints 1–5**. The ledger says honestly that this is where it began.
+- `services/<service>.md` lists the service's current rules, marked *baseline, in production before
+  GateMarshal (sprint 6)*, with the file and line where each lives.
+- `rules/<rule>.md` starts each rule's timeline with that value, e.g. *payment.max_attempts: 5 (baseline)*.
+- There are **no story nodes for sprints 1–5**. The ledger says plainly that this is where it began.
 
-From sprint 6 on, every merged story adds `stories/<year>/<sprint>/<KEY>.md` and a new entry on each
-rule's timeline. In the demo, the rule page for *payment.max_attempts* reads:
+From sprint 6 on, every merged story adds `stories/<year>/<sprint>/<KEY>.md` and an entry on each
+rule's timeline, e.g. *5 attempts (baseline) → 3 attempts (sprint 6, PAY-7)*. The tech lead can
+confirm or correct the baseline (T30).
 
-> 5 attempts (baseline, before GateMarshal) → 3 attempts (sprint 6, PAY-5, PR #…)
+## Epics
 
-The tech lead can confirm or correct the baseline rules (T30) before they count as checked.
+Jira allows an epic's children only in its own project. A child in another project gets a
+*Relates* link to the epic, and every epic and child carries the label `epic-<EPIC KEY>`, which is
+how GateMarshal finds the siblings of a story.
 
-## With GateMarshal: sprints 6–8
+| Epic | Sprint | Children |
+|---|---|---|
+| **PAY-5** Payment reliability | 6 | PAY-7 (payment), PAY-9 (payment), PAY-11 (payment) |
+| **PAY-6** Large-order approval | 6 | PAY-8 (payment), CHK-6 (checkout), PAY-10 (payment) |
+| **REF-4** Refund policy refresh | 6 | REF-5 (refund), REF-6 (refund), REF-11 (refund) |
+| **CHK-5** Loyalty programme | 6 | CHK-7 (checkout), CHK-10 (checkout) |
+| **CHK-8** Cart and order flow | 6 | CHK-9 (checkout), CHK-11 (checkout), CHK-14 (checkout), CHK-15 (checkout) |
+| **REF-7** Instant refunds for small amounts | 7 | REF-8 (refund), REF-9 (payment) |
+| **CHK-12** Guest checkout | 8 | CHK-13 (checkout), REF-10 (refund) |
 
-| Sprint | Story | Branch | What GateMarshal should say |
+## With GateMarshal: sprints 6–7
+
+| Sprint | Story | Owner | Branch | What GateMarshal says | Outcome |
+|---|---|---|---|---|---|
+| 6 | **PAY-7** Limit payment retries to 3 | Priya Nair | `story/payment-retry-limit` | ✅ No drift | Merged |
+| 6 | **PAY-8** Orders over 50,000 wait for manager approval | Arjun Mehta | `story/payment-approval-threshold` | ✅ No drift | Merged |
+| 6 | **PAY-9** Back off on payment gateway timeouts | Priya Nair | `story/payment-gateway-backoff` | ❌ Drift: timeouts retried forever | Fixed by developer in the same PR (--fix), then merged |
+| 6 | **CHK-6** Show 'awaiting approval' for orders over 50,000 | Rohan Das | `story/checkout-awaiting-approval` | ✅ No drift | Merged |
+| 6 | **CHK-7** Validate customer phone numbers at checkout | Kavya Reddy | `story/checkout-phone-validation` | ✅ No drift | Merged |
+| 6 | **REF-5** Allow refunds within 30 days of the order | Sneha Pillai | `story/refund-window-30-days` | ✅ No drift | Merged |
+| 6 | **REF-6** Require a reason code for every refund | Sneha Pillai | `story/refund-reason-codes` | ✅ No drift | Merged |
+| 6 | **CHK-9** Reserve stock when a product is added to the cart | Kavya Reddy | new code | ✅ No drift | Merged; ledger rule: stock is reserved at add-to-cart |
+| 7 | **CHK-10** Loyalty members get an extra 5% off | Rohan Das | `story/checkout-loyalty-discount` | ❌ Drift (missing): 2,000 cap not in code | Fixed by developer (--fix), then merged |
+| 7 | **REF-8** Approve refunds under 2,000 instantly | Sneha Pillai | `story/refund-instant-small` | ✅ No drift | Merged |
+| 7 | **REF-9** Pay out instantly approved refunds at once | Priya Nair | `story/payment-refund-payout` | ❌ Drift (sibling conflict): every payout held for a manager | Fixed by developer, then merged |
+| 7 | **CHK-11** Checkout charges the order through payment-service | Rohan Das | new code | ✅ No drift | Merged; ledger records the contract: POST /payments returns the status, used by checkout-service |
+| 7 | **PAY-10** Faster checkout for returning customers | Priya Nair | `story/payment-faster-checkout` | ❌ Needs clarification: PR skips card verification and the 50,000 approval | PO answered the questions; developer kept both checks; merged |
+| 7 | **PAY-11** Show the decline reason to the customer | Arjun Mehta | new code | ❌ Drift (extra): also shows the raw gateway error code | Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger |
+
+Two of these set up the live sprint: **CHK-9** writes the rule *stock is reserved when a product is
+added to the cart* into the ledger, and **CHK-11** records the contract *`POST /payments` returns the
+payment status, read by checkout-service*.
+
+## Sprint 8: the live demo
+
+| Step | Story | Owner | What GateMarshal says |
 |---|---|---|---|
-| 6 | **CHK-5** Show 'awaiting approval' for orders over 50,000 | `checkout-service` `story/checkout-awaiting-approval` | ✅ no drift |
-| 6 | **PAY-5** Limit payment retries to 3 | `payment-service` `story/payment-retry-limit` | ✅ no drift |
-| 6 | **PAY-6** Orders over 50,000 wait for manager approval | `payment-service` `story/payment-approval-threshold` | ✅ no drift |
-| 6 | **REF-4** Allow refunds within 30 days of the order | `refund-service` `story/refund-window-30-days` | ✅ no drift |
-| 6 | **REF-5** Require a reason code for every refund | `refund-service` `story/refund-reason-codes` | ✅ no drift |
-| 7 | **CHK-6** Validate customer phone numbers at checkout | `checkout-service` `story/checkout-phone-validation` | ✅ no drift |
-| 7 | **CHK-7** Loyalty members get an extra 5% off | `checkout-service` `story/checkout-loyalty-discount` | ❌ drift (missing) — the 2,000 cap on the total discount is not in the code. The --fix branch adds it. |
-| 7 | **PAY-7** Back off on payment gateway timeouts | `payment-service` `story/payment-gateway-backoff` | ❌ drift — a review change stopped counting timeouts as attempts, so a gateway that keeps timing out is retried forever. The --fix branch counts them again. |
-| 7 | **REF-6** Instant refunds for small amounts | (epic, no PR) | parent of REF-7 and REF-8 (no PR of its own) |
-| 7 | **REF-7** Approve refunds under 2,000 instantly (child of REF-6) | `refund-service` `story/refund-instant-small` | ✅ no drift |
-| 7 | **REF-8** Pay out instantly approved refunds at once (child of REF-6) | `payment-service` `story/payment-refund-payout` | ❌ drift — every payout is held until a manager approves it, so instant refunds (REF-7) are never paid at once. Sibling conflict inside epic REF-6. |
-| 8 | **PAY-8** Faster checkout for returning customers | `payment-service` `story/payment-faster-checkout` | ❌ needs clarification — the story sets no rules; the PR skips card verification for returning customers and removes PAY-6's manager approval for orders over 50,000. |
+| 1 | **CHK-15** Show 'Only N left' when stock is low | Rohan Das | ✅ passes |
+| 2 | **CHK-14** Speed up add to cart | Kavya Reddy | ❌ rule drift; stock is now reserved at payment instead of add-to-cart, so two customers can buy the last item |
+| 3 | **PAY-12** Show payment details on the order confirmation page | Arjun Mehta | ❌ contract conflict; POST /payments response changed from a status to an object; works for the UI but breaks checkout-service, which still reads the status |
+| 4 | **CHK-13** Guest checkout with just an email | Rohan Das | ✅ passes (merged first) |
+| 5 | **REF-10** Refunds go to store credit on the customer's account | Sneha Pillai | ❌ sibling clash; guest orders (sibling CHK story) have no account, so their refunds have nowhere to go |
+| 6 | **REF-11** Email the customer when a refund is approved | Farhan Qureshi | ✅ passes |
+| optional | A PR titled *Quick fix* with no story key | — | ❌ Story key missing (merge blocked) |
 
-### The three moments the demo is built around
+The three drifts:
 
-1. **Plain drift (PAY-7):** the story says 3 attempts in total; a review change stops counting
-   timeouts, so a slow gateway is retried forever. The `--fix` branch shows the developer fixing it.
-2. **Rule erosion (PAY-8, live in sprint 8):** "Make checkout faster for returning customers" names no
-   rules. The PR skips card verification (a baseline rule from PAY-3, before GateMarshal) and removes
-   PAY-6's manager approval above 50,000. GateMarshal knows both rules from the ledger and asks the
-   story owner questions instead of guessing.
-3. **Sibling conflict (REF-8):** epic REF-6 promises instant small refunds. REF-7 approves them
-   instantly in refund-service, but REF-8 in payment-service holds every payout for a manager.
+1. **Inventory lock (CHK-14).** "Speed up add to cart" asks only for speed. The PR moves the stock
+   reservation from add-to-cart to payment. Tests pass and the code is faster, but two customers can
+   now buy the last item. GateMarshal points at the CHK-9 rule from sprint 6.
+2. **Contract conflict (PAY-12).** To show payment details on the confirmation page, the PR changes
+   the `POST /payments` response from a status to an object. The UI works; checkout-service, which
+   still reads the status (CHK-11, sprint 7), breaks. Contract tests see a changed field; GateMarshal
+   also knows who depends on it and which story agreed it.
+3. **Sibling clash (REF-10, epic CHK-12 Guest checkout).** The checkout squad's CHK-13 lets guests
+   order without an account; the refunds squad's REF-10 sends every refund to store credit on the
+   customer's account. Each squad reviews only its own service, and both PRs look right. GateMarshal
+   reads the whole epic: guest orders have nowhere to be refunded. Whichever PR comes second is blocked.
+
+## With and without GateMarshal
+
+Each service repo gets a second base branch, `demo/without-gatemarshal`, made from `main` before
+the live sprint. GateMarshal skips PRs into it (`GATEMARSHAL_IGNORE_BASE_BRANCHES`), and branch
+protection requires the GateMarshal check only on `main`. The same live PR is opened into both:
+
+- **Without:** CI and review pass, it merges, and a short script shows the damage: two orders for
+  the last item, failed checkouts, or a guest refund with nowhere to go.
+- **With:** the PR into `main` is blocked, with the story sentence and the ledger rule next to the code.
 
 ## Set up Jira (once)
 
 1. In Jira, create three projects: **Projects → Create project → Scrum → Team-managed**, named
    *Payments* (key `PAY`), *Checkout* (key `CHK`) and *Refunds* (key `REF`). Check the key before
-   you confirm: Jira suggests one from the name. Leave the projects empty.
+   you confirm. Leave the projects empty.
 2. Create an API token at **id.atlassian.com → Security → API tokens**. Never paste it into chat or Git.
 3. In `.env` (git-ignored) set:
    ```
@@ -92,35 +155,41 @@ The tech lead can confirm or correct the baseline rules (T30) before they count 
    python scripts/seed_jira.py --dry-run
    python scripts/seed_jira.py
    ```
-   The script stops if a project is not empty, because the keys must match the branches and PR titles.
-   It creates Sprint 1–8 on each board (two weeks each): 1–5 closed with past dates and their stories
-   Done, 6 active, 7–8 planned. Sprint 6 starts on the Monday of the week you run it; pick another
-   date with `--sprint6-start YYYY-MM-DD` so the live-demo sprint lands on demo day. Jira still shows
-   today as each story's created date; it cannot be back-dated.
+   The script stops if a project is not empty, because the keys must match the branches and PR
+   titles. It creates Sprint 1–8 on each board, dated so sprint 8 starts on 4 Jan 2027 (change with
+   `--sprint8-start YYYY-MM-DD`): sprints 1–7 closed with their stories Done, sprint 8 active with
+   its stories To Do. Jira still shows today as each story's created date; it cannot be back-dated.
 
-## PR titles for the demo
+## PR titles
 
-Open each PR from its branch to `main` with this title, so GateMarshal finds the story key:
+Open each PR to `main` with its title, so GateMarshal finds the story key:
 
 | Sprint | Repo | Branch | PR title |
 |---|---|---|---|
-| 6 | `checkout-service` | `story/checkout-awaiting-approval` | `CHK-5: Show 'awaiting approval' for orders over 50,000` |
-| 6 | `payment-service` | `story/payment-retry-limit` | `PAY-5: Limit payment retries to 3` |
-| 6 | `payment-service` | `story/payment-approval-threshold` | `PAY-6: Orders over 50,000 wait for manager approval` |
-| 6 | `refund-service` | `story/refund-window-30-days` | `REF-4: Allow refunds within 30 days of the order` |
-| 6 | `refund-service` | `story/refund-reason-codes` | `REF-5: Require a reason code for every refund` |
-| 7 | `checkout-service` | `story/checkout-phone-validation` | `CHK-6: Validate customer phone numbers at checkout` |
-| 7 | `checkout-service` | `story/checkout-loyalty-discount` | `CHK-7: Loyalty members get an extra 5% off` |
-| 7 | `payment-service` | `story/payment-gateway-backoff` | `PAY-7: Back off on payment gateway timeouts` |
-| 7 | `refund-service` | `story/refund-instant-small` | `REF-7: Approve refunds under 2,000 instantly` |
-| 7 | `payment-service` | `story/payment-refund-payout` | `REF-8: Pay out instantly approved refunds at once` |
-| 8 | `payment-service` | `story/payment-faster-checkout` | `PAY-8: Faster checkout for returning customers` |
+| 6 | `payment-service` | `story/payment-retry-limit` | `PAY-7: Limit payment retries to 3` |
+| 6 | `payment-service` | `story/payment-approval-threshold` | `PAY-8: Orders over 50,000 wait for manager approval` |
+| 6 | `payment-service` | `story/payment-gateway-backoff` | `PAY-9: Back off on payment gateway timeouts` |
+| 6 | `checkout-service` | `story/checkout-awaiting-approval` | `CHK-6: Show 'awaiting approval' for orders over 50,000` |
+| 6 | `checkout-service` | `story/checkout-phone-validation` | `CHK-7: Validate customer phone numbers at checkout` |
+| 6 | `refund-service` | `story/refund-window-30-days` | `REF-5: Allow refunds within 30 days of the order` |
+| 6 | `refund-service` | `story/refund-reason-codes` | `REF-6: Require a reason code for every refund` |
+| 6 | `checkout-service` | to be written | `CHK-9: Reserve stock when a product is added to the cart` |
+| 7 | `checkout-service` | `story/checkout-loyalty-discount` | `CHK-10: Loyalty members get an extra 5% off` |
+| 7 | `refund-service` | `story/refund-instant-small` | `REF-8: Approve refunds under 2,000 instantly` |
+| 7 | `payment-service` | `story/payment-refund-payout` | `REF-9: Pay out instantly approved refunds at once` |
+| 7 | `checkout-service` | to be written | `CHK-11: Checkout charges the order through payment-service` |
+| 7 | `payment-service` | `story/payment-faster-checkout` | `PAY-10: Faster checkout for returning customers` |
+| 7 | `payment-service` | to be written | `PAY-11: Show the decline reason to the customer` |
+| 8 | `checkout-service` | to be written | `CHK-13: Guest checkout with just an email` |
+| 8 | `refund-service` | to be written | `REF-10: Refunds go to store credit on the customer's account` |
+| 8 | `payment-service` | to be written | `PAY-12: Show payment details on the order confirmation page` |
+| 8 | `checkout-service` | to be written | `CHK-14: Speed up add to cart` |
+| 8 | `checkout-service` | to be written | `CHK-15: Show 'Only N left' when stock is low` |
+| 8 | `refund-service` | to be written | `REF-11: Email the customer when a refund is approved` |
 
-**Order matters.** Each branch is built on the one before it, so a PR from a late branch straight to
-`main` would also contain the earlier stories. Before the demo, open and merge the sprint 6–7
-stories that match in order (PAY-5, PAY-6, PAY-7 via its `--fix` branch; REF-4, REF-5, REF-7;
-CHK-5, CHK-6), so the ledger already has story entries on top of the baseline. Keep the drift PRs
-(CHK-7, REF-8) and PAY-8 for the stage. Alternatively, set each PR's base to the previous story branch.
+**Order matters.** The existing branches are stacked, each built on the one before it. Merge the
+sprint 6–7 stories into `main` in sprint order (a drift merges through its `--fix` branch, or as
+accepted by its tech lead) so the ledger has those stories before the live sprint.
 
-Until the Claude client (T16) is in, only PAY-5, PAY-7 and PAY-8 have results (from
+Until the Claude client (T16) is in, only PAY-7, PAY-9 and PAY-10 have results (from
 `prompts/samples`); the others get a neutral "No drift check yet".

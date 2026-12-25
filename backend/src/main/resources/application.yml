@@ -23,6 +23,8 @@ gatemarshal:
     webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
   claude:
     api-key: ${ANTHROPIC_API_KEY:}
+  # Base branches GateMarshal does not check, comma-separated. The demo uses demo/without-gatemarshal.
+  ignore-base-branches: ${GATEMARSHAL_IGNORE_BASE_BRANCHES:}
   drift:
     # Until the Claude client (T16) is in, results come from the sample outputs in this folder,
     # picked by story key. Relative paths are tried from the working folder and one level up.
