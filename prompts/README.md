@@ -1,6 +1,7 @@
 # Prompts
 
-Claude prompts and output schemas live here, versioned with the code.
+Claude prompts and output schemas live here, versioned with the code. The backend reads
+`drift_check.md` and `schema.json` at startup (`DriftPrompt`, T16), so a prompt change needs a restart, not a rebuild.
 
 | File | Task | Owner |
 |---|---|---|

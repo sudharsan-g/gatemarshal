@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.gatemarshal.claude.ClaudeException;
 import com.gatemarshal.github.api.GitHubAppJwtFactory;
 import com.gatemarshal.github.api.GitHubClient;
 import com.gatemarshal.github.dto.ActorDto;
@@ -136,6 +137,22 @@ class DriftCheckHandlerTests {
         assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
         assertThat(done.getTitle()).isEqualTo("GateMarshal could not read PAY-9");
         assertThat(done.getSummary()).contains("HTTP 401");
+    }
+
+    @Test
+    void claudeWithoutAUsableAnswerCompletesTheCheckAsNeutral() {
+        DriftChecker failing = mock(DriftChecker.class);
+        when(failing.check(any())).thenThrow(new ClaudeException("Claude gave no usable answer after 2 attempts: stop reason refusal"));
+        StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
+        DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
+                failing, new BaseBranchPolicy(""), tracker);
+
+        withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+
+        CheckRunRequestDto done = completedCheck();
+        assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
+        assertThat(done.getTitle()).isEqualTo("GateMarshal could not get an answer from Claude");
+        verify(github, never()).upsertPullRequestComment(any(), anyInt(), anyString());
     }
 
     @Test

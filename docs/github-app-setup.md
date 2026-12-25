@@ -179,3 +179,28 @@ To read the demo stories from your Jira in a test (it is skipped in normal build
 GATEMARSHAL_JIRA_LIVE=1 ./mvnw test -Dtest=JiraClientLiveTests
 ```
 
+## Ask Claude instead of the samples (T16)
+
+GateMarshal answers drift checks from `prompts/samples` until you switch it to Claude. With
+`ANTHROPIC_API_KEY` in `.env`, set `GATEMARSHAL_DRIFT_ENGINE=claude`; the startup log then says
+`Drift checks are answered by Claude (claude-opus-5-6)`.
+
+Each check sends the system prompt from `prompts/drift_check.md` (prompt-cached), the story from
+Jira and the PR, and asks for an answer that follows `prompts/schema.json`, with adaptive thinking
+at effort `high` and server-side refusal fallbacks. GateMarshal uses the answer only when it is
+complete and matches the schema; otherwise it asks once more, then posts a neutral
+**GateMarshal could not get an answer from Claude** check. Each call logs its token use:
+
+```
+Claude drift check sudharsan-g/payment-service#6 PAY-9: claude-opus-5-6 end_turn, 9,120 in (8,000 cache read, 0 cache write), 1,450 out, 21.3 s
+```
+
+Claude Opus 5.6 needs 30-day data retention on the Anthropic account. Until the context builder
+(T17) adds the diff and file contents, keep the engine on `samples` for the demo.
+
+One real check (a few cents), skipped in normal builds:
+
+```
+GATEMARSHAL_CLAUDE_LIVE=1 ./mvnw test -Dtest=ClaudeDriftCheckerLiveTests
+```
+

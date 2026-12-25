@@ -18,6 +18,7 @@ import com.gatemarshal.github.dto.PullRequestEventDto;
 import com.gatemarshal.github.handler.GateMarshalEventHandler;
 import com.gatemarshal.story.StoryIdExtractor;
 import com.gatemarshal.story.StoryPolicy;
+import com.gatemarshal.claude.ClaudeException;
 import com.gatemarshal.story.StoryReferenceDto;
 import com.gatemarshal.tracker.StoryDto;
 import com.gatemarshal.tracker.StoryNotFoundCheck;
@@ -118,6 +119,10 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not read " + story.getStoryKey(),
                     "GateMarshal could not read story " + story.getStoryKey() + " from " + tracker.getDescription()
                             + " (" + (e.getStatus() == 0 ? "no answer" : "HTTP " + e.getStatus()) + ").");
+        } catch (ClaudeException e) {
+            log.error("Claude could not check {}: {}", where, e.getMessage());
+            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not get an answer from Claude",
+                    "Claude did not return a usable drift check for " + story.getStoryKey() + ".");
         } catch (RuntimeException e) {
             log.error("Drift check on {} failed", where, e);
             completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not finish the check",

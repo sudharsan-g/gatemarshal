@@ -21,4 +21,10 @@ public class DriftCheckRequestDto {
     String storyKey;
     /** The story from the tracker, with plan, epic and siblings; null when no tracker is configured. */
     StoryDto story;
+    /** Unified diff base...head, business code only. Filled by the context builder (T17). */
+    String diff;
+    /** Head-commit content of each changed file, lines prefixed "NNN| ". Filled by T17. */
+    String changedFiles;
+    /** JSON array of the service's current ledger rules; null means none yet (T17, T34). */
+    String ledgerRules;
 }

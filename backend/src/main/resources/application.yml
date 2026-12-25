@@ -23,11 +23,21 @@ gatemarshal:
     webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
   claude:
     api-key: ${ANTHROPIC_API_KEY:}
+    model: ${GATEMARSHAL_CLAUDE_MODEL:claude-opus-5-6}
+    # low, medium, high, xhigh or max; Opus 5.6 defaults to medium, the drift check starts at high.
+    effort: ${GATEMARSHAL_CLAUDE_EFFORT:high}
+    max-tokens: ${GATEMARSHAL_CLAUDE_MAX_TOKENS:16000}
+    timeout-seconds: ${GATEMARSHAL_CLAUDE_TIMEOUT_SECONDS:300}
+    base-url: ${GATEMARSHAL_CLAUDE_BASE_URL:https://api.anthropic.com}
+    # Folder with drift_check.md and schema.json; tried from the working folder and one level up.
+    prompts-dir: ${GATEMARSHAL_PROMPTS_DIR:prompts}
   # Base branches GateMarshal does not check, comma-separated. The demo uses demo/without-gatemarshal.
   ignore-base-branches: ${GATEMARSHAL_IGNORE_BASE_BRANCHES:}
   drift:
-    # Until the Claude client (T16) is in, results come from the sample outputs in this folder,
-    # picked by story key. Relative paths are tried from the working folder and one level up.
+    # Who answers drift checks: samples (default) or claude (needs ANTHROPIC_API_KEY). Stays samples
+    # until the context builder (T17) sends the diff to Claude.
+    engine: ${GATEMARSHAL_DRIFT_ENGINE:samples}
+    # Sample outputs, picked by story key. Relative paths are tried from the working folder and one level up.
     samples-dir: ${GATEMARSHAL_SAMPLES_DIR:prompts/samples}
   tracker:
     # Story key prefixes GateMarshal accepts, e.g. PAY,CHK,REF. Empty = any KEY-123 except known non-story prefixes.
