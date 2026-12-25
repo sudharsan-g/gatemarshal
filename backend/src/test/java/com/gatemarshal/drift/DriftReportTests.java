@@ -30,10 +30,10 @@ class DriftReportTests {
 
     @Test
     void driftFailsTheCheckWithEvidenceLink() {
-        CheckRunRequestDto check = DriftReport.checkRun(sample("PAY-171"), ctx("PAY-171", null));
+        CheckRunRequestDto check = DriftReport.checkRun(sample("PAY-3"), ctx("PAY-3", null));
         assertThat(check.getStatus()).isEqualTo(CheckRunStatus.COMPLETED);
         assertThat(check.getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
-        assertThat(check.getTitle()).isEqualTo("1 drift from PAY-171");
+        assertThat(check.getTitle()).isEqualTo("1 drift from PAY-3");
         assertThat(check.getName()).isNull();
         assertThat(check.getHeadSha()).isNull();
         assertThat(check.getSummary())
@@ -45,20 +45,20 @@ class DriftReportTests {
 
     @Test
     void noDriftPasses() {
-        CheckRunRequestDto check = DriftReport.checkRun(sample("PAY-118"), ctx("PAY-118", null));
+        CheckRunRequestDto check = DriftReport.checkRun(sample("PAY-1"), ctx("PAY-1", null));
         assertThat(check.getConclusion()).isEqualTo(CheckRunConclusion.SUCCESS);
-        assertThat(check.getTitle()).isEqualTo("Matches PAY-118");
+        assertThat(check.getTitle()).isEqualTo("Matches PAY-1");
     }
 
     @Test
     void vagueStoryFailsAndAsksQuestions() {
-        DriftResult result = sample("PAY-185");
-        CheckRunRequestDto check = DriftReport.checkRun(result, ctx("PAY-185", null));
+        DriftResult result = sample("PAY-4");
+        CheckRunRequestDto check = DriftReport.checkRun(result, ctx("PAY-4", null));
         assertThat(check.getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
-        assertThat(check.getTitle()).startsWith("PAY-185 needs clarification");
+        assertThat(check.getTitle()).startsWith("PAY-4 needs clarification");
         assertThat(check.getSummary()).contains("The story is too vague to check fully");
 
-        String comment = DriftReport.comment(result, ctx("PAY-185", null));
+        String comment = DriftReport.comment(result, ctx("PAY-4", null));
         assertThat(comment).contains("### Questions for the story owner");
         for (String q : result.getClarifyingQuestions()) {
             assertThat(comment).contains("- " + q);
@@ -67,10 +67,10 @@ class DriftReportTests {
 
     @Test
     void commentShowsStorySentenceNextToCode() {
-        String comment = DriftReport.comment(sample("PAY-171"), ctx("PAY-171", null));
+        String comment = DriftReport.comment(sample("PAY-3"), ctx("PAY-3", null));
         assertThat(comment)
-                .startsWith("## ❌ GateMarshal: 1 drift from PAY-171")
-                .contains("**Story:** PAY-171 Back off on payment gateway timeouts · **Commit:** `0ae7b93`")
+                .startsWith("## ❌ GateMarshal: 1 drift from PAY-3")
+                .contains("**Story:** PAY-3 Back off on payment gateway timeouts · **Commit:** `0ae7b93`")
                 .contains("#### 1. Timeouts no longer count towards the 3-attempt limit")
                 .contains("_Changed (code does it differently) · high confidence_")
                 .contains("**Story says:**\n> A payment is still tried at most 3 times in total.")
@@ -83,9 +83,9 @@ class DriftReportTests {
 
     @Test
     void ambiguousStoryKeyIsMentioned() {
-        String note = "Several story keys found [PAY-171, PAY-118]; checked PAY-171.";
-        assertThat(DriftReport.checkRun(sample("PAY-171"), ctx("PAY-171", note)).getSummary()).contains(note);
-        assertThat(DriftReport.comment(sample("PAY-171"), ctx("PAY-171", note))).contains(note);
+        String note = "Several story keys found [PAY-3, PAY-1]; checked PAY-3.";
+        assertThat(DriftReport.checkRun(sample("PAY-3"), ctx("PAY-3", note)).getSummary()).contains(note);
+        assertThat(DriftReport.comment(sample("PAY-3"), ctx("PAY-3", note))).contains(note);
     }
 
     @Test

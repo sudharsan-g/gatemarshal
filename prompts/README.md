@@ -41,8 +41,8 @@ in the backend enforces this and validates the samples.
 `samples/` holds one output per verdict, written against the real seeded branches
 (line numbers checked):
 
-- `no-drift.payment-retry-limit.json`: PAY-118, retries 5 → 3 plus a failure notice.
-- `drift.payment-gateway-backoff.json`: PAY-171, timeouts retried forever though the story keeps 3 attempts.
-- `needs-clarification.payment-faster-checkout.json`: PAY-185 "faster checkout" with no rules; card verification and manager approval dropped.
+- `no-drift.payment-retry-limit.json`: PAY-1, retries 5 → 3 plus a failure notice.
+- `drift.payment-gateway-backoff.json`: PAY-3, timeouts retried forever though the story keeps 3 attempts.
+- `needs-clarification.payment-faster-checkout.json`: PAY-4 "faster checkout" with no rules; card verification and manager approval dropped.
 
 The story text in the samples is a placeholder until the stories are in the tracker (T08, T09).

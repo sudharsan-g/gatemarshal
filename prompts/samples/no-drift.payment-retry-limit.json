@@ -1,8 +1,8 @@
 {
   "schema_version": "0",
   "verdict": "no_drift",
-  "summary": "Payments are tried at most 3 times and the customer is told when payment fails, as PAY-118 asks.",
-  "story": {"key": "PAY-118", "title": "Limit payment retries to 3"},
+  "summary": "Payments are tried at most 3 times and the customer is told when payment fails, as PAY-1 asks.",
+  "story": {"key": "PAY-1", "title": "Limit payment retries to 3"},
   "vague_story": {"is_vague": false, "reason": null, "questions": []},
   "rules": [
     {

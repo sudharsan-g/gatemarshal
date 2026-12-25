@@ -143,10 +143,10 @@ With the backend and the smee relay running, open or reopen a PR on a service re
 | PR title | Check | PR comment |
 |---|---|---|
 | No story key, e.g. `Story/payment faster checkout` | ❌ Story key missing | none |
-| `PAY-118: ...` | ✅ Matches PAY-118 | evidence of what matches |
-| `PAY-171: ...` | ❌ 1 drift from PAY-171 | story sentence next to the code lines |
-| `PAY-185: ...` | ❌ PAY-185 needs clarification | drifts and questions for the story owner |
-| Another key, e.g. `REF-101: ...` | ⚪ No drift check for REF-101 yet | none |
+| `PAY-1: ...` | ✅ Matches PAY-1 | evidence of what matches |
+| `PAY-3: ...` | ❌ 1 drift from PAY-3 | story sentence next to the code lines |
+| `PAY-4: ...` | ❌ PAY-4 needs clarification | drifts and questions for the story owner |
+| Another key, e.g. `REF-1: ...` | ⚪ No drift check for REF-1 yet | none |
 
 Until the Claude client (T16) is in, results come from `prompts/samples` (one per story key), so the
 code links point at the lines those samples name. The check and the comment are real: they show what
@@ -156,4 +156,4 @@ To make the check block merging, add **GateMarshal** under *Required status chec
 branch protection. GitHub offers it there once it has been posted at least once.
 
 The backend log shows each step, e.g.
-`sudharsan-g/payment-service#3: drift against PAY-171, posted failure '1 drift from PAY-171' and the PR comment`.
+`sudharsan-g/payment-service#3: drift against PAY-3, posted failure '1 drift from PAY-3' and the PR comment`.

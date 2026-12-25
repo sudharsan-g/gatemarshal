@@ -23,7 +23,7 @@ per-PR data goes in the user message.
 
 | Placeholder | Content |
 |---|---|
-| `{{story_key}}` | Tracker key, e.g. `PAY-118`, or empty when the PR links no story |
+| `{{story_key}}` | Tracker key, e.g. `PAY-1`, or empty when the PR links no story |
 | `{{story_title}}` | Story title |
 | `{{story_description}}` | Story description and acceptance criteria, as written |
 | `{{story_comments}}` | Ideation and refinement comments on the story, oldest first, each `author (date): text` |

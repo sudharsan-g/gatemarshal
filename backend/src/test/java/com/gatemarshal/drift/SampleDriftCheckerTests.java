@@ -15,12 +15,12 @@ class SampleDriftCheckerTests {
 
     @Test
     void loadsTheThreeSamplesByStoryKey() {
-        assertThat(checker.getStoryKeys()).containsExactly("PAY-118", "PAY-171", "PAY-185");
+        assertThat(checker.getStoryKeys()).containsExactly("PAY-1", "PAY-3", "PAY-4");
     }
 
     @Test
     void returnsTheSampleForTheStory() {
-        DriftResult result = checker.check(story("PAY-171")).orElseThrow();
+        DriftResult result = checker.check(story("PAY-3")).orElseThrow();
         assertThat(result.getVerdict()).isEqualTo("drift");
         assertThat(result.getStoryTitle()).isEqualTo("Back off on payment gateway timeouts");
 
@@ -40,6 +40,6 @@ class SampleDriftCheckerTests {
 
     @Test
     void missingFolderMeansNoResults() {
-        assertThat(new SampleDriftChecker("no/such/folder").check(story("PAY-171"))).isEmpty();
+        assertThat(new SampleDriftChecker("no/such/folder").check(story("PAY-3"))).isEmpty();
     }
 }

@@ -1,0 +1,184 @@
+{
+  "about": "GateMarshal demo storyline (T08). scripts/seed_jira.py creates these issues in Jira (T09) in this order, so in empty projects they get exactly these keys. Description lines starting with '- ' become bullet points; 'plan' becomes the ideation-plan comment.",
+  "projects": {
+    "PAY": {"name": "Payments", "service": "payment-service"},
+    "CHK": {"name": "Checkout", "service": "checkout-service"},
+    "REF": {"name": "Refunds", "service": "refund-service"}
+  },
+  "issues": [
+    {
+      "key": "PAY-1", "type": "Story", "sprint": 1, "service": "payment-service",
+      "summary": "Limit payment retries to 3",
+      "description": [
+        "As a customer, I don't want my card charged again and again when a payment keeps failing.",
+        "Rules:",
+        "- A failed payment is tried at most 3 times in total.",
+        "- After the last failed attempt, the customer is told the payment failed.",
+        "Today the service tries up to 5 times and says nothing to the customer."
+      ],
+      "plan": "Plan: change MAX_ATTEMPTS from 5 to 3 in PaymentService, add a CustomerNotifier that sends the 'payment failed' message after the last attempt (logs for now, SMS/email later), and update the tests.",
+      "branch": "story/payment-retry-limit",
+      "pr_title": "PAY-1: Limit payment retries to 3",
+      "expected": "no_drift"
+    },
+    {
+      "key": "PAY-2", "type": "Story", "sprint": 2, "service": "payment-service",
+      "summary": "Orders over 50,000 wait for manager approval",
+      "description": [
+        "Finance asked for a second pair of eyes on large orders after a fraud case.",
+        "Rules:",
+        "- An order over 50,000 is not charged until a manager approves it.",
+        "- Until then the payment status is AWAITING_APPROVAL.",
+        "- Orders of 50,000 or less are charged as before."
+      ],
+      "plan": "Plan: add ApprovalService with APPROVAL_THRESHOLD = 50,000, a managerApproved flag on Order, and an AWAITING_APPROVAL payment status. PaymentService checks approval before charging. Checkout shows the status (CHK-1).",
+      "links": [{"type": "Relates", "to": "CHK-1"}],
+      "branch": "story/payment-approval-threshold",
+      "pr_title": "PAY-2: Orders over 50,000 wait for manager approval",
+      "expected": "no_drift"
+    },
+    {
+      "key": "PAY-3", "type": "Story", "sprint": 3, "service": "payment-service",
+      "summary": "Back off on payment gateway timeouts",
+      "description": [
+        "The gateway sometimes times out under load, and retrying straight away makes it worse.",
+        "Rules:",
+        "- When the gateway times out, wait before trying again: 1 second, then double each time, up to 30 seconds.",
+        "- A payment is still tried at most 3 times in total.",
+        "- Timeouts count as attempts, the same as declines."
+      ],
+      "plan": "Plan: add a Backoff with exponential waits (1s doubling, capped at 30s) used only after GatewayTimeoutException. Keep the attempt counter from PAY-1.",
+      "branch": "story/payment-gateway-backoff",
+      "fix_branch": "story/payment-gateway-backoff--fix",
+      "pr_title": "PAY-3: Back off on payment gateway timeouts",
+      "expected": "drift: a review change stopped counting timeouts as attempts, so a gateway that keeps timing out is retried forever. The --fix branch counts them again."
+    },
+    {
+      "key": "REF-1", "type": "Story", "sprint": 1, "service": "refund-service",
+      "summary": "Allow refunds within 30 days of the order",
+      "description": [
+        "Customers complain that 15 days is too short for gifts.",
+        "Rules:",
+        "- A refund can be requested up to 30 days after the order date.",
+        "- Requests after 30 days are rejected with REJECTED_WINDOW_EXPIRED."
+      ],
+      "plan": "Plan: change REFUND_WINDOW_DAYS from 15 to 30 in RefundService and update the boundary tests (day 30 allowed, day 31 rejected).",
+      "branch": "story/refund-window-30-days",
+      "pr_title": "REF-1: Allow refunds within 30 days of the order",
+      "expected": "no_drift"
+    },
+    {
+      "key": "REF-2", "type": "Story", "sprint": 2, "service": "refund-service",
+      "summary": "Require a reason code for every refund",
+      "description": [
+        "Support wants to see why customers return things.",
+        "Rules:",
+        "- Every refund request has a reason: DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER.",
+        "- A request with reason OTHER must include a note.",
+        "- Requests without a reason, or OTHER without a note, are rejected with REJECTED_MISSING_REASON."
+      ],
+      "plan": "Plan: add a RefundReason enum and reason/note fields on RefundRequest, validate them first in RefundService.decide, add REJECTED_MISSING_REASON.",
+      "branch": "story/refund-reason-codes",
+      "pr_title": "REF-2: Require a reason code for every refund",
+      "expected": "no_drift"
+    },
+    {
+      "key": "REF-3", "type": "Epic", "sprint": 4, "service": "refund-service",
+      "summary": "Instant refunds for small amounts",
+      "description": [
+        "Small refunds take days because each one waits for a manager. Customers should get small refunds straight away.",
+        "Rules:",
+        "- A refund under 2,000 is approved automatically, with no manager approval.",
+        "- An instantly approved refund is paid back to the customer's card at once.",
+        "- Refunds of 2,000 or more still go to a manager for review.",
+        "The work is split: REF-4 decides in refund-service, REF-5 pays out in payment-service."
+      ],
+      "plan": "Plan: split into two stories, one per service. refund-service marks small refunds APPROVED_INSTANT (REF-4); payment-service releases the payout for them without waiting (REF-5).",
+      "expected": "parent of REF-4 and REF-5 (no PR of its own)"
+    },
+    {
+      "key": "REF-4", "type": "Story", "sprint": 4, "service": "refund-service", "parent": "REF-3",
+      "summary": "Approve refunds under 2,000 instantly",
+      "description": [
+        "Part of REF-3.",
+        "Rules:",
+        "- A refund under 2,000 that passes the reason and 30-day checks is approved at once with APPROVED_INSTANT.",
+        "- Refunds of 2,000 or more stay PENDING_REVIEW for a manager."
+      ],
+      "plan": "Plan: add INSTANT_LIMIT = 2,000 and APPROVED_INSTANT to RefundService.decide, after the reason and window checks.",
+      "branch": "story/refund-instant-small",
+      "pr_title": "REF-4: Approve refunds under 2,000 instantly",
+      "expected": "no_drift"
+    },
+    {
+      "key": "REF-5", "type": "Story", "sprint": 4, "service": "payment-service", "parent": "REF-3",
+      "summary": "Pay out instantly approved refunds at once",
+      "description": [
+        "Part of REF-3. This story is built in payment-service.",
+        "Rules:",
+        "- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.",
+        "- Other refunds are paid out only after a manager approves them."
+      ],
+      "plan": "Plan: add RefundPayoutService and POST /refund-payouts in payment-service. Release the payout through the gateway; hold it only when it still needs a manager.",
+      "branch": "story/payment-refund-payout",
+      "pr_title": "REF-5: Pay out instantly approved refunds at once",
+      "expected": "drift: every payout is held until a manager approves it, so instant refunds (REF-4) are never paid at once. Sibling conflict inside epic REF-3."
+    },
+    {
+      "key": "CHK-1", "type": "Story", "sprint": 2, "service": "checkout-service",
+      "summary": "Show 'awaiting approval' for orders over 50,000",
+      "description": [
+        "Goes with PAY-2: customers should know why a large order is not confirmed yet.",
+        "Rules:",
+        "- An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of CONFIRMED.",
+        "- Orders of 50,000 or less are CONFIRMED as before."
+      ],
+      "plan": "Plan: add AWAITING_APPROVAL to OrderStatus and use the same 50,000 threshold as payment-service on the order total after discounts.",
+      "links": [{"type": "Relates", "to": "PAY-2"}],
+      "branch": "story/checkout-awaiting-approval",
+      "pr_title": "CHK-1: Show 'awaiting approval' for orders over 50,000",
+      "expected": "no_drift"
+    },
+    {
+      "key": "CHK-2", "type": "Story", "sprint": 3, "service": "checkout-service",
+      "summary": "Validate customer phone numbers at checkout",
+      "description": [
+        "Delivery partners can't reach customers who typed a wrong number.",
+        "Rules:",
+        "- The phone number must be a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+        "- Checkout is rejected when the number is missing or invalid."
+      ],
+      "plan": "Plan: add PhoneValidator with the pattern ^[6-9]\\d{9}$ and use it in CheckoutService instead of the blank check.",
+      "branch": "story/checkout-phone-validation",
+      "pr_title": "CHK-2: Validate customer phone numbers at checkout",
+      "expected": "no_drift"
+    },
+    {
+      "key": "CHK-3", "type": "Story", "sprint": 4, "service": "checkout-service",
+      "summary": "Loyalty members get an extra 5% off",
+      "description": [
+        "Marketing wants to reward loyalty members.",
+        "Rules:",
+        "- Loyalty members get an extra 5% off the subtotal, on top of the 10% big-order discount.",
+        "- No order gets more than 2,000 discount in total."
+      ],
+      "plan": "Plan: add a loyaltyMember flag to CheckoutRequest and LOYALTY_RATE = 5% added to the discount rate.",
+      "branch": "story/checkout-loyalty-discount",
+      "fix_branch": "story/checkout-loyalty-discount--fix",
+      "pr_title": "CHK-3: Loyalty members get an extra 5% off",
+      "expected": "drift (missing): the 2,000 cap on the total discount is not in the code. The --fix branch adds it."
+    },
+    {
+      "key": "PAY-4", "type": "Story", "sprint": 5, "service": "payment-service",
+      "summary": "Faster checkout for returning customers",
+      "description": [
+        "Make checkout faster for returning customers.",
+        "They already bought from us, so the payment step should not slow them down."
+      ],
+      "plan": "Plan: one-step payment for returning customers. Simplify the payment flow and drop steps that slow it down.",
+      "branch": "story/payment-faster-checkout",
+      "pr_title": "PAY-4: Faster checkout for returning customers",
+      "expected": "needs_clarification: the story sets no rules; the PR skips card verification for returning customers and removes PAY-2's manager approval for orders over 50,000."
+    }
+  ]
+}
