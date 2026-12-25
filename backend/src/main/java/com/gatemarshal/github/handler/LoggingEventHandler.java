@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 import com.gatemarshal.github.dto.CheckRunActionEventDto;
 import com.gatemarshal.github.dto.PullRequestCommentEventDto;
 import com.gatemarshal.github.dto.PullRequestEventDto;
+import com.gatemarshal.story.StoryIdExtractor;
+import com.gatemarshal.story.StoryReferenceDto;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -13,10 +15,23 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class LoggingEventHandler implements GateMarshalEventHandler {
 
+    private final StoryIdExtractor storyIds;
+
+    public LoggingEventHandler(StoryIdExtractor storyIds) {
+        this.storyIds = storyIds;
+    }
+
     @Override
     public void onPullRequestUpdated(PullRequestEventDto e) {
         log.info("Would check {}#{} ({}) at {}: \"{}\"",
                 e.getRepo().getFullName(), e.getNumber(), e.getAction(), e.getHeadSha(), e.getTitle());
+        StoryReferenceDto story = storyIds.extract(e);
+        if (story.isFound()) {
+            log.info("Story {} (from {}){}", story.getStoryKey(), story.getSource().name().toLowerCase(),
+                    story.isAmbiguous() ? "; other keys there: " + story.getAllKeys() : "");
+        } else {
+            log.info("No story key in title, branch or description: would post a neutral 'No story linked' check");
+        }
     }
 
     @Override

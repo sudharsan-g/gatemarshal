@@ -24,6 +24,8 @@ gatemarshal:
   claude:
     api-key: ${ANTHROPIC_API_KEY:}
   tracker:
+    # Story key prefixes GateMarshal accepts, e.g. PAY,CHK,REF. Empty = any KEY-123 except known non-story prefixes.
+    project-keys: ${TRACKER_PROJECT_KEYS:}
     base-url: ${JIRA_BASE_URL:}
     email: ${JIRA_EMAIL:}
     api-token: ${JIRA_API_TOKEN:}
