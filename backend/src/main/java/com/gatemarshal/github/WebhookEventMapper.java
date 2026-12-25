@@ -30,6 +30,8 @@ public class WebhookEventMapper {
                         .login(payload.getPullRequestAuthorLogin())
                         .type(payload.getPullRequestAuthorType())
                         .build())
+                .labels(payload.getPullRequestLabels())
+                .changedLabel(payload.getChangedLabelName())
                 .sender(toSender(payload))
                 .build();
     }

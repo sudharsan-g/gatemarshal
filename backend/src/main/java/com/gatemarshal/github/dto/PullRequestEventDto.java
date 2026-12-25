@@ -1,6 +1,9 @@
 package com.gatemarshal.github.dto;
 
+import java.util.List;
+
 import lombok.Builder;
+import lombok.Singular;
 import lombok.Value;
 
 /** The parts of a {@code pull_request} webhook GateMarshal uses. */
@@ -21,5 +24,9 @@ public class PullRequestEventDto {
     boolean merged;
     String mergeCommitSha;
     ActorDto author;
+    @Singular
+    List<String> labels;
+    /** The label added or removed, for {@code labeled}/{@code unlabeled} events. */
+    String changedLabel;
     ActorDto sender;
 }

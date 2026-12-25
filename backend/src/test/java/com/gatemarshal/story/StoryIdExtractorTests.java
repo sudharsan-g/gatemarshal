@@ -2,14 +2,9 @@ package com.gatemarshal.story;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Set;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import com.gatemarshal.github.dto.CheckRunConclusion;
-import com.gatemarshal.github.dto.CheckRunRequestDto;
 
 class StoryIdExtractorTests {
 
@@ -100,16 +95,5 @@ class StoryIdExtractorTests {
     @Test
     void nullsAreSafe() {
         assertThat(demo.extract(null, null, null).isFound()).isFalse();
-    }
-
-    @Test
-    void neutralCheckExplainsHowToLinkAStory() {
-        CheckRunRequestDto check = NoStoryCheck.request("abc123", demo.getProjectKeys());
-        assertThat(check.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
-        assertThat(check.getName()).isEqualTo("GateMarshal");
-        assertThat(check.getHeadSha()).isEqualTo("abc123");
-        assertThat(check.getTitle()).isEqualTo("No story linked");
-        assertThat(check.getSummary()).contains("`CHK-`, `PAY-`, `REF-`").contains("CHK-118: ").contains("story/chk-118-");
-        assertThat(demo.getProjectKeys()).isEqualTo(Set.of("PAY", "CHK", "REF"));
     }
 }

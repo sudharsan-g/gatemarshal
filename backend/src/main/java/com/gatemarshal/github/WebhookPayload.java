@@ -86,6 +86,23 @@ public class WebhookPayload {
         return text(pullRequest(), "merge_commit_sha");
     }
 
+    /** Names of the labels on the pull request, e.g. ["no-story"]. */
+    public List<String> getPullRequestLabels() {
+        List<String> names = new ArrayList<>();
+        for (JsonNode label : pullRequest().path("labels")) {
+            String name = text(label, "name");
+            if (name != null) {
+                names.add(name);
+            }
+        }
+        return List.copyOf(names);
+    }
+
+    /** The label a {@code labeled} or {@code unlabeled} event added or removed; null for other actions. */
+    public String getChangedLabelName() {
+        return text(root.path("label"), "name");
+    }
+
     public String getPullRequestAuthorLogin() {
         return text(pullRequest().path("user"), "login");
     }

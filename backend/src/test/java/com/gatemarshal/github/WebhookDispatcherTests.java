@@ -58,6 +58,17 @@ class WebhookDispatcherTests {
         verify(handler).onPullRequestUpdated(any());
     }
 
+    @ParameterizedTest
+    @CsvSource({"pull_request_labeled_no_story.json, labeled", "pull_request_unlabeled_no_story.json, unlabeled"})
+    void addingOrRemovingTheNoStoryLabelTriggersRecheck(String fixture, String action) {
+        route("pull_request", fixture).getWork().run();
+        ArgumentCaptor<PullRequestEventDto> captor = ArgumentCaptor.forClass(PullRequestEventDto.class);
+        verify(handler).onPullRequestUpdated(captor.capture());
+        assertThat(captor.getValue().getAction()).isEqualTo(action);
+        assertThat(captor.getValue().getChangedLabel()).isEqualTo("no-story");
+        assertThat(captor.getValue().getLabels()).isEqualTo("labeled".equals(action) ? java.util.List.of("no-story") : java.util.List.of());
+    }
+
     @Test
     void mergedPullRequestGoesToLedger() {
         route("pull_request", "pull_request_closed_merged.json").getWork().run();

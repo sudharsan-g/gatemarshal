@@ -10,6 +10,7 @@ import com.gatemarshal.github.dto.CheckRunActionEventDto;
 import com.gatemarshal.github.dto.PullRequestCommentEventDto;
 import com.gatemarshal.github.dto.PullRequestEventDto;
 import com.gatemarshal.github.handler.GateMarshalEventHandler;
+import com.gatemarshal.story.StoryPolicy;
 
 /**
  * Decides what a webhook means for GateMarshal: the work to run, or why the event is ignored.
@@ -61,7 +62,9 @@ public class WebhookDispatcher {
                     .work(() -> handler.onPullRequestMerged(pr))
                     .build();
         }
-        if (RECHECK_ACTIONS.contains(pr.getAction())) {
+        boolean noStoryLabelChanged = ("labeled".equals(pr.getAction()) || "unlabeled".equals(pr.getAction()))
+                && StoryPolicy.NO_STORY_LABEL.equalsIgnoreCase(pr.getChangedLabel());
+        if (RECHECK_ACTIONS.contains(pr.getAction()) || noStoryLabelChanged) {
             return WebhookRoute.builder()
                     .description("check " + where + " (" + pr.getAction() + ")")
                     .work(() -> handler.onPullRequestUpdated(pr))

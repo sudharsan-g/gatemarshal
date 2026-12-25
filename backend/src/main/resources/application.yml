@@ -26,6 +26,9 @@ gatemarshal:
   tracker:
     # Story key prefixes GateMarshal accepts, e.g. PAY,CHK,REF. Empty = any KEY-123 except known non-story prefixes.
     project-keys: ${TRACKER_PROJECT_KEYS:}
+    # true: a PR with no story key gets a failing check (blocks the merge when the check is required).
+    # Bot authors and PRs labelled no-story still get a neutral check.
+    require-story: ${GATEMARSHAL_REQUIRE_STORY:true}
     base-url: ${JIRA_BASE_URL:}
     email: ${JIRA_EMAIL:}
     api-token: ${JIRA_API_TOKEN:}
