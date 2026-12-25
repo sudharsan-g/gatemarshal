@@ -1,6 +1,9 @@
 package com.gatemarshal.github.dto;
 
+import java.util.List;
+
 import lombok.Builder;
+import lombok.Singular;
 import lombok.Value;
 
 /** A pull request as the GitHub API returns it now (title and body may have changed since the webhook). */
@@ -17,5 +20,8 @@ public class PullRequestDto {
     String headSha;
     String baseRef;
     String authorLogin;
+    String authorType;
+    @Singular
+    List<String> labels;
     String htmlUrl;
 }

@@ -112,8 +112,21 @@ public class GitHubClient {
                 .headSha(text(pr.path("head"), "sha"))
                 .baseRef(text(pr.path("base"), "ref"))
                 .authorLogin(text(pr.path("user"), "login"))
+                .authorType(text(pr.path("user"), "type"))
+                .labels(labelNames(pr))
                 .htmlUrl(text(pr, "html_url"))
                 .build();
+    }
+
+    private static List<String> labelNames(JsonNode pr) {
+        List<String> names = new ArrayList<>();
+        for (JsonNode label : pr.path("labels")) {
+            String name = text(label, "name");
+            if (name != null) {
+                names.add(name);
+            }
+        }
+        return names;
     }
 
     /** Every changed file, following pagination (GitHub stops listing at 3,000 files). */

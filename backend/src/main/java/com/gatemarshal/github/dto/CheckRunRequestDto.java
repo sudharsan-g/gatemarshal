@@ -11,7 +11,7 @@ import lombok.Value;
  * only what is set. {@code conclusion} is required when status is COMPLETED.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class CheckRunRequestDto {
 
     /** Check name shown on the PR, e.g. "GateMarshal". Required on create. */

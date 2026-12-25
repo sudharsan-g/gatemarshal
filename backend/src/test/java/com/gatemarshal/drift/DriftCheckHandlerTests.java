@@ -1,0 +1,177 @@
+package com.gatemarshal.drift;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import com.gatemarshal.github.api.GitHubAppJwtFactory;
+import com.gatemarshal.github.api.GitHubClient;
+import com.gatemarshal.github.dto.ActorDto;
+import com.gatemarshal.github.dto.CheckRunActionEventDto;
+import com.gatemarshal.github.dto.CheckRunConclusion;
+import com.gatemarshal.github.dto.CheckRunDto;
+import com.gatemarshal.github.dto.CheckRunRequestDto;
+import com.gatemarshal.github.dto.CheckRunStatus;
+import com.gatemarshal.github.dto.PullRequestDto;
+import com.gatemarshal.github.dto.PullRequestEventDto;
+import com.gatemarshal.github.dto.RepoRefDto;
+import com.gatemarshal.story.StoryIdExtractor;
+import com.gatemarshal.story.StoryPolicy;
+
+class DriftCheckHandlerTests {
+
+    private static final RepoRefDto REPO = RepoRefDto.builder().owner("sudharsan-g").name("payment-service").installationId(42).build();
+    private static final String SHA = "0ae7b939a7e70ed301c5257792d55c1c67de58c9";
+
+    private GitHubClient github;
+    private GitHubAppJwtFactory credentials;
+    private DriftCheckHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        github = mock(GitHubClient.class);
+        credentials = mock(GitHubAppJwtFactory.class);
+        when(credentials.isConfigured()).thenReturn(true);
+        when(github.createCheckRun(eq(REPO), any())).thenReturn(CheckRunDto.builder().id(777).build());
+        StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
+        handler = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
+                new SampleDriftChecker("prompts/samples"));
+    }
+
+    private static PullRequestEventDto.PullRequestEventDtoBuilder pr(String title) {
+        return PullRequestEventDto.builder()
+                .deliveryId("d-1").action("opened").repo(REPO).number(3).title(title)
+                .headRef("story/payment-faster-checkout").headSha(SHA).baseRef("main")
+                .author(ActorDto.builder().login("dev1").type("User").build());
+    }
+
+    private CheckRunRequestDto createdCheck() {
+        ArgumentCaptor<CheckRunRequestDto> created = ArgumentCaptor.forClass(CheckRunRequestDto.class);
+        verify(github).createCheckRun(eq(REPO), created.capture());
+        return created.getValue();
+    }
+
+    private CheckRunRequestDto completedCheck() {
+        ArgumentCaptor<CheckRunRequestDto> updated = ArgumentCaptor.forClass(CheckRunRequestDto.class);
+        verify(github).updateCheckRun(eq(REPO), eq(777L), updated.capture());
+        return updated.getValue();
+    }
+
+    @Test
+    void driftFailsTheCheckAndPostsTheComment() {
+        handler.onPullRequestUpdated(pr("PAY-171: Back off on gateway timeouts").build());
+
+        CheckRunRequestDto created = createdCheck();
+        assertThat(created.getName()).isEqualTo("GateMarshal");
+        assertThat(created.getHeadSha()).isEqualTo(SHA);
+        assertThat(created.getStatus()).isEqualTo(CheckRunStatus.IN_PROGRESS);
+        assertThat(created.getTitle()).isEqualTo("Checking against PAY-171");
+        assertThat(created.getExternalId()).isEqualTo("d-1");
+
+        CheckRunRequestDto done = completedCheck();
+        assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
+        assertThat(done.getTitle()).isEqualTo("1 drift from PAY-171");
+
+        ArgumentCaptor<String> comment = ArgumentCaptor.forClass(String.class);
+        verify(github).upsertPullRequestComment(eq(REPO), eq(3), comment.capture());
+        assertThat(comment.getValue()).contains("A payment is still tried at most 3 times in total.");
+    }
+
+    @Test
+    void noStoryKeyPostsTheBlockingCheckWithoutAComment() {
+        handler.onPullRequestUpdated(pr("Story/payment faster checkout").build());
+
+        assertThat(createdCheck().getTitle()).isEqualTo("Looking for the story");
+        CheckRunRequestDto done = completedCheck();
+        assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
+        assertThat(done.getTitle()).isEqualTo("Story key missing");
+        assertThat(done.getName()).isNull();
+        assertThat(done.getHeadSha()).isNull();
+        verify(github, never()).upsertPullRequestComment(any(), anyInt(), anyString());
+    }
+
+    @Test
+    void storyWithoutAResultIsNeutral() {
+        handler.onPullRequestUpdated(pr("REF-101: Approve small refunds instantly").build());
+
+        CheckRunRequestDto done = completedCheck();
+        assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
+        assertThat(done.getTitle()).isEqualTo("No drift check for REF-101 yet");
+        verify(github, never()).upsertPullRequestComment(any(), anyInt(), anyString());
+    }
+
+    @Test
+    void failureDuringTheCheckCompletesItAsNeutral() {
+        when(github.upsertPullRequestComment(any(), anyInt(), anyString())).thenThrow(new IllegalStateException("boom"));
+        handler.onPullRequestUpdated(pr("PAY-171: Back off").build());
+
+        ArgumentCaptor<CheckRunRequestDto> updates = ArgumentCaptor.forClass(CheckRunRequestDto.class);
+        verify(github, org.mockito.Mockito.times(2)).updateCheckRun(eq(REPO), eq(777L), updates.capture());
+        CheckRunRequestDto last = updates.getAllValues().get(1);
+        assertThat(last.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
+        assertThat(last.getTitle()).isEqualTo("GateMarshal could not finish the check");
+        assertThat(last.getSummary()).contains("Re-run").doesNotContain("boom");
+    }
+
+    @Test
+    void failureToCreateTheCheckStopsQuietly() {
+        when(github.createCheckRun(any(), any())).thenThrow(new IllegalStateException("no network"));
+        handler.onPullRequestUpdated(pr("PAY-171: Back off").build());
+        verify(github, never()).updateCheckRun(any(), anyLong(), any());
+    }
+
+    @Test
+    void draftsAreSkipped() {
+        handler.onPullRequestUpdated(pr("PAY-171: Back off").draft(true).build());
+        verifyNoInteractions(github);
+    }
+
+    @Test
+    void withoutAppCredentialsItOnlyLogs() {
+        when(credentials.isConfigured()).thenReturn(false);
+        handler.onPullRequestUpdated(pr("PAY-171: Back off").build());
+        verifyNoInteractions(github);
+    }
+
+    @Test
+    void rerunLoadsThePullRequestAsItIsNow() {
+        when(github.getPullRequest(REPO, 3)).thenReturn(PullRequestDto.builder()
+                .number(3).title("PAY-118: Limit payment retries to 3").headRef("story/payment-retry-limit")
+                .headSha(SHA).baseRef("main").authorLogin("dev1").authorType("User").build());
+
+        handler.onRecheckRequested(CheckRunActionEventDto.builder()
+                .deliveryId("d-2").action("rerequested").repo(REPO).checkRunId(5).headSha(SHA)
+                .pullRequestNumbers(List.of(3)).sender(ActorDto.builder().login("lead").type("User").build())
+                .build());
+
+        assertThat(createdCheck().getTitle()).isEqualTo("Checking against PAY-118");
+        assertThat(completedCheck().getConclusion()).isEqualTo(CheckRunConclusion.SUCCESS);
+    }
+
+    @Test
+    void rerunOfALabelledPrKeepsTheLabel() {
+        when(github.getPullRequest(REPO, 3)).thenReturn(PullRequestDto.builder()
+                .number(3).title("Bump a library").headRef("chore/bump").headSha(SHA).baseRef("main")
+                .authorLogin("dev1").authorType("User").label("no-story").build());
+
+        handler.onRecheckRequested(CheckRunActionEventDto.builder()
+                .repo(REPO).headSha(SHA).pullRequestNumbers(List.of(3))
+                .sender(ActorDto.builder().login("lead").type("User").build()).build());
+
+        assertThat(completedCheck().getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
+    }
+}

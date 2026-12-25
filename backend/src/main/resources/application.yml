@@ -23,6 +23,10 @@ gatemarshal:
     webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
   claude:
     api-key: ${ANTHROPIC_API_KEY:}
+  drift:
+    # Until the Claude client (T16) is in, results come from the sample outputs in this folder,
+    # picked by story key. Relative paths are tried from the working folder and one level up.
+    samples-dir: ${GATEMARSHAL_SAMPLES_DIR:prompts/samples}
   tracker:
     # Story key prefixes GateMarshal accepts, e.g. PAY,CHK,REF. Empty = any KEY-123 except known non-story prefixes.
     project-keys: ${TRACKER_PROJECT_KEYS:}

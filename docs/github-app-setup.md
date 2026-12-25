@@ -134,3 +134,26 @@ GitHub App not configured (GITHUB_APP_ID / GITHUB_PRIVATE_KEY_PATH): GateMarshal
 installation on the repo: PR details, changed files, the diff, file contents at a commit, creating
 and updating the GateMarshal check run (with up to 3 buttons), and one GateMarshal comment per PR
 that is edited on each re-check instead of posting a new one.
+
+## Try the drift check (T18)
+
+With the backend and the smee relay running, open or reopen a PR on a service repo. GateMarshal posts a
+**GateMarshal** check on the PR, next to CI:
+
+| PR title | Check | PR comment |
+|---|---|---|
+| No story key, e.g. `Story/payment faster checkout` | ❌ Story key missing | none |
+| `PAY-118: ...` | ✅ Matches PAY-118 | evidence of what matches |
+| `PAY-171: ...` | ❌ 1 drift from PAY-171 | story sentence next to the code lines |
+| `PAY-185: ...` | ❌ PAY-185 needs clarification | drifts and questions for the story owner |
+| Another key, e.g. `REF-101: ...` | ⚪ No drift check for REF-101 yet | none |
+
+Until the Claude client (T16) is in, results come from `prompts/samples` (one per story key), so the
+code links point at the lines those samples name. The check and the comment are real: they show what
+a Claude result will look like. **Re-run** on the check runs it again with the PR as it is now.
+
+To make the check block merging, add **GateMarshal** under *Required status checks* in each service's
+branch protection. GitHub offers it there once it has been posted at least once.
+
+The backend log shows each step, e.g.
+`sudharsan-g/payment-service#3: drift against PAY-171, posted failure '1 drift from PAY-171' and the PR comment`.

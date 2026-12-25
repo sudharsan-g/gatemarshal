@@ -1,0 +1,223 @@
+package com.gatemarshal.drift;
+
+import java.util.List;
+import java.util.Locale;
+
+import com.gatemarshal.github.dto.CheckRunConclusion;
+import com.gatemarshal.github.dto.CheckRunRequestDto;
+import com.gatemarshal.github.dto.CheckRunStatus;
+import com.gatemarshal.github.dto.RepoRefDto;
+import com.gatemarshal.story.NoStoryCheck;
+
+/**
+ * Turns a drift-check result into what people see: the GateMarshal check run (pass/fail plus a
+ * short summary) and one PR comment with the evidence, i.e. the story sentence next to the code.
+ */
+public final class DriftReport {
+
+    private DriftReport() {
+    }
+
+    /** no_drift passes; drift and needs_clarification fail (block the merge); no_story is neutral. */
+    public static CheckRunConclusion conclusion(DriftResult result) {
+        return switch (result.getVerdict() == null ? "" : result.getVerdict()) {
+            case DriftResult.NO_DRIFT -> CheckRunConclusion.SUCCESS;
+            case DriftResult.DRIFT, DriftResult.NEEDS_CLARIFICATION -> CheckRunConclusion.FAILURE;
+            default -> CheckRunConclusion.NEUTRAL;
+        };
+    }
+
+    public static String title(DriftResult result, String storyKey) {
+        int drifts = result.getDrifts().size();
+        return switch (result.getVerdict() == null ? "" : result.getVerdict()) {
+            case DriftResult.NO_DRIFT -> "Matches " + storyKey;
+            case DriftResult.DRIFT -> drifts + (drifts == 1 ? " drift from " : " drifts from ") + storyKey;
+            case DriftResult.NEEDS_CLARIFICATION -> storyKey + " needs clarification"
+                    + (drifts == 0 ? "" : drifts == 1 ? ", 1 drift" : ", " + drifts + " drifts");
+            default -> "Could not check against " + storyKey;
+        };
+    }
+
+    /** The completed check run (no name or head SHA: it updates the in-progress run). */
+    public static CheckRunRequestDto checkRun(DriftResult result, Context ctx) {
+        StringBuilder summary = new StringBuilder();
+        summary.append(nullToEmpty(result.getSummary())).append("\n\n");
+        for (DriftResult.Drift drift : result.getDrifts()) {
+            summary.append("- **").append(typeLabel(drift.getType())).append(":** ").append(nullToEmpty(drift.getTitle()));
+            DriftResult.CodeRef code = drift.getCodeRef();
+            if (code != null) {
+                summary.append(" ([").append(location(code)).append("](").append(link(ctx, code)).append("))");
+            }
+            summary.append('\n');
+        }
+        if (!result.getDrifts().isEmpty()) {
+            summary.append('\n');
+        }
+        if (result.isVagueStory()) {
+            summary.append("The story is too vague to check fully: ").append(nullToEmpty(result.getVagueReason())).append("\n\n");
+        }
+        summary.append("Details are in the GateMarshal comment on the PR.");
+        if (ctx.getAmbiguousNote() != null) {
+            summary.append("\n\n").append(ctx.getAmbiguousNote());
+        }
+        summary.append("\n\n_Result from ").append(ctx.getCheckerDescription()).append("._");
+
+        return CheckRunRequestDto.builder()
+                .status(CheckRunStatus.COMPLETED)
+                .conclusion(conclusion(result))
+                .title(title(result, ctx.getStoryKey()))
+                .summary(summary.toString())
+                .build();
+    }
+
+    /** The PR comment: drifts with story quote and code, questions for a vague story, then matches. */
+    public static String comment(DriftResult result, Context ctx) {
+        StringBuilder md = new StringBuilder();
+        String icon = switch (conclusion(result)) {
+            case SUCCESS -> "✅";
+            case FAILURE -> "❌";
+            default -> "⚪";
+        };
+        md.append("## ").append(icon).append(" GateMarshal: ").append(title(result, ctx.getStoryKey())).append("\n\n");
+        String storyTitle = result.getStoryTitle();
+        md.append("**Story:** ").append(ctx.getStoryKey()).append(storyTitle == null ? "" : " " + storyTitle)
+                .append(" · **Commit:** `").append(shortSha(ctx.getHeadSha())).append("`\n\n");
+        md.append(nullToEmpty(result.getSummary())).append("\n");
+
+        List<DriftResult.Drift> drifts = result.getDrifts();
+        if (!drifts.isEmpty()) {
+            md.append("\n### Drifts\n");
+            int n = 1;
+            for (DriftResult.Drift drift : drifts) {
+                md.append("\n#### ").append(n++).append(". ").append(nullToEmpty(drift.getTitle())).append('\n');
+                md.append("_").append(typeLabel(drift.getType()));
+                if (drift.getConfidence() != null) {
+                    md.append(" · ").append(drift.getConfidence()).append(" confidence");
+                }
+                md.append("_\n\n");
+                if (drift.getStoryQuote() != null) {
+                    md.append("**Story says:**\n").append(quote(drift.getStoryQuote())).append('\n');
+                } else {
+                    md.append("**Story says:** nothing about this.\n\n");
+                }
+                appendCode(md, ctx, drift.getCodeRef(), "Code does");
+                md.append(nullToEmpty(drift.getExplanation())).append('\n');
+            }
+        }
+
+        if (result.isVagueStory() || !result.getClarifyingQuestions().isEmpty()) {
+            md.append("\n### Questions for the story owner\n\n");
+            if (result.getVagueReason() != null) {
+                md.append(result.getVagueReason()).append("\n\n");
+            }
+            for (String q : result.getClarifyingQuestions()) {
+                md.append("- ").append(q).append('\n');
+            }
+        }
+
+        List<DriftResult.Match> matches = result.getMatches();
+        if (!matches.isEmpty()) {
+            md.append("\n<details>\n<summary>What matches the story (").append(matches.size()).append(")</summary>\n\n");
+            for (DriftResult.Match match : matches) {
+                md.append(quote(nullToEmpty(match.getStoryQuote())));
+                DriftResult.CodeRef code = match.getCodeRef();
+                if (code != null) {
+                    md.append("→ [").append(location(code)).append("](").append(link(ctx, code)).append(") ");
+                }
+                md.append(nullToEmpty(match.getExplanation())).append("\n\n");
+            }
+            md.append("</details>\n");
+        }
+
+        if (result.getReleaseNote() != null) {
+            md.append("\n**Release note:** ").append(result.getReleaseNote()).append('\n');
+        }
+        md.append("\n<sub>").append(ctx.getAmbiguousNote() == null ? "" : ctx.getAmbiguousNote() + " · ")
+                .append("Result from ").append(ctx.getCheckerDescription())
+                .append(". This comment is updated on every push.</sub>\n");
+        return md.toString();
+    }
+
+    private static void appendCode(StringBuilder md, Context ctx, DriftResult.CodeRef code, String label) {
+        if (code == null) {
+            md.append("**").append(label).append(":** nothing, this is missing from the code.\n\n");
+            return;
+        }
+        md.append("**").append(label).append(":** [").append(location(code)).append("](").append(link(ctx, code)).append(")\n");
+        if (code.getSnippet() != null) {
+            String fence = code.getSnippet().contains("```") ? "~~~" : "```";
+            md.append(fence).append(language(code.getFile())).append('\n').append(code.getSnippet()).append('\n').append(fence).append("\n\n");
+        }
+    }
+
+    static String typeLabel(String type) {
+        if (type == null) {
+            return "Drift";
+        }
+        return switch (type) {
+            case "extra" -> "Extra (not in the story)";
+            case "missing" -> "Missing (story asks, code doesn't do)";
+            case "changed" -> "Changed (code does it differently)";
+            default -> type;
+        };
+    }
+
+    static String location(DriftResult.CodeRef code) {
+        String file = code.getFile() == null ? "?" : code.getFile();
+        String name = file.substring(file.lastIndexOf('/') + 1);
+        return code.getLineEnd() > code.getLineStart()
+                ? name + ":" + code.getLineStart() + "-" + code.getLineEnd()
+                : name + ":" + code.getLineStart();
+    }
+
+    /** Permalink to the lines at the checked commit, so the link stays right after new pushes. */
+    static String link(Context ctx, DriftResult.CodeRef code) {
+        String lines = code.getLineEnd() > code.getLineStart()
+                ? "#L" + code.getLineStart() + "-L" + code.getLineEnd()
+                : "#L" + code.getLineStart();
+        return "https://github.com/" + ctx.getRepo().getFullName() + "/blob/" + ctx.getHeadSha() + "/" + code.getFile() + lines;
+    }
+
+    private static String language(String file) {
+        if (file == null || !file.contains(".")) {
+            return "";
+        }
+        String ext = file.substring(file.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        return switch (ext) {
+            case "kt" -> "kotlin";
+            case "ts", "tsx" -> "typescript";
+            case "js", "jsx" -> "javascript";
+            case "py" -> "python";
+            case "yml" -> "yaml";
+            default -> ext;
+        };
+    }
+
+    private static String quote(String text) {
+        return "> " + text.replace("\n", "\n> ") + "\n\n";
+    }
+
+    private static String shortSha(String sha) {
+        return sha == null ? "?" : sha.substring(0, Math.min(7, sha.length()));
+    }
+
+    private static String nullToEmpty(String s) {
+        return s == null ? "" : s;
+    }
+
+    /** Where the result applies, used for links and labels. */
+    @lombok.Value
+    @lombok.Builder
+    public static class Context {
+        RepoRefDto repo;
+        int pullRequestNumber;
+        String headSha;
+        String storyKey;
+        String checkerDescription;
+        /** Set when the title held several story keys, e.g. "Several story keys found (...); checked PAY-118." */
+        String ambiguousNote;
+    }
+
+    /** Name of the check on the PR; the same check carries the no-story result. */
+    public static final String CHECK_NAME = NoStoryCheck.CHECK_NAME;
+}
