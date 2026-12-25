@@ -90,13 +90,13 @@ how GateMarshal finds the siblings of a story.
 | 6 | **CHK-7** Validate customer phone numbers at checkout | Kavya Reddy | `story/checkout-phone-validation` | ✅ No drift | Merged |
 | 6 | **REF-5** Allow refunds within 30 days of the order | Sneha Pillai | `story/refund-window-30-days` | ✅ No drift | Merged |
 | 6 | **REF-6** Require a reason code for every refund | Sneha Pillai | `story/refund-reason-codes` | ✅ No drift | Merged |
-| 6 | **CHK-9** Reserve stock when a product is added to the cart | Kavya Reddy | new code | ✅ No drift | Merged; ledger rule: stock is reserved at add-to-cart |
+| 6 | **CHK-9** Reserve stock when a product is added to the cart | Kavya Reddy | `story/checkout-stock-reservation` | ✅ No drift | Merged; ledger rule: stock is reserved at add-to-cart |
 | 7 | **CHK-10** Loyalty members get an extra 5% off | Rohan Das | `story/checkout-loyalty-discount` | ❌ Drift (missing): 2,000 cap not in code | Fixed by developer (--fix), then merged |
 | 7 | **REF-8** Approve refunds under 2,000 instantly | Sneha Pillai | `story/refund-instant-small` | ✅ No drift | Merged |
 | 7 | **REF-9** Pay out instantly approved refunds at once | Priya Nair | `story/payment-refund-payout` | ❌ Drift (sibling conflict): every payout held for a manager | Fixed by developer, then merged |
-| 7 | **CHK-11** Checkout charges the order through payment-service | Rohan Das | new code | ✅ No drift | Merged; ledger records the contract: POST /payments returns the status, used by checkout-service |
+| 7 | **CHK-11** Checkout charges the order through payment-service | Rohan Das | `story/checkout-payment-call` | ✅ No drift | Merged; ledger records the contract: POST /payments returns the status, used by checkout-service |
 | 7 | **PAY-10** Faster checkout for returning customers | Priya Nair | `story/payment-faster-checkout` | ❌ Needs clarification: PR skips card verification and the 50,000 approval | PO answered the questions; developer kept both checks; merged |
-| 7 | **PAY-11** Show the decline reason to the customer | Arjun Mehta | new code | ❌ Drift (extra): also shows the raw gateway error code | Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger |
+| 7 | **PAY-11** Show the decline reason to the customer | Arjun Mehta | `story/payment-decline-reason` | ❌ Drift (extra): also shows the raw gateway error code | Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger |
 
 Two of these set up the live sprint: **CHK-9** writes the rule *stock is reserved when a product is
 added to the cart* into the ledger, and **CHK-11** records the contract *`POST /payments` returns the
@@ -173,23 +173,44 @@ Open each PR to `main` with its title, so GateMarshal finds the story key:
 | 6 | `checkout-service` | `story/checkout-phone-validation` | `CHK-7: Validate customer phone numbers at checkout` |
 | 6 | `refund-service` | `story/refund-window-30-days` | `REF-5: Allow refunds within 30 days of the order` |
 | 6 | `refund-service` | `story/refund-reason-codes` | `REF-6: Require a reason code for every refund` |
-| 6 | `checkout-service` | to be written | `CHK-9: Reserve stock when a product is added to the cart` |
+| 6 | `checkout-service` | `story/checkout-stock-reservation` | `CHK-9: Reserve stock when a product is added to the cart` |
 | 7 | `checkout-service` | `story/checkout-loyalty-discount` | `CHK-10: Loyalty members get an extra 5% off` |
 | 7 | `refund-service` | `story/refund-instant-small` | `REF-8: Approve refunds under 2,000 instantly` |
 | 7 | `payment-service` | `story/payment-refund-payout` | `REF-9: Pay out instantly approved refunds at once` |
-| 7 | `checkout-service` | to be written | `CHK-11: Checkout charges the order through payment-service` |
+| 7 | `checkout-service` | `story/checkout-payment-call` | `CHK-11: Checkout charges the order through payment-service` |
 | 7 | `payment-service` | `story/payment-faster-checkout` | `PAY-10: Faster checkout for returning customers` |
-| 7 | `payment-service` | to be written | `PAY-11: Show the decline reason to the customer` |
-| 8 | `checkout-service` | to be written | `CHK-13: Guest checkout with just an email` |
-| 8 | `refund-service` | to be written | `REF-10: Refunds go to store credit on the customer's account` |
-| 8 | `payment-service` | to be written | `PAY-12: Show payment details on the order confirmation page` |
-| 8 | `checkout-service` | to be written | `CHK-14: Speed up add to cart` |
-| 8 | `checkout-service` | to be written | `CHK-15: Show 'Only N left' when stock is low` |
-| 8 | `refund-service` | to be written | `REF-11: Email the customer when a refund is approved` |
+| 7 | `payment-service` | `story/payment-decline-reason` | `PAY-11: Show the decline reason to the customer` |
+| 8 | `checkout-service` | `story/checkout-guest` | `CHK-13: Guest checkout with just an email` |
+| 8 | `refund-service` | `story/refund-store-credit` | `REF-10: Refunds go to store credit on the customer's account` |
+| 8 | `payment-service` | `story/payment-confirmation-details` | `PAY-12: Show payment details on the order confirmation page` |
+| 8 | `checkout-service` | `story/checkout-faster-add-to-cart` | `CHK-14: Speed up add to cart` |
+| 8 | `checkout-service` | `story/checkout-low-stock-hint` | `CHK-15: Show 'Only N left' when stock is low` |
+| 8 | `refund-service` | `story/refund-approved-email` | `REF-11: Email the customer when a refund is approved` |
 
-**Order matters.** The existing branches are stacked, each built on the one before it. Merge the
-sprint 6–7 stories into `main` in sprint order (a drift merges through its `--fix` branch, or as
-accepted by its tech lead) so the ledger has those stories before the live sprint.
+**Merge sprints 6–7 into `main` before the live sprint, in this order.** The branches are stacked,
+each built on the one before it, so a PR from a later branch also contains the earlier stories
+until those are merged. Where a story has a `--fix` branch, open the PR from the story branch (to
+show the drift), push or switch to the `--fix` branch, then merge.
+
+| Repo | Merge in this order |
+|---|---|
+| `payment-service` | PAY-7 `story/payment-retry-limit` → PAY-8 `story/payment-approval-threshold` → PAY-9 `story/payment-gateway-backoff--fix` → REF-9 `story/payment-refund-payout--fix` → PAY-10 `story/payment-faster-checkout--fix` → PAY-11 `story/payment-decline-reason` (drift accepted by the tech lead) |
+| `checkout-service` | CHK-6 `story/checkout-awaiting-approval` → CHK-7 `story/checkout-phone-validation` → CHK-10 `story/checkout-loyalty-discount--fix` → CHK-9 `story/checkout-stock-reservation` → CHK-11 `story/checkout-payment-call` |
+| `refund-service` | REF-5 `story/refund-window-30-days` → REF-6 `story/refund-reason-codes` → REF-8 `story/refund-instant-small` |
+
+CHK-9 is a sprint 6 story but its branch sits on top of CHK-10's, so CHK-10 merges first.
+
+Then, in each service repo, make the "without" branch from `main` and push it:
+
+```
+git checkout main && git pull
+git checkout -b demo/without-gatemarshal && git push -u origin demo/without-gatemarshal
+```
+
+**Live sprint 8.** Open each live PR into `main` (GateMarshal checks it) and the same branch into
+`demo/without-gatemarshal` (nothing checks it). The fixes shown on stage are on
+`story/checkout-faster-add-to-cart--fix` (CHK-14) and `story/payment-confirmation-details--fix`
+(PAY-12). The scripts in [`damage/`](damage/README.md) show what each merged drift breaks.
 
 Until the Claude client (T16) is in, only PAY-7, PAY-9 and PAY-10 have results (from
 `prompts/samples`); the others get a neutral "No drift check yet".

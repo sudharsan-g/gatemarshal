@@ -613,11 +613,12 @@
       ],
       "plan": "Plan: StockReservations in checkout-service; reserve on add-to-cart, release on expiry or removal.",
       "epic": "CHK-8",
-      "code": "New code needed",
+      "code": "Branch ready: story/checkout-stock-reservation",
       "expected": "✅ No drift",
       "resolution": "Merged; ledger rule: stock is reserved at add-to-cart",
       "pr_title": "CHK-9: Reserve stock when a product is added to the cart",
-      "status": "Done"
+      "status": "Done",
+      "branch": "story/checkout-stock-reservation"
     },
     {
       "key": "REF-7",
@@ -709,11 +710,12 @@
       "plan": "Plan: add RefundPayoutService and POST /refund-payouts in payment-service. Release the payout through the gateway; hold it only when it still needs a manager.",
       "epic": "REF-7",
       "branch": "story/payment-refund-payout",
-      "code": "Branch ready: story/payment-refund-payout (fix: new code)",
+      "code": "Branch ready: story/payment-refund-payout (+ --fix)",
       "expected": "❌ Drift (sibling conflict): every payout held for a manager",
       "resolution": "Fixed by developer, then merged",
       "pr_title": "REF-9: Pay out instantly approved refunds at once",
-      "status": "Done"
+      "status": "Done",
+      "fix_branch": "story/payment-refund-payout--fix"
     },
     {
       "key": "CHK-11",
@@ -733,11 +735,12 @@
       ],
       "plan": "Plan: PaymentClient in checkout-service calling POST /payments; map the returned status onto the order.",
       "epic": "CHK-8",
-      "code": "New code needed",
+      "code": "Branch ready: story/checkout-payment-call",
       "expected": "✅ No drift",
       "resolution": "Merged; ledger records the contract: POST /payments returns the status, used by checkout-service",
       "pr_title": "CHK-11: Checkout charges the order through payment-service",
-      "status": "Done"
+      "status": "Done",
+      "branch": "story/checkout-payment-call"
     },
     {
       "key": "PAY-10",
@@ -755,11 +758,12 @@
       "plan": "Plan: one-step payment for returning customers. Simplify the payment flow and drop steps that slow it down.",
       "epic": "PAY-6",
       "branch": "story/payment-faster-checkout",
-      "code": "Branch ready: story/payment-faster-checkout (+ fix: new code)",
+      "code": "Branch ready: story/payment-faster-checkout (+ --fix)",
       "expected": "❌ Needs clarification: PR skips card verification and the 50,000 approval",
       "resolution": "PO answered the questions; developer kept both checks; merged",
       "pr_title": "PAY-10: Faster checkout for returning customers",
-      "status": "Done"
+      "status": "Done",
+      "fix_branch": "story/payment-faster-checkout--fix"
     },
     {
       "key": "PAY-11",
@@ -778,11 +782,12 @@
       ],
       "plan": "Plan: add a reason to the failure notice in CustomerNotifier.",
       "epic": "PAY-5",
-      "code": "New code needed",
+      "code": "Branch ready: story/payment-decline-reason",
       "expected": "❌ Drift (extra): also shows the raw gateway error code",
       "resolution": "Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger",
       "pr_title": "PAY-11: Show the decline reason to the customer",
-      "status": "Done"
+      "status": "Done",
+      "branch": "story/payment-decline-reason"
     },
     {
       "key": "CHK-12",
@@ -823,11 +828,12 @@
       ],
       "plan": "Plan: accept checkout requests without a customerId when an email is given; store the email on the order.",
       "epic": "CHK-12",
-      "code": "New code needed",
+      "code": "Branch ready: story/checkout-guest",
       "expected": "✅ LIVE: passes (merged first)",
       "resolution": "Merged on stage; ledger: guest orders have no customer account",
       "pr_title": "CHK-13: Guest checkout with just an email",
-      "status": "To Do"
+      "status": "To Do",
+      "branch": "story/checkout-guest"
     },
     {
       "key": "REF-10",
@@ -847,11 +853,12 @@
       ],
       "plan": "Plan: StoreCreditService in refund-service; credit the customer's account when a refund is approved.",
       "epic": "CHK-12",
-      "code": "New code needed",
+      "code": "Branch ready: story/refund-store-credit",
       "expected": "❌ LIVE: sibling clash; guest orders (sibling CHK story) have no account, so their refunds have nowhere to go",
       "resolution": "Blocked on stage; PO decides how guests are refunded. Same block if this PR merges first and guest checkout comes second",
       "pr_title": "REF-10: Refunds go to store credit on the customer's account",
-      "status": "To Do"
+      "status": "To Do",
+      "branch": "story/refund-store-credit"
     },
     {
       "key": "PAY-12",
@@ -869,11 +876,13 @@
         "- It shows the last 4 digits of the card, never the full number."
       ],
       "plan": "Plan: return the transaction ID and masked card from payment-service so the UI can show them.",
-      "code": "New code needed",
+      "code": "Branch ready: story/payment-confirmation-details (+ --fix)",
       "expected": "❌ LIVE: contract conflict; POST /payments response changed from a status to an object; works for the UI but breaks checkout-service, which still reads the status",
       "resolution": "Blocked on stage; developer adds a new field instead of changing the shape",
       "pr_title": "PAY-12: Show payment details on the order confirmation page",
-      "status": "To Do"
+      "status": "To Do",
+      "branch": "story/payment-confirmation-details",
+      "fix_branch": "story/payment-confirmation-details--fix"
     },
     {
       "key": "CHK-14",
@@ -891,11 +900,13 @@
       ],
       "plan": "Plan: make add-to-cart lighter; profile and remove slow steps from the request.",
       "epic": "CHK-8",
-      "code": "New code needed",
+      "code": "Branch ready: story/checkout-faster-add-to-cart (+ --fix)",
       "expected": "❌ LIVE: rule drift; stock is now reserved at payment instead of add-to-cart, so two customers can buy the last item",
       "resolution": "Blocked on stage; developer keeps the reservation at add-to-cart",
       "pr_title": "CHK-14: Speed up add to cart",
-      "status": "To Do"
+      "status": "To Do",
+      "branch": "story/checkout-faster-add-to-cart",
+      "fix_branch": "story/checkout-faster-add-to-cart--fix"
     },
     {
       "key": "CHK-15",
@@ -914,11 +925,12 @@
       ],
       "plan": "Plan: read available stock (after reservations) and add a lowStockHint to the product response.",
       "epic": "CHK-8",
-      "code": "New code needed",
+      "code": "Branch ready: story/checkout-low-stock-hint",
       "expected": "✅ LIVE: passes",
       "resolution": "Merged on stage",
       "pr_title": "CHK-15: Show 'Only N left' when stock is low",
-      "status": "To Do"
+      "status": "To Do",
+      "branch": "story/checkout-low-stock-hint"
     },
     {
       "key": "REF-11",
@@ -937,11 +949,12 @@
       ],
       "plan": "Plan: RefundNotifier sends the email after an approved decision.",
       "epic": "REF-4",
-      "code": "New code needed",
+      "code": "Branch ready: story/refund-approved-email",
       "expected": "✅ LIVE: passes",
       "resolution": "Merged on stage",
       "pr_title": "REF-11: Email the customer when a refund is approved",
-      "status": "To Do"
+      "status": "To Do",
+      "branch": "story/refund-approved-email"
     }
   ]
 }
