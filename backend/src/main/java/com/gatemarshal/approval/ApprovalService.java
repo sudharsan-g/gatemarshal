@@ -1,0 +1,197 @@
+package com.gatemarshal.approval;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
+import com.gatemarshal.drift.DriftCheckState;
+import com.gatemarshal.drift.DriftReport;
+import com.gatemarshal.drift.DriftResult;
+import com.gatemarshal.drift.DriftStateCodec;
+import com.gatemarshal.github.api.GitHubClient;
+import com.gatemarshal.github.dto.ActorDto;
+import com.gatemarshal.github.dto.CheckRunActionEventDto;
+import com.gatemarshal.github.dto.IssueCommentDto;
+import com.gatemarshal.github.dto.PullRequestCommentEventDto;
+import com.gatemarshal.github.dto.PullRequestDto;
+import com.gatemarshal.github.dto.RepoRefDto;
+
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Authorized-only approval (T23). A reviewer accepts a drift with
+ * {@code /gatemarshal accept <drift number> <reason>}; GateMarshal records it in its PR comment and
+ * the check passes once every drift is accepted. The "Accept drift" button only shows how, because
+ * a button cannot carry a reason. Every refusal is answered on the PR, so nobody is left guessing.
+ */
+@Slf4j
+@Component
+public class ApprovalService {
+
+    public static final String ACCEPT_ACTION = "accept";
+
+    private final GitHubClient github;
+    private final ReviewerConfigLoader reviewers;
+    private final DriftStateCodec codec;
+    private final Clock clock;
+
+    public ApprovalService(GitHubClient github, ReviewerConfigLoader reviewers, DriftStateCodec codec, Clock clock) {
+        this.github = github;
+        this.reviewers = reviewers;
+        this.codec = codec;
+        this.clock = clock;
+    }
+
+    public void onCommand(PullRequestCommentEventDto e) {
+        RepoRefDto repo = e.getRepo();
+        int number = e.getPullRequestNumber();
+        String who = e.getCommenter().getLogin();
+        AcceptCommand command = AcceptCommand.parse(e.getBody());
+        String where = repo.getFullName() + "#" + number;
+
+        if (command.getKind() == AcceptCommand.Kind.HELP) {
+            reply(repo, number, "@" + who + ", GateMarshal commands:\n\n" + AcceptCommand.usage());
+            return;
+        }
+        if (command.getKind() == AcceptCommand.Kind.UNKNOWN) {
+            String typed = command.getWord() == null ? "" : " " + command.getWord();
+            String extra = "reject".equalsIgnoreCase(command.getWord())
+                    ? " There is no reject: a drift blocks the merge until the code is fixed or a reviewer accepts it."
+                    : "";
+            reply(repo, number, "@" + who + ", GateMarshal doesn't know `/gatemarshal" + typed + "`." + extra
+                    + " The commands are:\n\n" + AcceptCommand.usage());
+            log.info("{}: unknown command '{}' from {}", where, command.getWord(), who);
+            return;
+        }
+
+        PullRequestDto pr = github.getPullRequest(repo, number);
+        Optional<String> refused = ApprovalPolicy.refusal(e.getCommenter(), pr.getAuthorLogin(),
+                reviewers.load(repo, pr.getBaseRef()));
+        if (refused.isPresent()) {
+            reply(repo, number, refused.get());
+            log.info("{}: accept by {} refused", where, who);
+            return;
+        }
+        Optional<DriftCheckState> loaded = loadState(repo, pr, who);
+        if (loaded.isEmpty()) {
+            return;
+        }
+        DriftCheckState state = loaded.get();
+        List<Integer> open = state.openDrifts();
+
+        Integer drift = command.getDriftNumber();
+        if (drift == null) {
+            if (open.size() != 1) {
+                reply(repo, number, "@" + who + ", say which drift to accept: `/gatemarshal accept <drift number> <reason>`."
+                        + "\n\n" + openList(state));
+                return;
+            }
+            drift = open.get(0);
+        }
+        int count = state.getDrifts().size();
+        if (drift < 1 || drift > count) {
+            reply(repo, number, "@" + who + ", there is no drift " + drift + " on this PR. "
+                    + (count == 1 ? "It has 1 drift." : "Its drifts are 1 to " + count + ".") + "\n\n" + openList(state));
+            return;
+        }
+        Optional<DriftCheckState.Acceptance> already = state.acceptanceOf(drift);
+        if (already.isPresent()) {
+            reply(repo, number, "@" + who + ", drift " + drift + " is already accepted by @" + already.get().getBy() + ".");
+            return;
+        }
+        if (!command.hasReason()) {
+            reply(repo, number, "@" + who + ", a reason is required to accept a drift: `/gatemarshal accept " + drift
+                    + " <reason>`.");
+            return;
+        }
+
+        String title = state.getDrifts().get(drift - 1).getTitle();
+        DriftCheckState accepted = state.toBuilder().acceptance(DriftCheckState.Acceptance.builder()
+                .drift(drift).title(title).by(who).reason(command.getReason()).at(clock.instant().toString()).build()).build();
+        github.upsertPullRequestComment(repo, number, codec.commentBody(accepted, repo, number));
+        github.updateCheckRun(repo, accepted.getCheckRunId(), DriftReport.checkRun(accepted, repo, number));
+
+        List<Integer> stillOpen = accepted.openDrifts();
+        String status = stillOpen.isEmpty()
+                ? "Every drift is accepted, so the GateMarshal check passes."
+                : (stillOpen.size() == 1 ? "1 drift is still open." : stillOpen.size() + " drifts are still open.")
+                        + " The check stays red until each is fixed or accepted.";
+        reply(repo, number, "Drift " + drift + " (" + title + ") accepted by @" + who + ": " + command.getReason()
+                + "\n\n" + status);
+        log.info("{}: drift {} '{}' accepted by {} ({} open)", where, drift, title, who, stillOpen.size());
+    }
+
+    /** The "Accept drift" button: check the person, then show the command to post. */
+    public void onAcceptButton(CheckRunActionEventDto e) {
+        if (e.getPullRequestNumbers().isEmpty()) {
+            log.info("Accept clicked by {} on {} at {}, but the check is not linked to a PR",
+                    e.getSender().getLogin(), e.getRepo().getFullName(), e.getHeadSha());
+            return;
+        }
+        RepoRefDto repo = e.getRepo();
+        int number = e.getPullRequestNumbers().get(0);
+        ActorDto sender = e.getSender();
+        PullRequestDto pr = github.getPullRequest(repo, number);
+        Optional<String> refused = ApprovalPolicy.refusal(sender, pr.getAuthorLogin(), reviewers.load(repo, pr.getBaseRef()));
+        if (refused.isPresent()) {
+            reply(repo, number, refused.get());
+            log.info("{}#{}: Accept button by {} refused", repo.getFullName(), number, sender.getLogin());
+            return;
+        }
+        Optional<DriftCheckState> loaded = loadState(repo, pr, sender.getLogin());
+        if (loaded.isEmpty()) {
+            return;
+        }
+        reply(repo, number, "@" + sender.getLogin() + ", to accept a drift, reply here with "
+                + "`/gatemarshal accept <drift number> <reason>`. A reason is required.\n\n" + openList(loaded.get()));
+        log.info("{}#{}: Accept button by {}, told how to accept", repo.getFullName(), number, sender.getLogin());
+    }
+
+    /** The stored check for the PR's head commit, if there is one that can be accepted; otherwise says why not. */
+    private Optional<DriftCheckState> loadState(RepoRefDto repo, PullRequestDto pr, String who) {
+        int number = pr.getNumber();
+        Optional<IssueCommentDto> comment = github.getGateMarshalComment(repo, number);
+        Optional<DriftCheckState> state = comment.flatMap(c -> codec.read(c.getBody()));
+        if (state.isEmpty()) {
+            reply(repo, number, "@" + who + ", GateMarshal has no result it can accept on this PR yet. "
+                    + "Use **Re-run** on the GateMarshal check, then accept.");
+            return Optional.empty();
+        }
+        DriftCheckState s = state.get();
+        if (s.getHeadSha() == null || !s.getHeadSha().equals(pr.getHeadSha())) {
+            reply(repo, number, "@" + who + ", the GateMarshal result is for an older commit. Wait for the check on `"
+                    + shortSha(pr.getHeadSha()) + "`, then accept.");
+            return Optional.empty();
+        }
+        if (!s.isAcceptable()) {
+            String verdict = s.getResult().getVerdict();
+            reply(repo, number, DriftResult.NEEDS_CLARIFICATION.equals(verdict)
+                    ? "@" + who + ", this PR needs answers from the story owner, which accepting can't replace. "
+                            + "Update the story, then use **Re-run** on the GateMarshal check."
+                    : "@" + who + ", there is no drift to accept on this PR.");
+            return Optional.empty();
+        }
+        if (s.openDrifts().isEmpty()) {
+            reply(repo, number, "@" + who + ", every drift on this PR is already accepted.");
+            return Optional.empty();
+        }
+        return Optional.of(s);
+    }
+
+    private static String openList(DriftCheckState state) {
+        return "Open drifts:\n" + state.openDrifts().stream()
+                .map(n -> n + ". " + state.getDrifts().get(n - 1).getTitle())
+                .collect(Collectors.joining("\n"));
+    }
+
+    private void reply(RepoRefDto repo, int number, String body) {
+        github.postPullRequestComment(repo, number, body);
+    }
+
+    private static String shortSha(String sha) {
+        return sha == null ? "?" : sha.substring(0, Math.min(7, sha.length()));
+    }
+}

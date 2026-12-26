@@ -126,7 +126,9 @@ The three drifts:
    the "transaction ID" is the order number with `txn-` in front, not an ID from the payment. On
    stage the developer fixes the contract (adds a new field instead of changing the shape), and
    Vikram Shah (TL) accepts the transaction ID drift ("support finds payments by order number for now"),
-   which turns the check green and records the accepted drift in the ledger.
+   which turns the check green and records the accepted drift in the ledger. On stage the TL is a
+   teammate's GitHub account, listed in `payment-service/.gatemarshal.yml`, who comments
+   `/gatemarshal accept 2 support finds payments by order number for now` after the fix is pushed.
 3. **Sibling clash (REF-10, epic CHK-12 Guest checkout).** The checkout squad's CHK-13 lets guests
    order without an account; the refunds squad's REF-10 sends every refund to store credit on the
    customer's account. Each squad reviews only its own service, and both PRs look right. GateMarshal

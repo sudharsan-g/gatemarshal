@@ -3,6 +3,7 @@ package com.gatemarshal.drift;
 import java.util.List;
 import java.util.Locale;
 
+import com.gatemarshal.github.dto.CheckRunActionDto;
 import com.gatemarshal.github.dto.CheckRunConclusion;
 import com.gatemarshal.github.dto.CheckRunRequestDto;
 import com.gatemarshal.github.dto.CheckRunStatus;
@@ -27,6 +28,24 @@ public final class DriftReport {
         };
     }
 
+    /** Like {@link #conclusion(DriftResult)}, but a drift check whose drifts are all accepted passes. */
+    public static CheckRunConclusion conclusion(DriftResult result, Context ctx) {
+        if (allAccepted(result, ctx)) {
+            return CheckRunConclusion.SUCCESS;
+        }
+        return conclusion(result);
+    }
+
+    /** Like {@link #title(DriftResult, String)}, plus how many drifts are accepted. */
+    public static String title(DriftResult result, Context ctx) {
+        String title = title(result, ctx.getStoryKey());
+        int accepted = acceptedCount(result, ctx);
+        if (accepted == 0) {
+            return title;
+        }
+        return title + (accepted == result.getDrifts().size() ? ", all accepted" : ", " + accepted + " accepted");
+    }
+
     public static String title(DriftResult result, String storyKey) {
         int drifts = result.getDrifts().size();
         return switch (result.getVerdict() == null ? "" : result.getVerdict()) {
@@ -43,12 +62,14 @@ public final class DriftReport {
     public static CheckRunRequestDto checkRun(DriftResult result, Context ctx) {
         StringBuilder summary = new StringBuilder();
         summary.append(nullToEmpty(result.getSummary())).append("\n\n");
+        int number = 1;
         for (DriftResult.Drift drift : result.getDrifts()) {
             summary.append("- **").append(typeLabel(drift.getType())).append(":** ").append(nullToEmpty(drift.getTitle()));
             DriftResult.CodeRef code = drift.getCodeRef();
             if (code != null) {
                 summary.append(" ([").append(location(code)).append("](").append(link(ctx, code)).append("))");
             }
+            ctx.acceptanceOf(number++).ifPresent(a -> summary.append(" · accepted by @").append(a.getBy()));
             summary.append('\n');
         }
         if (!result.getDrifts().isEmpty()) {
@@ -66,25 +87,31 @@ public final class DriftReport {
         if (ctx.getAmbiguousNote() != null) {
             summary.append("\n\n").append(ctx.getAmbiguousNote());
         }
+        if (hasOpenDrifts(result, ctx)) {
+            summary.append("\n\n").append(HOW_TO_ACCEPT);
+        }
         summary.append("\n\n_Result from ").append(ctx.getCheckerDescription()).append("._");
 
-        return CheckRunRequestDto.builder()
+        CheckRunRequestDto.CheckRunRequestDtoBuilder run = CheckRunRequestDto.builder()
                 .status(CheckRunStatus.COMPLETED)
-                .conclusion(conclusion(result))
-                .title(title(result, ctx.getStoryKey()))
-                .summary(summary.toString())
-                .build();
+                .conclusion(conclusion(result, ctx))
+                .title(title(result, ctx))
+                .summary(summary.toString());
+        if (hasOpenDrifts(result, ctx)) {
+            run.action(ACCEPT_BUTTON);
+        }
+        return run.build();
     }
 
     /** The PR comment: drifts with story quote and code, questions for a vague story, then matches. */
     public static String comment(DriftResult result, Context ctx) {
         StringBuilder md = new StringBuilder();
-        String icon = switch (conclusion(result)) {
+        String icon = switch (conclusion(result, ctx)) {
             case SUCCESS -> "✅";
             case FAILURE -> "❌";
             default -> "⚪";
         };
-        md.append("## ").append(icon).append(" GateMarshal: ").append(title(result, ctx.getStoryKey())).append("\n\n");
+        md.append("## ").append(icon).append(" GateMarshal: ").append(title(result, ctx)).append("\n\n");
         String storyTitle = result.getStoryTitle();
         md.append("**Story:** ").append(ctx.getStoryKey()).append(storyTitle == null ? "" : " " + storyTitle)
                 .append(" · **Commit:** `").append(shortSha(ctx.getHeadSha())).append("`\n\n");
@@ -95,7 +122,10 @@ public final class DriftReport {
             md.append("\n### Drifts\n");
             int n = 1;
             for (DriftResult.Drift drift : drifts) {
-                md.append("\n#### ").append(n++).append(". ").append(nullToEmpty(drift.getTitle())).append('\n');
+                int number = n++;
+                md.append("\n#### ").append(number).append(". ").append(nullToEmpty(drift.getTitle())).append('\n');
+                ctx.acceptanceOf(number).ifPresent(a -> md.append("\n✅ **Accepted** by @").append(a.getBy())
+                        .append(": ").append(nullToEmpty(a.getReason())).append("\n\n"));
                 md.append("_").append(typeLabel(drift.getType()));
                 if (drift.getConfidence() != null) {
                     md.append(" · ").append(drift.getConfidence()).append(" confidence");
@@ -108,6 +138,9 @@ public final class DriftReport {
                 }
                 appendCode(md, ctx, drift.getCodeRef(), "Code does");
                 md.append(nullToEmpty(drift.getExplanation())).append('\n');
+            }
+            if (hasOpenDrifts(result, ctx)) {
+                md.append("\n").append(HOW_TO_ACCEPT).append('\n');
             }
         }
 
@@ -210,6 +243,52 @@ public final class DriftReport {
         };
     }
 
+    static final String HOW_TO_ACCEPT = "**To accept a drift**, a reviewer listed in `.gatemarshal.yml` comments "
+            + "`/gatemarshal accept <drift number> <reason>`. The PR author can't accept their own drifts; "
+            + "otherwise fix the code and push.";
+
+    static final CheckRunActionDto ACCEPT_BUTTON = CheckRunActionDto.builder()
+            .label("Accept drift").description("Shows how to accept, with a reason").identifier("accept").build();
+
+    private static int acceptedCount(DriftResult result, Context ctx) {
+        if (!DriftResult.DRIFT.equals(result.getVerdict())) {
+            return 0;
+        }
+        int count = 0;
+        for (int n = 1; n <= result.getDrifts().size(); n++) {
+            if (ctx.acceptanceOf(n).isPresent()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static boolean allAccepted(DriftResult result, Context ctx) {
+        return DriftResult.DRIFT.equals(result.getVerdict()) && !result.getDrifts().isEmpty()
+                && acceptedCount(result, ctx) == result.getDrifts().size();
+    }
+
+    private static boolean hasOpenDrifts(DriftResult result, Context ctx) {
+        return DriftResult.DRIFT.equals(result.getVerdict()) && acceptedCount(result, ctx) < result.getDrifts().size();
+    }
+
+    /** The links and labels for a stored check. */
+    public static Context context(DriftCheckState state, RepoRefDto repo, int pullRequestNumber) {
+        return Context.builder().repo(repo).pullRequestNumber(pullRequestNumber).headSha(state.getHeadSha())
+                .storyKey(state.getStoryKey()).checkerDescription(state.getCheckerDescription())
+                .ambiguousNote(state.getAmbiguousNote()).acceptances(state.getAcceptances()).build();
+    }
+
+    /** The check run for a stored check, with its acceptances. */
+    public static CheckRunRequestDto checkRun(DriftCheckState state, RepoRefDto repo, int pullRequestNumber) {
+        return checkRun(state.getResult(), context(state, repo, pullRequestNumber));
+    }
+
+    /** The PR comment for a stored check; {@link DriftStateCodec} adds the hidden state block. */
+    public static String comment(DriftCheckState state, RepoRefDto repo, int pullRequestNumber) {
+        return comment(state.getResult(), context(state, repo, pullRequestNumber));
+    }
+
     private static String quote(String text) {
         return "> " + text.replace("\n", "\n> ") + "\n\n";
     }
@@ -233,6 +312,12 @@ public final class DriftReport {
         String checkerDescription;
         /** Set when the title held several story keys, e.g. "Several story keys found (...); checked PAY-118." */
         String ambiguousNote;
+        @lombok.Singular
+        java.util.List<DriftCheckState.Acceptance> acceptances;
+
+        public java.util.Optional<DriftCheckState.Acceptance> acceptanceOf(int driftNumber) {
+            return acceptances.stream().filter(a -> a.getDrift() == driftNumber).findFirst();
+        }
     }
 
     /** Name of the check on the PR; the same check carries the no-story result. */

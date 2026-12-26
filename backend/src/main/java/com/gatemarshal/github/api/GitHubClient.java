@@ -254,8 +254,29 @@ public class GitHubClient {
                 .build();
     }
 
-    /** Our comment is one with the marker that this App posted; a human copying the marker does not count. */
+    /** GateMarshal's comment on the PR, with its body, or empty if it has not posted one. */
+    public Optional<IssueCommentDto> getGateMarshalComment(RepoRefDto repo, int number) {
+        return findOwnCommentNode(repo, number).map(c -> IssueCommentDto.builder()
+                .id(c.path("id").asLong()).body(text(c, "body")).htmlUrl(text(c, "html_url")).build());
+    }
+
+    /** A new comment on the PR, e.g. GateMarshal's answer to a command. It has no marker, so it is never edited later. */
+    public IssueCommentDto postPullRequestComment(RepoRefDto repo, int number, String body) {
+        ObjectNode payload = JSON.createObjectNode().put("body", body);
+        JsonNode comment = JSON.readTree(send(repo, HttpMethod.POST, path(repo, "issues", String.valueOf(number), "comments"), payload));
+        return IssueCommentDto.builder()
+                .id(comment.path("id").asLong())
+                .body(text(comment, "body"))
+                .htmlUrl(text(comment, "html_url"))
+                .build();
+    }
+
     private Optional<Long> findOwnComment(RepoRefDto repo, int number) {
+        return findOwnCommentNode(repo, number).map(c -> c.path("id").asLong());
+    }
+
+    /** Our comment is one with the marker that this App posted; a human copying the marker does not count. */
+    private Optional<JsonNode> findOwnCommentNode(RepoRefDto repo, int number) {
         for (int page = 1; page <= MAX_PAGES; page++) {
             URI uri = UriComponentsBuilder.fromUri(path(repo, "issues", String.valueOf(number), "comments"))
                     .queryParam("per_page", PAGE_SIZE).queryParam("page", page).build().toUri();
@@ -264,7 +285,7 @@ public class GitHubClient {
                 boolean ours = c.path("performed_via_github_app").path("id").asString("").equals(jwt.getAppId());
                 String text = text(c, "body");
                 if (ours && text != null && text.contains(COMMENT_MARKER)) {
-                    return Optional.of(c.path("id").asLong());
+                    return Optional.of(c);
                 }
             }
             if (batch.size() < PAGE_SIZE) {

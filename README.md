@@ -68,6 +68,25 @@ scripts/webhook-relay.sh
 
 Webhooks arrive at `POST /api/github/webhook`; requests without a valid `X-Hub-Signature-256` are rejected.
 
+## Accepting a drift
+
+A drift blocks the merge until the code is fixed or a reviewer accepts it. Reviewers are GitHub logins
+in `.gatemarshal.yml` on the base branch of each service repo (no file: nobody can accept):
+
+```yaml
+reviewers:
+  - tech-lead-login
+```
+
+A reviewer comments `/gatemarshal accept <drift number> <reason>` on the PR (the number can be left
+out when one drift is open). GateMarshal marks the drift accepted in its comment and turns the check
+green once every drift is accepted. The **Accept drift** button on the check replies with that command,
+since a button can't carry a reason. The PR author, bots and AI agents can't accept, and GitHub's own
+*Approve* review doesn't open the gate. `/gatemarshal help` lists the commands.
+
+Accepts are kept in GateMarshal's PR comment, signed with the webhook secret, so an edited comment is
+ignored. Rotating the secret means open PRs need a **Re-run** before accepting again.
+
 ## Working agreement
 
 - Branch per task, named after its plan ID: `t12-webhook-endpoint`. Open a pull request to `main`; CI must be green.

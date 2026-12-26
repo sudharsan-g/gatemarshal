@@ -40,7 +40,7 @@ Go to **GitHub → Settings → Developer settings → GitHub Apps → New GitHu
 |---|---|---|
 | Checks | Read and write | Post the GateMarshal check that blocks the merge |
 | Pull requests | Read and write | Read the PR and its diff, post the PR comment |
-| Issues | Read and write | Read `/gatemarshal accept <reason>` comments (PR comments are issue comments) |
+| Issues | Read and write | Read `/gatemarshal accept <drift number> <reason>` comments and answer them (PR comments are issue comments) |
 | Contents | Read and write | Read service code; write ledger commits to `gatemarshal-ledger` only (see note) |
 | Metadata | Read-only | Required by GitHub |
 

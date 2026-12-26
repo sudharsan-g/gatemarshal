@@ -1,0 +1,152 @@
+package com.gatemarshal.drift;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import lombok.Builder;
+import lombok.Singular;
+import lombok.Value;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * What one drift check found and what reviewers did about it (T23): the result, the commit and
+ * check run it belongs to, and the accepted drifts. Kept in a hidden block at the end of
+ * GateMarshal's PR comment, so GitHub is the store and nothing is lost on restart.
+ */
+@Value
+@Builder(toBuilder = true)
+public class DriftCheckState {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String START = "<!-- gatemarshal:state ";
+    private static final String END = " -->";
+    private static final Pattern BLOCK = Pattern.compile(
+            Pattern.quote(START) + "([A-Za-z0-9+/=]+) ([A-Za-z0-9+/=]+)" + Pattern.quote(END));
+
+    String headSha;
+    String storyKey;
+    long checkRunId;
+    String checkerDescription;
+    String ambiguousNote;
+    DriftResult result;
+    @Singular
+    List<Acceptance> acceptances;
+
+    /** One accepted drift. {@code drift} is its number in the comment, from 1. */
+    @Value
+    @Builder
+    public static class Acceptance {
+        int drift;
+        String title;
+        String by;
+        String reason;
+        /** ISO-8601 time of the accept. */
+        String at;
+    }
+
+    public List<DriftResult.Drift> getDrifts() {
+        return result.getDrifts();
+    }
+
+    /** True for a drift verdict, the only one a reviewer can accept. */
+    public boolean isAcceptable() {
+        return DriftResult.DRIFT.equals(result.getVerdict()) && !result.getDrifts().isEmpty();
+    }
+
+    public Optional<Acceptance> acceptanceOf(int driftNumber) {
+        return acceptances.stream().filter(a -> a.getDrift() == driftNumber).findFirst();
+    }
+
+    /** Numbers of the drifts nobody has accepted yet, in order. */
+    public List<Integer> openDrifts() {
+        List<Integer> open = new ArrayList<>();
+        for (int n = 1; n <= result.getDrifts().size(); n++) {
+            if (acceptanceOf(n).isEmpty()) {
+                open.add(n);
+            }
+        }
+        return open;
+    }
+
+    /** Every drift is accepted, so the check passes. */
+    public boolean isAllAccepted() {
+        return isAcceptable() && openDrifts().isEmpty();
+    }
+
+    /**
+     * The hidden block for the end of the comment, signed with {@code key}. People with write access
+     * can edit any comment, so an unsigned block could be edited to fake an accept.
+     */
+    public String encode(byte[] key) {
+        ObjectNode node = JSON.createObjectNode();
+        node.put("head_sha", headSha);
+        node.put("story_key", storyKey);
+        node.put("check_run_id", checkRunId);
+        node.put("checker", checkerDescription);
+        if (ambiguousNote != null) {
+            node.put("ambiguous_note", ambiguousNote);
+        }
+        node.set("result", result.getRoot());
+        ArrayNode accepted = node.putArray("accepted");
+        for (Acceptance a : acceptances) {
+            accepted.addObject().put("drift", a.getDrift()).put("title", a.getTitle()).put("by", a.getBy())
+                    .put("reason", a.getReason()).put("at", a.getAt());
+        }
+        byte[] json = JSON.writeValueAsString(node).getBytes(StandardCharsets.UTF_8);
+        return START + Base64.getEncoder().encodeToString(json) + " " + Base64.getEncoder().encodeToString(sign(json, key)) + END;
+    }
+
+    /**
+     * The state in a GateMarshal comment, or empty if it has none (e.g. posted before T23), cannot
+     * be read, or its signature does not match (it was edited).
+     */
+    public static Optional<DriftCheckState> find(String commentBody, byte[] key) {
+        if (commentBody == null) {
+            return Optional.empty();
+        }
+        Matcher m = BLOCK.matcher(commentBody);
+        if (!m.find()) {
+            return Optional.empty();
+        }
+        try {
+            byte[] json = Base64.getDecoder().decode(m.group(1));
+            if (!java.security.MessageDigest.isEqual(sign(json, key), Base64.getDecoder().decode(m.group(2)))) {
+                return Optional.empty();
+            }
+            JsonNode node = JSON.readTree(new String(json, StandardCharsets.UTF_8));
+            DriftCheckStateBuilder state = DriftCheckState.builder()
+                    .headSha(node.path("head_sha").asString(null))
+                    .storyKey(node.path("story_key").asString(null))
+                    .checkRunId(node.path("check_run_id").asLong(0))
+                    .checkerDescription(node.path("checker").asString(null))
+                    .ambiguousNote(node.path("ambiguous_note").asString(null))
+                    .result(new DriftResult(node.path("result")));
+            for (JsonNode a : node.path("accepted")) {
+                state.acceptance(Acceptance.builder().drift(a.path("drift").asInt()).title(a.path("title").asString(null))
+                        .by(a.path("by").asString(null)).reason(a.path("reason").asString(null))
+                        .at(a.path("at").asString(null)).build());
+            }
+            return Optional.of(state.build());
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static byte[] sign(byte[] data, byte[] key) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(key, "HmacSHA256"));
+            return mac.doFinal(data);
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("HmacSHA256 is not available", e);
+        }
+    }
+}

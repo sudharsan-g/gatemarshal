@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import com.gatemarshal.approval.ApprovalService;
 import com.gatemarshal.github.api.GitHubAppJwtFactory;
 import com.gatemarshal.github.api.GitHubClient;
 import com.gatemarshal.github.dto.ActorDto;
@@ -47,10 +48,12 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final BaseBranchPolicy baseBranches;
     private final TrackerClient tracker;
     private final ContextBuilder contextBuilder;
+    private final DriftStateCodec stateCodec;
+    private final ApprovalService approvals;
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
             StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker,
-            ContextBuilder contextBuilder) {
+            ContextBuilder contextBuilder, DriftStateCodec stateCodec, ApprovalService approvals) {
         this.github = github;
         this.appCredentials = appCredentials;
         this.storyIds = storyIds;
@@ -59,6 +62,8 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         this.baseBranches = baseBranches;
         this.tracker = tracker;
         this.contextBuilder = contextBuilder;
+        this.stateCodec = stateCodec;
+        this.approvals = approvals;
     }
 
     @Override
@@ -181,19 +186,20 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             log.info("{}: {}", where, guarded.getSummary());
         }
 
-        DriftReport.Context ctx = DriftReport.Context.builder()
-                .repo(pr.getRepo())
-                .pullRequestNumber(pr.getNumber())
+        // The comment keeps this result and its check run, so a reviewer can accept drifts later (T23).
+        DriftCheckState state = DriftCheckState.builder()
                 .headSha(pr.getHeadSha())
                 .storyKey(story.getStoryKey())
+                .checkRunId(checkRunId)
                 .checkerDescription(checker.getDescription())
                 .ambiguousNote(story.isAmbiguous()
                         ? "Several story keys found " + story.getAllKeys() + "; checked " + story.getStoryKey() + "."
                         : null)
+                .result(checked)
                 .build();
-        CheckRunRequestDto completed = DriftReport.checkRun(checked, ctx);
+        CheckRunRequestDto completed = DriftReport.checkRun(state, pr.getRepo(), pr.getNumber());
         github.updateCheckRun(pr.getRepo(), checkRunId, completed);
-        github.upsertPullRequestComment(pr.getRepo(), pr.getNumber(), DriftReport.comment(checked, ctx));
+        github.upsertPullRequestComment(pr.getRepo(), pr.getNumber(), stateCodec.commentBody(state, pr.getRepo(), pr.getNumber()));
         log.info("{}: {} against {}, posted {} '{}' and the PR comment", where, checked.getVerdict(),
                 story.getStoryKey(), completed.getConclusion().apiValue(), completed.getTitle());
     }
@@ -280,11 +286,19 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     public void onCommand(PullRequestCommentEventDto e) {
         log.info("Command on {}#{} by {}: {}",
                 e.getRepo().getFullName(), e.getPullRequestNumber(), e.getCommenter().getLogin(), e.getBody());
+        if (!appCredentials.isConfigured()) {
+            log.info("GitHub App not configured: command not handled");
+            return;
+        }
+        approvals.onCommand(e);
     }
 
     @Override
     public void onCheckRunAction(CheckRunActionEventDto e) {
         log.info("Check run {} action '{}' by {} on {}",
                 e.getCheckRunId(), e.getActionIdentifier(), e.getSender().getLogin(), e.getRepo().getFullName());
+        if (ApprovalService.ACCEPT_ACTION.equals(e.getActionIdentifier()) && appCredentials.isConfigured()) {
+            approvals.onAcceptButton(e);
+        }
     }
 }
