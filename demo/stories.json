@@ -947,7 +947,8 @@
         "Rules:",
         "- When a refund is approved, the customer gets an email with the refund amount.",
         "- No email is sent for rejected requests.",
-        "- For now the email is logged; the email provider comes in a later story."
+        "- For now the email is logged; the email provider comes in a later story.",
+        "- Refunds a manager approves are emailed once manager approval moves into refund-service (later story)."
       ],
       "plan": "Plan: RefundNotifier sends the email after an approved decision.",
       "epic": "REF-4",
