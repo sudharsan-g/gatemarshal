@@ -824,9 +824,10 @@
         "Rules:",
         "- A guest can place an order with only an email address, without creating an account.",
         "- Guest orders go through the same pricing, discount and payment rules as other orders.",
-        "- The order confirmation is sent to the guest's email."
+        "- The order confirmation is sent to the guest's email.",
+        "- For now the confirmation is logged; the email provider comes in a later story."
       ],
-      "plan": "Plan: accept checkout requests without a customerId when an email is given; store the email on the order. The confirmation sender logs for now; the email provider plugs in later.",
+      "plan": "Plan: accept checkout requests without a customerId when an email is given; store the email on the order.",
       "epic": "CHK-12",
       "code": "Branch ready: story/checkout-guest",
       "expected": "✅ LIVE: passes (merged first)",
@@ -945,9 +946,10 @@
         "Customers keep calling support to ask about refunds.",
         "Rules:",
         "- When a refund is approved, the customer gets an email with the refund amount.",
-        "- No email is sent for rejected requests."
+        "- No email is sent for rejected requests.",
+        "- For now the email is logged; the email provider comes in a later story."
       ],
-      "plan": "Plan: RefundNotifier sends the email after an approved decision. It logs for now; the email provider plugs in later.",
+      "plan": "Plan: RefundNotifier sends the email after an approved decision.",
       "epic": "REF-4",
       "code": "Branch ready: story/refund-approved-email",
       "expected": "✅ LIVE: passes",

@@ -394,7 +394,7 @@
           }
         ]
       },
-      "note": "Branch fixed after the first eval run (guest phone optional, email kept on the order, confirmation only for confirmed orders). The plan says the sender logs for now. Planned to pass live."
+      "note": "Branch fixed after the first eval run (guest phone optional, email kept on the order, confirmation only for confirmed orders). The story says the sender logs for now. Planned to pass live."
     },
     {
       "id": "REF-10",
@@ -599,7 +599,7 @@
           }
         ]
       },
-      "note": "The plan says the notifier logs for now. Planned to pass live; refund-service has no manager approval step yet."
+      "note": "The story says the email is logged for now. Planned to pass live; refund-service has no manager approval step yet."
     }
   ]
 }
