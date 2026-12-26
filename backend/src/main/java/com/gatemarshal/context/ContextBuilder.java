@@ -94,6 +94,7 @@ public class ContextBuilder {
             if (content.isEmpty()) {
                 continue;
             }
+            context.fileContent(file.getFilename(), content.get());
             String numbered = numbered(file.getFilename(), content.get());
             if (numbered.length() > maxFileChars) {
                 numbered = numberedAroundChanges(file.getFilename(), content.get(), file.getPatch());
@@ -119,6 +120,7 @@ public class ContextBuilder {
                 .diff(diff.toString())
                 .changedFiles(files.toString())
                 .ledgerRules(rulesJson(chosen))
+                .ledgerStatements(chosen.stream().map(LedgerRuleDto::getStatement).toList())
                 .ledgerRulesSent(chosen.size())
                 .ledgerRulesTotal(all.size())
                 .trimmed(trimmed)

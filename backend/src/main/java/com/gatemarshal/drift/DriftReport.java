@@ -34,6 +34,7 @@ public final class DriftReport {
             case DriftResult.DRIFT -> drifts + (drifts == 1 ? " drift from " : " drifts from ") + storyKey;
             case DriftResult.NEEDS_CLARIFICATION -> storyKey + " needs clarification"
                     + (drifts == 0 ? "" : drifts == 1 ? ", 1 drift" : ", " + drifts + " drifts");
+            case DriftResult.UNVERIFIED -> "Could not verify the drifts from " + storyKey;
             default -> "Could not check against " + storyKey;
         };
     }
@@ -52,6 +53,11 @@ public final class DriftReport {
         }
         if (!result.getDrifts().isEmpty()) {
             summary.append('\n');
+        }
+        if (!result.getUnverifiedDrifts().isEmpty()) {
+            int n = result.getUnverifiedDrifts().size();
+            summary.append(n).append(n == 1 ? " possible drift was" : " possible drifts were")
+                    .append(" left out: GateMarshal could not verify the evidence.\n\n");
         }
         if (result.isVagueStory()) {
             summary.append("The story is too vague to check fully: ").append(nullToEmpty(result.getVagueReason())).append("\n\n");
@@ -103,6 +109,17 @@ public final class DriftReport {
                 appendCode(md, ctx, drift.getCodeRef(), "Code does");
                 md.append(nullToEmpty(drift.getExplanation())).append('\n');
             }
+        }
+
+        List<DriftResult.Unverified> unverified = result.getUnverifiedDrifts();
+        if (!unverified.isEmpty()) {
+            md.append("\n<details>\n<summary>Not counted: GateMarshal could not verify ").append(unverified.size())
+                    .append(unverified.size() == 1 ? " finding" : " findings").append("</summary>\n\n");
+            for (DriftResult.Unverified drift : unverified) {
+                md.append("- **").append(nullToEmpty(drift.getTitle())).append("** (").append(typeLabel(drift.getType()))
+                        .append("): ").append(nullToEmpty(drift.getReason())).append(".\n");
+            }
+            md.append("\nThese do not block the merge. Claude's quote or code did not match the story or this commit.\n</details>\n");
         }
 
         if (result.isVagueStory() || !result.getClarifyingQuestions().isEmpty()) {

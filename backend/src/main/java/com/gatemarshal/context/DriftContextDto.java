@@ -1,6 +1,7 @@
 package com.gatemarshal.context;
 
 import java.util.List;
+import java.util.Map;
 
 import lombok.Builder;
 import lombok.Singular;
@@ -16,12 +17,18 @@ public class DriftContextDto {
     String changedFiles;
     /** JSON array of the selected ledger rules: [{key, statement, story_key}]. */
     String ledgerRules;
+    /** Statements of the rules sent; a drift may quote one instead of the story. */
+    @Singular
+    List<String> ledgerStatements;
     /** Changed files that were included. */
     @Singular
     List<String> includedFiles;
     /** "path (reason)" for each changed file that was left out. */
     @Singular
     List<String> skippedFiles;
+    /** Plain head-commit content of each fetched file, by path: the guardrail (T19) checks code refs against it. */
+    @Singular
+    Map<String, String> fileContents;
     int ledgerRulesSent;
     int ledgerRulesTotal;
     /** True when a diff or file was cut to fit the budget. */

@@ -181,6 +181,35 @@ class DriftCheckHandlerTests {
     }
 
     @Test
+    void claudeFindingsWithMadeUpCodeDoNotBlockTheMerge() {
+        DriftChecker claude = mock(DriftChecker.class);
+        when(claude.needsContext()).thenReturn(true);
+        when(claude.getDescription()).thenReturn("Claude");
+        String file = "src/main/java/com/shopflow/payment/PaymentService.java";
+        when(claude.check(any())).thenReturn(Optional.of(DriftResult.parse("""
+                {"verdict":"drift","summary":"s","story":{"key":"PAY-9","title":"t"},
+                 "vague_story":{"is_vague":false,"reason":null,"questions":[]},"rules":[],"matches":[],
+                 "drifts":[{"type":"extra","rule_key":null,"title":"Retries forever","story_quote":null,
+                   "code_ref":{"file":"%s","line_start":4,"line_end":4,"snippet":"while (true) retry();"},
+                   "explanation":"e","confidence":"high"}],"release_note":"r"}""".formatted(file))));
+        when(contextBuilder.build(eq(REPO), eq(3), eq(SHA), anyString())).thenReturn(DriftContextDto.builder()
+                .diff("d").changedFiles("f").ledgerRules("[]")
+                .fileContent(file, "class PaymentService {\n    static final int MAX_ATTEMPTS = 3;\n}\n").build());
+        StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
+        DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
+                claude, new BaseBranchPolicy(""), tracker, contextBuilder);
+
+        withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+
+        CheckRunRequestDto done = completedCheck();
+        assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
+        assertThat(done.getTitle()).isEqualTo("Could not verify the drifts from PAY-9");
+        ArgumentCaptor<String> comment = ArgumentCaptor.forClass(String.class);
+        verify(github).upsertPullRequestComment(eq(REPO), eq(3), comment.capture());
+        assertThat(comment.getValue()).contains("Not counted: GateMarshal could not verify 1 finding");
+    }
+
+    @Test
     void samplesDoNotFetchTheDiff() {
         handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 

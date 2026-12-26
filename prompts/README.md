@@ -34,6 +34,23 @@ Evidence rules are part of the schema, so Claude cannot leave them out:
 A `code_ref` is `file`, `line_start`, `line_end` and the exact `snippet`, so the guardrail (T19) can
 check it against the head commit and drop anything that does not match.
 
+## Guardrails (T19)
+
+Before anything is posted, the backend (`EvidenceGuard`) checks Claude's evidence itself:
+
+- A `story_quote` must be in the story (summary, description, plan comment) or in a ledger rule
+  that was sent. Case, bullets, curly quotes and `...` gaps do not matter; other words do.
+- A `code_ref` snippet must be in that file at the PR's head commit (the `NNN| ` prefix and
+  indentation do not matter). Wrong line numbers are corrected to where the code really is.
+- A drift whose evidence fails is not counted: it is listed in the comment under *Not counted*
+  with the reason, and does not block the merge. If no drift is left, the check is neutral
+  (*Could not verify the drifts*). Matches that fail are dropped.
+- A vague story cannot pass: `no_drift` becomes `needs_clarification`. With no story text (no
+  tracker), `no_drift` becomes `no_story` (neutral), and only quotes from ledger rules can count.
+
+The log shows one line per check, e.g. `guardrail: 2 drifts verified, 0 unverified, 0 matches
+dropped, 0 line refs corrected`. The samples engine is not guarded: its outputs are written by hand.
+
 Structured outputs accept only part of JSON Schema: every object has `additionalProperties: false`
 and lists all its properties in `required` (optional values are `["string", "null"]`), and there
 are no `minLength`, `minimum`, `pattern`, `oneOf` or `nullable` keywords. `DriftCheckSchemaTests`

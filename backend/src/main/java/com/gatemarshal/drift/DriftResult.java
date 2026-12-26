@@ -16,6 +16,8 @@ public class DriftResult {
     public static final String DRIFT = "drift";
     public static final String NEEDS_CLARIFICATION = "needs_clarification";
     public static final String NO_STORY = "no_story";
+    /** Set by the guardrail (T19) when Claude found drifts but none of their evidence held. */
+    public static final String UNVERIFIED = "unverified";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -79,6 +81,15 @@ public class DriftResult {
             drifts.add(new Drift(d));
         }
         return List.copyOf(drifts);
+    }
+
+    /** Drifts the guardrail could not verify: shown, never counted. */
+    public List<Unverified> getUnverifiedDrifts() {
+        List<Unverified> list = new ArrayList<>();
+        for (JsonNode d : root.path("guardrail").path("unverified")) {
+            list.add(new Unverified(d));
+        }
+        return List.copyOf(list);
     }
 
     public String getReleaseNote() {
@@ -150,6 +161,21 @@ public class DriftResult {
         /** "high", "medium" or "low". */
         public String getConfidence() {
             return text(node, "confidence");
+        }
+    }
+
+    /** A drift whose evidence did not hold, with the reason. */
+    public static class Unverified extends Drift {
+
+        private final JsonNode node;
+
+        Unverified(JsonNode node) {
+            super(node);
+            this.node = node;
+        }
+
+        public String getReason() {
+            return text(node, "unverified_reason");
         }
     }
 
