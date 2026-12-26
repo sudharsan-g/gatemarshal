@@ -23,7 +23,9 @@ class LedgerClientTests {
                "code_ref":{"file":"src/main/java/com/shopflow/checkout/CartService.java","line_start":40,"line_end":52}},
               {"key":"checkout.stock_reserved_at_purchase","statement":"Old rule.","service":"checkout-service",
                "story_key":"CHK-3","status":"superseded"},
-              {"key":"payment.max_attempts","statement":"At most 3 attempts.","service":"payment-service","story_key":"PAY-7"}
+              {"key":"payment.max_attempts","statement":"At most 3 attempts.","service":"payment-service","story_key":"PAY-7"},
+              {"key":"checkout.payment_status_response","statement":"Checkout reads POST /payments as a plain status string.",
+               "service":"checkout-service","services":["checkout-service","payment-service"],"story_key":"CHK-11","status":"current"}
             ]}""";
 
     @Test
@@ -33,11 +35,23 @@ class LedgerClientTests {
 
         var rules = new LedgerClient(github, "sudharsan-g/gatemarshal-ledger", "main").currentRules("checkout-service", 7);
 
-        assertThat(rules).singleElement().satisfies(r -> {
+        assertThat(rules).hasSize(2);
+        assertThat(rules).first().satisfies(r -> {
             assertThat(r.getKey()).isEqualTo("checkout.stock_reserved_at_add_to_cart");
             assertThat(r.getStoryKey()).isEqualTo("CHK-9");
             assertThat(r.getCodeFile()).endsWith("CartService.java");
         });
+    }
+
+    @Test
+    void aContractRuleReachesPrsOnEitherSide() {
+        GitHubClient github = mock(GitHubClient.class);
+        when(github.getFileContent(any(), eq("ledger.json"), eq("main"))).thenReturn(Optional.of(LEDGER));
+
+        var rules = new LedgerClient(github, "sudharsan-g/gatemarshal-ledger", "main").currentRules("payment-service", 7);
+
+        assertThat(rules).extracting(LedgerRuleDto::getKey).containsExactly("payment.max_attempts", "checkout.payment_status_response");
+        assertThat(rules.get(1).getServices()).containsExactly("checkout-service", "payment-service");
     }
 
     @Test

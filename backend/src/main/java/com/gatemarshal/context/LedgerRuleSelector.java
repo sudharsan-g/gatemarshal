@@ -10,7 +10,8 @@ import java.util.Set;
 /**
  * Picks the ledger rules Claude sees for one PR (T17). A small service sends all its current
  * rules; a big one sends the rules whose code is in a changed file or that share a key term
- * with the story and PR. Never picks by story key: a PR for PAY-185 that removes PAY-140's rule
+ * with the story and PR, plus every rule that binds more than one service (a contract between
+ * services is cheap to send and expensive to miss). Never picks by story key: a PR for PAY-185 that removes PAY-140's rule
  * must still see PAY-140's rule.
  */
 public final class LedgerRuleSelector {
@@ -33,10 +34,11 @@ public final class LedgerRuleSelector {
         List<LedgerRuleDto> chosen = new ArrayList<>();
         for (LedgerRuleDto rule : rules) {
             boolean inChangedFile = rule.getCodeFile() != null && changedFiles.contains(rule.getCodeFile());
+            boolean crossService = rule.getServices().size() > 1;
             Set<String> ruleTerms = terms((rule.getKey() == null ? "" : rule.getKey().replace('.', ' ').replace('_', ' '))
                     + " " + (rule.getStatement() == null ? "" : rule.getStatement()));
             ruleTerms.retainAll(terms);
-            if (inChangedFile || !ruleTerms.isEmpty()) {
+            if (inChangedFile || crossService || !ruleTerms.isEmpty()) {
                 chosen.add(rule);
             }
         }

@@ -18,8 +18,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Reads the current rules from the ledger repository's index (ledger.json on its main branch),
  * through the same App installation as the PR. Each entry of "rules":
- * {"key", "statement", "service", "story_key", "status", "code_ref": {"file", ...}}; only
- * status "current" (or no status) counts. No ledger repo, no file or no access means no rules.
+ * {"key", "statement", "service", "services", "story_key", "status", "code_ref": {"file", ...}};
+ * only status "current" (or no status) counts. "services" lists every service a rule binds, so a
+ * contract between two services (checkout reads payment's response) reaches PRs in either. No ledger repo, no file or no access means no rules.
  */
 @Slf4j
 @Component
@@ -70,10 +71,17 @@ public class LedgerClient {
         List<LedgerRuleDto> rules = new ArrayList<>();
         for (JsonNode rule : JSON.readTree(ledgerJson).path("rules")) {
             String status = text(rule, "status");
-            if (!service.equals(text(rule, "service")) || (status != null && !"current".equals(status))) {
+            if (!appliesTo(rule, service) || (status != null && !"current".equals(status))) {
                 continue;
             }
-            rules.add(LedgerRuleDto.builder()
+            LedgerRuleDto.LedgerRuleDtoBuilder built = LedgerRuleDto.builder();
+            java.util.Set<String> services = new java.util.LinkedHashSet<>();
+            if (text(rule, "service") != null) {
+                services.add(text(rule, "service"));
+            }
+            rule.path("services").forEach(other -> services.add(other.asString()));
+            built.services(services);
+            rules.add(built
                     .key(text(rule, "key"))
                     .statement(text(rule, "statement"))
                     .service(text(rule, "service"))
@@ -82,6 +90,18 @@ public class LedgerClient {
                     .build());
         }
         return rules;
+    }
+
+    private static boolean appliesTo(JsonNode rule, String service) {
+        if (service.equals(text(rule, "service"))) {
+            return true;
+        }
+        for (JsonNode other : rule.path("services")) {
+            if (service.equals(other.asString())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String text(JsonNode node, String field) {

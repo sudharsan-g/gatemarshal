@@ -239,8 +239,11 @@ Context for sudharsan-g/checkout-service#5: 8 files (2 skipped), diff 8,685 char
   diff over 40,000 characters is cut to the lines near its changes; files past the budget are named
   but not shown. The `GATEMARSHAL_CONTEXT_*` settings change these.
 - **Ledger rules:** from `ledger.json` in `LEDGER_REPO` (the App must be installed on that repo too).
-  Only current rules of the PR's service; all of them for a service with up to 40 rules, otherwise
-  the ones whose code is in a changed file or that share key terms with the story. Never picked by
+  Only current rules that bind the PR's service; all of them for a service with up to 40 rules,
+  otherwise the ones whose code is in a changed file, that share key terms with the story, or that
+  bind more than one service. A contract between services lists both in `services`, e.g. CHK-11's
+  "checkout reads POST /payments as a status string" has `"services": ["checkout-service",
+  "payment-service"]`, so a payment-service PR that changes the response sees it. Never picked by
   story key. They go first in the user message as their own cached block. An empty ledger is fine:
   Claude then checks against the story alone.
 - The `samples` engine fetches none of this.

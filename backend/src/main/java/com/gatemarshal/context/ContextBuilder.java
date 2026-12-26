@@ -204,6 +204,11 @@ public class ContextBuilder {
             node.put("key", rule.getKey());
             node.put("statement", rule.getStatement());
             node.put("story_key", rule.getStoryKey());
+            node.put("service", rule.getService());
+            if (rule.getServices().size() > 1) {
+                ArrayNode services = node.putArray("services");
+                rule.getServices().forEach(services::add);
+            }
             if (rule.getCodeFile() != null) {
                 node.put("file", rule.getCodeFile());
             }

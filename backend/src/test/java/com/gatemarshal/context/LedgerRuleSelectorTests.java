@@ -42,6 +42,14 @@ class LedgerRuleSelectorTests {
     }
 
     @Test
+    void bigServiceAlwaysSendsCrossServiceContracts() {
+        LedgerRuleDto contract = LedgerRuleDto.builder().key("checkout.payment_status_response").statement("Plain status string.")
+                .service("checkout-service").boundService("checkout-service").boundService("payment-service").storyKey("CHK-11").build();
+
+        assertThat(LedgerRuleSelector.select(List.of(LOYALTY, contract), Set.of(), "unrelated words", 1)).containsExactly(contract);
+    }
+
+    @Test
     void rulesAreNeverPickedByStoryKey() {
         List<LedgerRuleDto> all = List.of(STOCK, CONTRACT, LOYALTY);
 
