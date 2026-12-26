@@ -64,6 +64,20 @@ public final class EvidenceGuard {
         }
     }
 
+    /** Sources for one check: the story's summary, description and plan, the ledger rules sent and the files. */
+    public static Sources sources(com.gatemarshal.tracker.StoryDto story, com.gatemarshal.context.DriftContextDto context,
+            Function<String, Optional<String>> fetch) {
+        return Sources.builder()
+                .storyText(story == null ? null : String.join("\n", nullToEmpty(story.getSummary()),
+                        nullToEmpty(story.getDescription()), nullToEmpty(story.getPlan())))
+                .ledgerStatements(context.getLedgerStatements())
+                .files(path -> {
+                    String known = context.getFileContents().get(path);
+                    return known != null ? Optional.of(known) : fetch.apply(path);
+                })
+                .build();
+    }
+
     public static Outcome apply(DriftResult result, Sources sources) {
         ObjectNode root = (ObjectNode) result.getRoot().deepCopy();
         boolean hasStory = sources.getStoryText() != null && !sources.getStoryText().isBlank();

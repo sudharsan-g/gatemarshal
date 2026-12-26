@@ -8,7 +8,7 @@ import lombok.Value;
 
 /** One business rule from the ledger index (ledger.json), current version only. */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class LedgerRuleDto {
     /** Stable dotted key, e.g. "checkout.stock_reserved_at_add_to_cart". */
     String key;

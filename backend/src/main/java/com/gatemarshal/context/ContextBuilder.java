@@ -58,9 +58,19 @@ public class ContextBuilder {
      *     rules for a big service
      */
     public DriftContextDto build(RepoRefDto repo, int number, String headSha, String storyText) {
+        return build(repo.getFullName() + "#" + number, repo, github.listPullRequestFiles(repo, number), headSha,
+                ledger.currentRules(repo.getName(), repo.getInstallationId()), storyText);
+    }
+
+    /**
+     * The same from given files and ledger rules, e.g. a branch compared with its base and the
+     * ledger as it was then (eval harness, T21).
+     */
+    public DriftContextDto build(String where, RepoRefDto repo, List<PullRequestFileDto> changed, String headSha,
+            List<LedgerRuleDto> all, String storyText) {
         DriftContextDto.DriftContextDtoBuilder context = DriftContextDto.builder();
         List<PullRequestFileDto> business = new ArrayList<>();
-        for (PullRequestFileDto file : github.listPullRequestFiles(repo, number)) {
+        for (PullRequestFileDto file : changed) {
             String reason = ContextFileFilter.skipReason(file.getFilename());
             if (reason == null) {
                 business.add(file);
@@ -112,7 +122,6 @@ public class ContextBuilder {
                     .append(String.join(", ", notShown)).append(")\n");
         }
 
-        List<LedgerRuleDto> all = ledger.currentRules(repo.getName(), repo.getInstallationId());
         List<LedgerRuleDto> chosen = LedgerRuleSelector.select(all, new TreeSet<>(context.build().getIncludedFiles()),
                 storyText, smallServiceRules);
 
@@ -125,7 +134,7 @@ public class ContextBuilder {
                 .ledgerRulesTotal(all.size())
                 .trimmed(trimmed)
                 .build();
-        log.info("Context for {}#{}: {}", repo.getFullName(), number, built.getSummary());
+        log.info("Context for {}: {}", where, built.getSummary());
         return built;
     }
 

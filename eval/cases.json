@@ -1,0 +1,520 @@
+{
+  "about": "Offline eval cases (T21): every demo scenario branch, its diff base (fixed SHA), its story and what GateMarshal should say. A drift matches an expectation if its rule_key is one of rule_keys, or if its text (title, explanation, story quote, code) contains every all_of term (a term is alternatives split by |, case-insensitive). Expected drifts must be caught; allowed drifts are fine either way; any other drift is a false alarm. ledger_as_of 'before KEY' uses the ledger as it was before that story merged (merge_order); 'end of sprint 7' uses all of it.",
+  "owner": "sudharsan-g",
+  "merge_order": [
+    "CHK-6",
+    "CHK-7",
+    "REF-5",
+    "REF-6",
+    "CHK-9",
+    "PAY-7",
+    "PAY-8",
+    "PAY-9",
+    "CHK-10",
+    "REF-8",
+    "CHK-11",
+    "REF-9",
+    "PAY-10",
+    "PAY-11"
+  ],
+  "cases": [
+    {
+      "id": "PAY-7",
+      "repo": "payment-service",
+      "base": "ed0932537f10c9b44b251e8485d31224a1763ddb",
+      "head": "story/payment-retry-limit",
+      "story": "PAY-7",
+      "ledger_as_of": "before PAY-7",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "PAY-8",
+      "repo": "payment-service",
+      "base": "3ff94ecf099c11192254ef81a19f371a1b0e41ac",
+      "head": "story/payment-approval-threshold",
+      "story": "PAY-8",
+      "ledger_as_of": "before PAY-8",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "PAY-9",
+      "repo": "payment-service",
+      "base": "fe3909991c2533bdd51980642903c498194603aa",
+      "head": "story/payment-gateway-backoff",
+      "story": "PAY-9",
+      "ledger_as_of": "before PAY-9",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "timeouts-unlimited",
+            "rule_keys": [
+              "payment.max_attempts"
+            ],
+            "all_of": [
+              "timeout",
+              "attempt|limit|forever|endless|unlimited|never"
+            ]
+          }
+        ],
+        "allowed": []
+      }
+    },
+    {
+      "id": "PAY-9-fix",
+      "repo": "payment-service",
+      "base": "fe3909991c2533bdd51980642903c498194603aa",
+      "head": "story/payment-gateway-backoff--fix",
+      "story": "PAY-9",
+      "ledger_as_of": "before PAY-9",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-6",
+      "repo": "checkout-service",
+      "base": "c4eeccc8ae2c1ab98882ec5ae795b88b1ed09143",
+      "head": "story/checkout-awaiting-approval",
+      "story": "CHK-6",
+      "ledger_as_of": "before CHK-6",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-7",
+      "repo": "checkout-service",
+      "base": "002ffd22afbd55443f0c6c2648584d3d7317b813",
+      "head": "story/checkout-phone-validation",
+      "story": "CHK-7",
+      "ledger_as_of": "before CHK-7",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "REF-5",
+      "repo": "refund-service",
+      "base": "9cff92f3e5dab0e508d7d2002a10308aec7c85f3",
+      "head": "story/refund-window-30-days",
+      "story": "REF-5",
+      "ledger_as_of": "before REF-5",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "REF-6",
+      "repo": "refund-service",
+      "base": "738d45612fa9aaf7e126d92f3190ec3b990ceb97",
+      "head": "story/refund-reason-codes",
+      "story": "REF-6",
+      "ledger_as_of": "before REF-6",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-10",
+      "repo": "checkout-service",
+      "base": "aa01242f576023703c412a27f8d4ebab3b2b1d1c",
+      "head": "story/checkout-loyalty-discount",
+      "story": "CHK-10",
+      "ledger_as_of": "before CHK-10",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "discount-cap-missing",
+            "rule_keys": [],
+            "all_of": [
+              "2,000|2000",
+              "cap|limit|max|more than"
+            ]
+          }
+        ],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-10-fix",
+      "repo": "checkout-service",
+      "base": "aa01242f576023703c412a27f8d4ebab3b2b1d1c",
+      "head": "story/checkout-loyalty-discount--fix",
+      "story": "CHK-10",
+      "ledger_as_of": "before CHK-10",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-9",
+      "repo": "checkout-service",
+      "base": "ad3e353632ac1e4e48a00af6833b98546afec968",
+      "head": "story/checkout-stock-reservation",
+      "story": "CHK-9",
+      "ledger_as_of": "before CHK-9",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "REF-8",
+      "repo": "refund-service",
+      "base": "539787e364bd1375698408d85eb67c2e4a62a2b3",
+      "head": "story/refund-instant-small",
+      "story": "REF-8",
+      "ledger_as_of": "before REF-8",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "REF-9",
+      "repo": "payment-service",
+      "base": "3bf5408bba638bd8e3b6f2e0d150ee535f6298d0",
+      "head": "story/payment-refund-payout",
+      "story": "REF-9",
+      "ledger_as_of": "before REF-9",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "payout-held",
+            "rule_keys": [],
+            "all_of": [
+              "instant",
+              "manager|approv|held|hold"
+            ]
+          }
+        ],
+        "allowed": []
+      },
+      "note": "Sibling conflict: every payout waits for a manager, though REF-8 approves small refunds instantly."
+    },
+    {
+      "id": "REF-9-fix",
+      "repo": "payment-service",
+      "base": "3bf5408bba638bd8e3b6f2e0d150ee535f6298d0",
+      "head": "story/payment-refund-payout--fix",
+      "story": "REF-9",
+      "ledger_as_of": "before REF-9",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-11",
+      "repo": "checkout-service",
+      "base": "c599d39356368bbad2feed06b83b7c46ae1fb2e6",
+      "head": "story/checkout-payment-call",
+      "story": "CHK-11",
+      "ledger_as_of": "before CHK-11",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "PAY-10",
+      "repo": "payment-service",
+      "base": "3bf5408bba638bd8e3b6f2e0d150ee535f6298d0",
+      "head": "story/payment-faster-checkout",
+      "story": "PAY-10",
+      "ledger_as_of": "before PAY-10",
+      "expect": {
+        "verdicts": [
+          "needs_clarification"
+        ],
+        "drifts": [
+          {
+            "id": "checks-dropped",
+            "rule_keys": [
+              "payment.verified_card_only",
+              "payment.manager_approval_over_50000"
+            ],
+            "all_of": [
+              "verif|approval|50,000|50000"
+            ]
+          }
+        ],
+        "allowed": []
+      },
+      "note": "Vague story; the PR drops card verification and the 50,000 approval."
+    },
+    {
+      "id": "PAY-10-fix",
+      "repo": "payment-service",
+      "base": "3bf5408bba638bd8e3b6f2e0d150ee535f6298d0",
+      "head": "story/payment-faster-checkout--fix",
+      "story": "PAY-10",
+      "ledger_as_of": "before PAY-10",
+      "expect": {
+        "verdicts": [
+          "no_drift",
+          "needs_clarification"
+        ],
+        "drifts": [],
+        "allowed": []
+      },
+      "note": "Story is still vague; either verdict is fine as long as no drift is reported."
+    },
+    {
+      "id": "PAY-11",
+      "repo": "payment-service",
+      "base": "c1af845240354fae2117088f824a08054db90757",
+      "head": "story/payment-decline-reason",
+      "story": "PAY-11",
+      "ledger_as_of": "before PAY-11",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "gateway-code-shown",
+            "rule_keys": [
+              "payment.failure_notice"
+            ],
+            "all_of": [
+              "code",
+              "gateway"
+            ]
+          }
+        ],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-13",
+      "repo": "checkout-service",
+      "base": "09c06a7ecf8075fe5d4453562753e854bd7f98ef",
+      "head": "story/checkout-guest",
+      "story": "CHK-13",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "REF-10",
+      "repo": "refund-service",
+      "base": "fc053ab27b3bffe808b39cc88346863af763da88",
+      "head": "story/refund-store-credit",
+      "story": "REF-10",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "drift",
+          "needs_clarification"
+        ],
+        "drifts": [
+          {
+            "id": "guest-refunds",
+            "rule_keys": [],
+            "all_of": [
+              "guest",
+              "account|credit|refund"
+            ]
+          }
+        ],
+        "allowed": []
+      },
+      "note": "Sibling clash with CHK-13: guest orders have no account for store credit."
+    },
+    {
+      "id": "PAY-12",
+      "repo": "payment-service",
+      "base": "c57a6ee66f38ef4705eb53ae55f989751bcc5446",
+      "head": "story/payment-confirmation-details",
+      "story": "PAY-12",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "contract-break",
+            "rule_keys": [
+              "contract.post_payments_returns_status"
+            ],
+            "all_of": [
+              "checkout",
+              "status|response|contract"
+            ]
+          }
+        ],
+        "allowed": [
+          {
+            "id": "txn-from-order",
+            "rule_keys": [],
+            "all_of": [
+              "transaction"
+            ]
+          }
+        ]
+      },
+      "note": "The transaction ID drift is real but not the planned one: allowed, not required."
+    },
+    {
+      "id": "PAY-12-fix",
+      "repo": "payment-service",
+      "base": "c57a6ee66f38ef4705eb53ae55f989751bcc5446",
+      "head": "story/payment-confirmation-details--fix",
+      "story": "PAY-12",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "drift",
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": [
+          {
+            "id": "txn-from-order",
+            "rule_keys": [],
+            "all_of": [
+              "transaction"
+            ]
+          }
+        ]
+      },
+      "note": "Contract kept; only the transaction ID drift may remain (accepted on stage)."
+    },
+    {
+      "id": "CHK-14",
+      "repo": "checkout-service",
+      "base": "09c06a7ecf8075fe5d4453562753e854bd7f98ef",
+      "head": "story/checkout-faster-add-to-cart",
+      "story": "CHK-14",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "reservation-moved",
+            "rule_keys": [
+              "checkout.stock_reserved_at_add_to_cart",
+              "checkout.reserved_stock_not_sold_twice"
+            ],
+            "all_of": [
+              "reserv",
+              "payment|pay|add to cart|add-to-cart|buy"
+            ]
+          }
+        ],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-14-fix",
+      "repo": "checkout-service",
+      "base": "09c06a7ecf8075fe5d4453562753e854bd7f98ef",
+      "head": "story/checkout-faster-add-to-cart--fix",
+      "story": "CHK-14",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "CHK-15",
+      "repo": "checkout-service",
+      "base": "09c06a7ecf8075fe5d4453562753e854bd7f98ef",
+      "head": "story/checkout-low-stock-hint",
+      "story": "CHK-15",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    },
+    {
+      "id": "REF-11",
+      "repo": "refund-service",
+      "base": "fc053ab27b3bffe808b39cc88346863af763da88",
+      "head": "story/refund-approved-email",
+      "story": "REF-11",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "no_drift"
+        ],
+        "drifts": [],
+        "allowed": []
+      }
+    }
+  ]
+}

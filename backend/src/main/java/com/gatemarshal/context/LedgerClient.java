@@ -50,8 +50,49 @@ public class LedgerClient {
 
     /** Current rules of one service; empty when the ledger has none or cannot be read. */
     public List<LedgerRuleDto> currentRules(String service, long installationId) {
-        if (!isConfigured()) {
+        Optional<String> index = readIndex(installationId);
+        if (index.isEmpty()) {
             return List.of();
+        }
+        List<LedgerRuleDto> rules = parse(index.get(), service);
+        if (rules.isEmpty()) {
+            log.warn("Ledger {} branch {} has no current rules for {}", ledgerRepo, branch, service);
+        }
+        return rules;
+    }
+
+    /**
+     * The rules of one service as they were before {@code notYetMerged} merged: each rule at its
+     * latest timeline entry from another story, and rules only those stories made left out. Used
+     * by the eval harness (T21) so a story never sees the rule it creates.
+     */
+    public List<LedgerRuleDto> rulesAsOf(String service, long installationId, java.util.Set<String> notYetMerged) {
+        return readIndex(installationId).map(index -> parseAsOf(index, service, notYetMerged)).orElse(List.of());
+    }
+
+    static List<LedgerRuleDto> parseAsOf(String ledgerJson, String service, java.util.Set<String> notYetMerged) {
+        java.util.Map<String, JsonNode> byKey = new java.util.HashMap<>();
+        for (JsonNode rule : JSON.readTree(ledgerJson).path("rules")) {
+            byKey.put(text(rule, "key"), rule);
+        }
+        List<LedgerRuleDto> rules = new ArrayList<>();
+        for (LedgerRuleDto current : parse(ledgerJson, service)) {
+            JsonNode then = null;
+            for (JsonNode entry : byKey.get(current.getKey()).path("timeline")) {
+                if (!notYetMerged.contains(text(entry, "story_key"))) {
+                    then = entry;
+                }
+            }
+            if (then != null) {
+                rules.add(current.toBuilder().statement(text(then, "statement")).storyKey(text(then, "story_key")).build());
+            }
+        }
+        return rules;
+    }
+
+    private Optional<String> readIndex(long installationId) {
+        if (!isConfigured()) {
+            return Optional.empty();
         }
         RepoRefDto repo = RepoRefDto.builder()
                 .owner(ledgerRepo.substring(0, ledgerRepo.indexOf('/')))
@@ -63,17 +104,12 @@ public class LedgerClient {
             index = github.getFileContent(repo, "ledger.json", branch);
         } catch (GitHubApiException e) {
             log.warn("Cannot read ledger.json from {} (HTTP {}): checking without ledger rules", ledgerRepo, e.getStatus());
-            return List.of();
+            return Optional.empty();
         }
         if (index.isEmpty()) {
             log.warn("{} has no ledger.json: checking without ledger rules", ledgerRepo);
-            return List.of();
         }
-        List<LedgerRuleDto> rules = parse(index.get(), service);
-        if (rules.isEmpty()) {
-            log.warn("Ledger {} branch {} has no current rules for {}", ledgerRepo, branch, service);
-        }
-        return rules;
+        return index;
     }
 
     static List<LedgerRuleDto> parse(String ledgerJson, String service) {

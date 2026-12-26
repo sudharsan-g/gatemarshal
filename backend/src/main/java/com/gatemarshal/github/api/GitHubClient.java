@@ -98,6 +98,39 @@ public class GitHubClient {
                 .build();
     }
 
+    /** The App's installation on a repo, for checks run outside a webhook (eval harness, T21). */
+    public long getRepoInstallationId(String owner, String name) {
+        URI uri = UriComponentsBuilder.newInstance().pathSegment("repos", owner, name, "installation").build().toUri();
+        return JSON.readTree(call(HttpMethod.GET, uri, "Bearer " + jwt.createJwt(), null, null)).path("id").asLong();
+    }
+
+    // ---- commits ----
+
+    /** The commit a branch, tag or SHA points to. */
+    public String resolveCommit(RepoRefDto repo, String ref) {
+        return text(JSON.readTree(get(repo, path(repo, "commits", ref), null)), "sha");
+    }
+
+    /**
+     * Files changed from {@code base} to {@code head} (three-dot: since their merge base), in the
+     * same shape as a PR's files. GitHub lists at most 300 files here.
+     */
+    public List<PullRequestFileDto> compareFiles(RepoRefDto repo, String base, String head) {
+        JsonNode compare = JSON.readTree(get(repo, path(repo, "compare", base + "..." + head), null));
+        List<PullRequestFileDto> files = new ArrayList<>();
+        for (JsonNode f : compare.path("files")) {
+            files.add(PullRequestFileDto.builder()
+                    .filename(text(f, "filename"))
+                    .previousFilename(text(f, "previous_filename"))
+                    .status(text(f, "status"))
+                    .additions(f.path("additions").asInt())
+                    .deletions(f.path("deletions").asInt())
+                    .patch(text(f, "patch"))
+                    .build());
+        }
+        return files;
+    }
+
     // ---- pull requests ----
 
     public PullRequestDto getPullRequest(RepoRefDto repo, int number) {

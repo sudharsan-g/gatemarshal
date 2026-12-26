@@ -201,25 +201,14 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     /** What the guardrail checks Claude's quotes and code against: the story, the ledger rules sent, the head commit. */
     private EvidenceGuard.Sources guardSources(PullRequestEventDto pr, StoryDto story, DriftContextDto context) {
         java.util.Map<String, Optional<String>> fetched = new java.util.HashMap<>();
-        return EvidenceGuard.Sources.builder()
-                .storyText(story == null ? null : String.join("\n", nullToEmpty(story.getSummary()),
-                        nullToEmpty(story.getDescription()), nullToEmpty(story.getPlan())))
-                .ledgerStatements(context.getLedgerStatements())
-                .files(path -> {
-                    String known = context.getFileContents().get(path);
-                    if (known != null) {
-                        return Optional.of(known);
-                    }
-                    return fetched.computeIfAbsent(path, p -> {
-                        try {
-                            return github.getFileContent(pr.getRepo(), p, pr.getHeadSha());
-                        } catch (RuntimeException e) {
-                            log.warn("Guardrail could not read {} at {}: {}", p, pr.getHeadSha(), e.getMessage());
-                            return Optional.empty();
-                        }
-                    });
-                })
-                .build();
+        return EvidenceGuard.sources(story, context, path -> fetched.computeIfAbsent(path, p -> {
+            try {
+                return github.getFileContent(pr.getRepo(), p, pr.getHeadSha());
+            } catch (RuntimeException e) {
+                log.warn("Guardrail could not read {} at {}: {}", p, pr.getHeadSha(), e.getMessage());
+                return Optional.empty();
+            }
+        }));
     }
 
     private static String nullToEmpty(String s) {
