@@ -8,14 +8,15 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import com.gatemarshal.claude.ClaudeCodeDriftChecker;
 import com.gatemarshal.claude.ClaudeDriftChecker;
 
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * Picks who answers the drift check: Claude, or the sample outputs. {@code gatemarshal.drift.engine}
- * is "samples" (default until the context builder, T17, sends the diff) or "claude"; "claude" without
- * an API key falls back to the samples.
+ * is "samples" (default until the context builder, T17, sends the diff), "claude" (the API; without
+ * an API key it falls back to the samples) or "claude-code" (the Claude Code CLI and its sign-in).
  */
 @Slf4j
 @Primary
@@ -25,8 +26,10 @@ public class DriftEngine implements DriftChecker {
     private final DriftChecker active;
 
     public DriftEngine(@Value("${gatemarshal.drift.engine:samples}") String engine, ClaudeDriftChecker claude,
-            SampleDriftChecker samples) {
-        if ("claude".equalsIgnoreCase(engine.strip())) {
+            ClaudeCodeDriftChecker claudeCode, SampleDriftChecker samples) {
+        if ("claude-code".equalsIgnoreCase(engine.strip())) {
+            active = claudeCode;
+        } else if ("claude".equalsIgnoreCase(engine.strip())) {
             if (claude.isConfigured()) {
                 active = claude;
             } else {

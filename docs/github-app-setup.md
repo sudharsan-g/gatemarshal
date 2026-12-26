@@ -204,3 +204,23 @@ One real check (a few cents), skipped in normal builds:
 GATEMARSHAL_CLAUDE_LIVE=1 ./mvnw test -Dtest=ClaudeDriftCheckerLiveTests
 ```
 
+### Without an API key: use your Claude Code sign-in
+
+Set `GATEMARSHAL_DRIFT_ENGINE=claude-code` instead. GateMarshal then runs the Claude Code CLI in
+print mode (`claude -p`) for each check, on the Claude Code sign-in of the machine it runs on, with
+the same prompt, schema, checks and retry. It runs in an empty temporary folder with all tools and
+MCP servers off, so Claude only reads the PR and answers. The log line reads
+`Claude Code drift check ...: success, ... in, ... out, ... s, cost ... USD`.
+
+- Run `claude` once and sign in before starting GateMarshal.
+- On Windows use the native installer (`claude.exe`). The npm `claude.cmd` wrapper breaks the
+  quoted schema argument. If `claude` is not on the PATH, set `GATEMARSHAL_CLAUDE_CODE_COMMAND` to
+  the full path of `claude.exe`.
+- This is for the demo on your own machine. A hosted GateMarshal should use an API key (`claude`).
+
+One real check through the CLI, skipped in normal builds:
+
+```
+GATEMARSHAL_CLAUDE_CODE_LIVE=1 ./mvnw test -Dtest=ClaudeCodeDriftCheckerLiveTests
+```
+

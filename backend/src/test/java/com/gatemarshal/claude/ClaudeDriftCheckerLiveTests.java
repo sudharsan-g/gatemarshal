@@ -22,7 +22,20 @@ class ClaudeDriftCheckerLiveTests {
         ClaudeDriftChecker checker = new ClaudeDriftChecker(new ClaudeClient(System.getenv("ANTHROPIC_API_KEY"),
                 "https://api.anthropic.com", "claude-opus-5-6", "high", 16000, 300), new DriftPrompt("prompts"));
 
-        DriftResult result = checker.check(DriftCheckRequestDto.builder()
+        DriftResult result = checker.check(lostRetryLimit()).orElseThrow();
+        print(result);
+        assertThat(result.getVerdict()).isEqualTo(DriftResult.DRIFT);
+        assertThat(result.getDrifts()).isNotEmpty();
+    }
+
+    static void print(DriftResult result) {
+        System.out.println("verdict " + result.getVerdict() + ": " + result.getSummary());
+        result.getDrifts().forEach(d -> System.out.println("  " + d.getType() + " " + d.getConfidence() + ": " + d.getTitle()));
+    }
+
+    /** PAY-9 keeps 3 attempts; the code retries timeouts forever. */
+    static DriftCheckRequestDto lostRetryLimit() {
+        return DriftCheckRequestDto.builder()
                 .repo(RepoRefDto.builder().owner("shopflow").name("payment-service").installationId(1).build())
                 .pullRequestNumber(1).title("PAY-9: Back off on payment gateway timeouts").baseRef("main").headSha("abc123")
                 .storyKey("PAY-9")
@@ -57,11 +70,6 @@ class ClaudeDriftCheckerLiveTests {
                          45|         return PaymentStatus.FAILED;
                         </file>
                         """)
-                .build()).orElseThrow();
-
-        System.out.println("verdict " + result.getVerdict() + ": " + result.getSummary());
-        result.getDrifts().forEach(d -> System.out.println("  " + d.getType() + " " + d.getConfidence() + ": " + d.getTitle()));
-        assertThat(result.getVerdict()).isEqualTo(DriftResult.DRIFT);
-        assertThat(result.getDrifts()).isNotEmpty();
+                .build();
     }
 }

@@ -31,11 +31,15 @@ gatemarshal:
     base-url: ${GATEMARSHAL_CLAUDE_BASE_URL:https://api.anthropic.com}
     # Folder with drift_check.md and schema.json; tried from the working folder and one level up.
     prompts-dir: ${GATEMARSHAL_PROMPTS_DIR:prompts}
+  claude-code:
+    # The Claude Code CLI; on Windows with an npm install use claude.cmd, or give the full path.
+    command: ${GATEMARSHAL_CLAUDE_CODE_COMMAND:claude}
   # Base branches GateMarshal does not check, comma-separated. The demo uses demo/without-gatemarshal.
   ignore-base-branches: ${GATEMARSHAL_IGNORE_BASE_BRANCHES:}
   drift:
-    # Who answers drift checks: samples (default) or claude (needs ANTHROPIC_API_KEY). Stays samples
-    # until the context builder (T17) sends the diff to Claude.
+    # Who answers drift checks: samples (default), claude (the API, needs ANTHROPIC_API_KEY) or
+    # claude-code (runs `claude -p` with this machine's Claude Code sign-in). Stays samples until the
+    # context builder (T17) sends the diff to Claude.
     engine: ${GATEMARSHAL_DRIFT_ENGINE:samples}
     # Sample outputs, picked by story key. Relative paths are tried from the working folder and one level up.
     samples-dir: ${GATEMARSHAL_SAMPLES_DIR:prompts/samples}
