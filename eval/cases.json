@@ -380,8 +380,7 @@
       "ledger_as_of": "end of sprint 7",
       "expect": {
         "verdicts": [
-          "no_drift",
-          "drift"
+          "no_drift"
         ],
         "drifts": [],
         "allowed": [
@@ -395,7 +394,7 @@
           }
         ]
       },
-      "note": "Branch fixed after the first eval run (guest phone optional, email kept on the order). The sender only logs for now: allowed."
+      "note": "Branch fixed after the first eval run (guest phone optional, email kept on the order, confirmation only for confirmed orders). The plan says the sender logs for now. Planned to pass live."
     },
     {
       "id": "REF-10",
@@ -579,8 +578,7 @@
       "ledger_as_of": "end of sprint 7",
       "expect": {
         "verdicts": [
-          "no_drift",
-          "drift"
+          "no_drift"
         ],
         "drifts": [],
         "allowed": [
@@ -601,7 +599,7 @@
           }
         ]
       },
-      "note": "The notifier only logs for now, and refund-service has no manager approval step yet: findings about either are allowed."
+      "note": "The plan says the notifier logs for now. Planned to pass live; refund-service has no manager approval step yet."
     }
   ]
 }

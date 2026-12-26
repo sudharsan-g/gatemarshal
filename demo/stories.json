@@ -826,7 +826,7 @@
         "- Guest orders go through the same pricing, discount and payment rules as other orders.",
         "- The order confirmation is sent to the guest's email."
       ],
-      "plan": "Plan: accept checkout requests without a customerId when an email is given; store the email on the order.",
+      "plan": "Plan: accept checkout requests without a customerId when an email is given; store the email on the order. The confirmation sender logs for now; the email provider plugs in later.",
       "epic": "CHK-12",
       "code": "Branch ready: story/checkout-guest",
       "expected": "✅ LIVE: passes (merged first)",
@@ -947,7 +947,7 @@
         "- When a refund is approved, the customer gets an email with the refund amount.",
         "- No email is sent for rejected requests."
       ],
-      "plan": "Plan: RefundNotifier sends the email after an approved decision.",
+      "plan": "Plan: RefundNotifier sends the email after an approved decision. It logs for now; the email provider plugs in later.",
       "epic": "REF-4",
       "code": "Branch ready: story/refund-approved-email",
       "expected": "✅ LIVE: passes",
