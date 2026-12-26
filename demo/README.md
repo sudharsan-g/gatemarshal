@@ -188,6 +188,35 @@ The service clones must be on an up-to-date `main`. The script rebuilds `ledger.
 `services/`, `stories/` and `rules/`; it stops if a snippet is missing or found twice. Install the
 GateMarshal App on `gatemarshal-ledger` and set `LEDGER_REPO=sudharsan-g/gatemarshal-ledger`.
 
+## Record M1: the first red check (T22)
+
+M1 is a live PR that GateMarshal fails, with a comment naming the drift and the merge blocked. Record
+it with **CHK-14** (one rule drift; passes every eval run). PAY-12 stays open for the accept flow.
+
+Before recording:
+
+1. **Require the check.** In GitHub Settings for `checkout-service` (and `refund-service`, for REF-10):
+   Branches → the `main` rule → required status checks → add **GateMarshal** next to *Build and test*.
+   `payment-service` already has it.
+2. **Laptop `.env`:** no `LEDGER_BRANCH` line (the ledger fixes are on `main`), and
+   `GATEMARSHAL_DRIFT_ENGINE=claude-code`. Then `git pull` on `main` in `F:\Hackathon\gatemarshal`.
+3. **Start GateMarshal** as usual. The startup log should show `Ledger: sudharsan-g/gatemarshal-ledger
+   branch main`, `GitHub App authenticated` and `Jira … signed in`.
+4. **Start the webhook relay** (`scripts/webhook-relay.sh`, or the same `npx smee-client` command in
+   PowerShell) and leave it running.
+
+Record (about 1 minute):
+
+5. In `checkout-service` on GitHub: **Pull requests → New**, base `main`, compare
+   `story/checkout-faster-add-to-cart`. Title `CHK-14: Speed up add to cart`, body `Implements CHK-14.`
+   Create it.
+6. On the PR, wait for the **GateMarshal** check: in progress, then red after about 30 s, titled
+   *1 drift from CHK-14*.
+7. Show the GateMarshal comment: the CHK-9 rule from sprint 6 (stock is reserved at add-to-cart), the
+   story quote and the code line. Then scroll to the merge box: **Merging is blocked**.
+
+Afterwards close the PR without merging; it is opened again on stage.
+
 ## PR titles
 
 Open each PR to `main` with its title, so GateMarshal finds the story key:
@@ -239,6 +268,3 @@ git checkout -b demo/without-gatemarshal && git push -u origin demo/without-gate
 `demo/without-gatemarshal` (nothing checks it). The fixes shown on stage are on
 `story/checkout-faster-add-to-cart--fix` (CHK-14) and `story/payment-confirmation-details--fix`
 (PAY-12). The scripts in [`damage/`](damage/README.md) show what each merged drift breaks.
-
-Until the Claude client (T16) is in, only PAY-7, PAY-9 and PAY-10 have results (from
-`prompts/samples`); the others get a neutral "No drift check yet".
