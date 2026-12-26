@@ -68,6 +68,8 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
             String answer;
             try {
                 answer = run(label, user);
+            } catch (ClaudeSignInException e) {
+                throw e;
             } catch (ClaudeException e) {
                 lastProblem = e.getMessage();
                 log.warn("Claude Code {} attempt {}/{} failed: {}", label, attempt, ClaudeDriftChecker.ATTEMPTS, lastProblem);
@@ -118,6 +120,10 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
             String out = stdout.join();
             long elapsed = (System.nanoTime() - start) / 1_000_000;
             if (process.exitValue() != 0 && out.isBlank()) {
+                if (isSignInProblem(stderr.join())) {
+                    throw new ClaudeSignInException("Claude Code is not signed in on this machine (" + abbreviate(stderr.join())
+                            + "). Run 'claude', type /login, then restart GateMarshal or re-run the check.");
+                }
                 throw new ClaudeException("Claude Code exited with " + process.exitValue() + ": " + abbreviate(stderr.join()));
             }
             return answer(label, out, elapsed);
@@ -145,8 +151,13 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
                 usage.path("output_tokens").asLong(), String.format("%.1f", elapsed / 1000.0),
                 result.path("total_cost_usd").asString("?"));
         if (result.path("is_error").asBoolean(false) || !"success".equals(result.path("subtype").asString(""))) {
-            throw new ClaudeException("Claude Code returned " + result.path("subtype").asString("an error") + ": "
-                    + abbreviate(result.path("result").asString("")));
+            String message = result.path("result").asString("");
+            if (isSignInProblem(message)) {
+                throw new ClaudeSignInException("Claude Code is not signed in on this machine (" + abbreviate(message)
+                        + "). Run 'claude', type /login, then restart GateMarshal or re-run the check.");
+            }
+            throw new ClaudeException("Claude Code reported an error (" + result.path("subtype").asString("unknown") + "): "
+                    + abbreviate(message));
         }
         JsonNode structured = result.path("structured_output");
         if (structured.isObject()) {
@@ -182,6 +193,12 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
         }
         out.append("\\".repeat(backslashes * 2)).append('"');
         return out.toString();
+    }
+
+    static boolean isSignInProblem(String message) {
+        String m = message == null ? "" : message.toLowerCase(java.util.Locale.ROOT);
+        return m.contains("failed to authenticate") || m.contains("not logged in") || m.contains("please run /login")
+                || m.contains("oauth token") || m.contains("oauth session") || m.contains("invalid api key");
     }
 
     private static String readAll(java.io.InputStream stream) {

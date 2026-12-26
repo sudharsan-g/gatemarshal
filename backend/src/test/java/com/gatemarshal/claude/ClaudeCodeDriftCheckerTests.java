@@ -112,6 +112,19 @@ class ClaudeCodeDriftCheckerTests {
     }
 
     @Test
+    void expiredSignInStopsWithoutRetrying() throws Exception {
+        reply(1, "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,"
+                + "\"result\":\"Failed to authenticate: OAuth token revoked. Please log in again.\"}");
+        reply(2, success(drift));
+
+        assertThatThrownBy(() -> checker().check(request()))
+                .isInstanceOf(ClaudeSignInException.class)
+                .hasMessageContaining("not signed in")
+                .hasMessageContaining("/login");
+        assertThat(Files.readString(tmp.resolve("count")).strip()).isEqualTo("1");
+    }
+
+    @Test
     void missingCommandIsAClaudeException() {
         ClaudeCodeDriftChecker missing = new ClaudeCodeDriftChecker(tmp.resolve("no-such-claude").toString(), "claude-opus-5-6",
                 "high", 30, new DriftPrompt("prompts"));

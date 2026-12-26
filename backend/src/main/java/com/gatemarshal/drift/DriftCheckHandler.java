@@ -19,6 +19,7 @@ import com.gatemarshal.github.handler.GateMarshalEventHandler;
 import com.gatemarshal.story.StoryIdExtractor;
 import com.gatemarshal.story.StoryPolicy;
 import com.gatemarshal.claude.ClaudeException;
+import com.gatemarshal.claude.ClaudeSignInException;
 import com.gatemarshal.story.StoryReferenceDto;
 import com.gatemarshal.tracker.StoryDto;
 import com.gatemarshal.tracker.StoryNotFoundCheck;
@@ -119,6 +120,11 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not read " + story.getStoryKey(),
                     "GateMarshal could not read story " + story.getStoryKey() + " from " + tracker.getDescription()
                             + " (" + (e.getStatus() == 0 ? "no answer" : "HTTP " + e.getStatus()) + ").");
+        } catch (ClaudeSignInException e) {
+            log.error("Claude could not check {}: {}", where, e.getMessage());
+            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not sign in to Claude",
+                    "The Claude Code sign-in on the GateMarshal machine has expired, so " + story.getStoryKey()
+                            + " was not checked. Sign in again with `claude` and `/login`.");
         } catch (ClaudeException e) {
             log.error("Claude could not check {}: {}", where, e.getMessage());
             completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not get an answer from Claude",
