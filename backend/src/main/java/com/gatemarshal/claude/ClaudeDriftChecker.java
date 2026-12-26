@@ -35,6 +35,11 @@ public class ClaudeDriftChecker implements DriftChecker {
     }
 
     @Override
+    public boolean needsContext() {
+        return true;
+    }
+
+    @Override
     public String getDescription() {
         return "Claude (" + claude.getModel() + ")";
     }
@@ -45,7 +50,8 @@ public class ClaudeDriftChecker implements DriftChecker {
                 .label("drift check " + (request.getRepo() == null ? "" : request.getRepo().getFullName())
                         + "#" + request.getPullRequestNumber() + " " + request.getStoryKey())
                 .system(prompt.getSystem())
-                .user(prompt.user(request))
+                .cachedUserPrefix(prompt.userParts(request).get(0))
+                .user(prompt.userParts(request).get(1))
                 .schema(prompt.getSchema())
                 .build();
 

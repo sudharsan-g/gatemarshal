@@ -20,6 +20,8 @@ import com.gatemarshal.story.StoryIdExtractor;
 import com.gatemarshal.story.StoryPolicy;
 import com.gatemarshal.claude.ClaudeException;
 import com.gatemarshal.claude.ClaudeSignInException;
+import com.gatemarshal.context.ContextBuilder;
+import com.gatemarshal.context.DriftContextDto;
 import com.gatemarshal.story.StoryReferenceDto;
 import com.gatemarshal.tracker.StoryDto;
 import com.gatemarshal.tracker.StoryNotFoundCheck;
@@ -44,9 +46,11 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final DriftChecker checker;
     private final BaseBranchPolicy baseBranches;
     private final TrackerClient tracker;
+    private final ContextBuilder contextBuilder;
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
-            StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker) {
+            StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker,
+            ContextBuilder contextBuilder) {
         this.github = github;
         this.appCredentials = appCredentials;
         this.storyIds = storyIds;
@@ -54,6 +58,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         this.checker = checker;
         this.baseBranches = baseBranches;
         this.tracker = tracker;
+        this.contextBuilder = contextBuilder;
     }
 
     @Override
@@ -138,6 +143,10 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
 
     private void runDriftCheck(PullRequestEventDto pr, StoryReferenceDto story, StoryDto tracked, long checkRunId) {
         String where = pr.getRepo().getFullName() + "#" + pr.getNumber();
+        DriftContextDto context = null;
+        if (checker.needsContext()) {
+            context = contextBuilder.build(pr.getRepo(), pr.getNumber(), pr.getHeadSha(), storyText(pr, tracked));
+        }
         Optional<DriftResult> result = checker.check(DriftCheckRequestDto.builder()
                 .repo(pr.getRepo())
                 .pullRequestNumber(pr.getNumber())
@@ -148,6 +157,9 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 .headSha(pr.getHeadSha())
                 .storyKey(story.getStoryKey())
                 .story(tracked)
+                .diff(context == null ? null : context.getDiff())
+                .changedFiles(context == null ? null : context.getChangedFiles())
+                .ledgerRules(context == null ? null : context.getLedgerRules())
                 .build());
 
         if (result.isEmpty()) {
@@ -177,6 +189,16 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         github.upsertPullRequestComment(pr.getRepo(), pr.getNumber(), DriftReport.comment(result.get(), ctx));
         log.info("{}: {} against {}, posted {} '{}' and the PR comment", where, result.get().getVerdict(),
                 story.getStoryKey(), completed.getConclusion().apiValue(), completed.getTitle());
+    }
+
+    /** Text used to pick ledger rules for a big service: the story and the PR title. */
+    private static String storyText(PullRequestEventDto pr, StoryDto story) {
+        StringBuilder text = new StringBuilder(pr.getTitle() == null ? "" : pr.getTitle());
+        if (story != null) {
+            text.append('\n').append(story.getSummary()).append('\n').append(story.getDescription())
+                    .append('\n').append(story.getPlan() == null ? "" : story.getPlan());
+        }
+        return text.toString();
     }
 
     private void completeAsCouldNotCheck(PullRequestEventDto pr, long checkRunId, String title, String reason) {

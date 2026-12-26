@@ -12,6 +12,8 @@ public class ClaudeRequestDto {
     String label;
     /** Identical on every request, so it is prompt-cached. */
     String system;
+    /** Optional first block of the user turn, cached on its own (the ledger rules). */
+    String cachedUserPrefix;
     String user;
     JsonNode schema;
 }

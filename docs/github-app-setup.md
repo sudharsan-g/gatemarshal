@@ -195,8 +195,7 @@ complete and matches the schema; otherwise it asks once more, then posts a neutr
 Claude drift check sudharsan-g/payment-service#6 PAY-9: claude-opus-5-6 end_turn, 9,120 in (8,000 cache read, 0 cache write), 1,450 out, 21.3 s
 ```
 
-Claude Opus 5.6 needs 30-day data retention on the Anthropic account. Until the context builder
-(T17) adds the diff and file contents, keep the engine on `samples` for the demo.
+Claude Opus 5.6 needs 30-day data retention on the Anthropic account.
 
 One real check (a few cents), skipped in normal builds:
 
@@ -223,4 +222,26 @@ One real check through the CLI, skipped in normal builds:
 ```
 GATEMARSHAL_CLAUDE_CODE_LIVE=1 ./mvnw test -Dtest=ClaudeCodeDriftCheckerLiveTests
 ```
+
+## What Claude sees for each PR (T17)
+
+With the `claude` or `claude-code` engine, GateMarshal builds the context for each check from GitHub
+and the ledger, and logs a summary:
+
+```
+Context for sudharsan-g/checkout-service#5: 8 files (2 skipped), diff 8,685 chars, files 8,426 chars, ledger rules 0 of 0
+```
+
+- **Diff and files:** the PR's changed business files, with the full head-commit content of each,
+  lines numbered `NNN| ` so Claude can point at them. Tests, lockfiles, CI, docs, generated files
+  and binaries are left out.
+- **Budget:** 120,000 characters of diff and 200,000 of files (about 30k and 50k tokens). A file or
+  diff over 40,000 characters is cut to the lines near its changes; files past the budget are named
+  but not shown. The `GATEMARSHAL_CONTEXT_*` settings change these.
+- **Ledger rules:** from `ledger.json` in `LEDGER_REPO` (the App must be installed on that repo too).
+  Only current rules of the PR's service; all of them for a service with up to 40 rules, otherwise
+  the ones whose code is in a changed file or that share key terms with the story. Never picked by
+  story key. They go first in the user message as their own cached block. An empty ledger is fine:
+  Claude then checks against the story alone.
+- The `samples` engine fetches none of this.
 

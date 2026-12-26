@@ -54,6 +54,11 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
     }
 
     @Override
+    public boolean needsContext() {
+        return true;
+    }
+
+    @Override
     public String getDescription() {
         return "Claude via Claude Code (" + model + ")";
     }

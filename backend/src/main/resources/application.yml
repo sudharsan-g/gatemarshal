@@ -38,8 +38,7 @@ gatemarshal:
   ignore-base-branches: ${GATEMARSHAL_IGNORE_BASE_BRANCHES:}
   drift:
     # Who answers drift checks: samples (default), claude (the API, needs ANTHROPIC_API_KEY) or
-    # claude-code (runs `claude -p` with this machine's Claude Code sign-in). Stays samples until the
-    # context builder (T17) sends the diff to Claude.
+    # claude-code (runs `claude -p` with this machine's Claude Code sign-in).
     engine: ${GATEMARSHAL_DRIFT_ENGINE:samples}
     # Sample outputs, picked by story key. Relative paths are tried from the working folder and one level up.
     samples-dir: ${GATEMARSHAL_SAMPLES_DIR:prompts/samples}
@@ -55,4 +54,14 @@ gatemarshal:
     # Jira's field that holds an issue's sprints; customfield_10020 on most Jira Cloud sites.
     sprint-field: ${JIRA_SPRINT_FIELD:customfield_10020}
   ledger:
+    # owner/name of the ledger repo; its ledger.json lists the current rules (T17 reads them).
     repo: ${LEDGER_REPO:}
+    branch: ${LEDGER_BRANCH:main}
+  context:
+    # Budget for what is sent to Claude per check (T17), in characters (about 4 per token).
+    max-diff-chars: ${GATEMARSHAL_CONTEXT_MAX_DIFF_CHARS:120000}
+    max-files-chars: ${GATEMARSHAL_CONTEXT_MAX_FILES_CHARS:200000}
+    # A file (or its diff) above this is cut to the lines near its changes.
+    max-file-chars: ${GATEMARSHAL_CONTEXT_MAX_FILE_CHARS:40000}
+    # A service with up to this many ledger rules sends all of them; above it, only related ones.
+    small-service-rules: ${GATEMARSHAL_CONTEXT_SMALL_SERVICE_RULES:40}

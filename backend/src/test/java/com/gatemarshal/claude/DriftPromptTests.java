@@ -28,8 +28,16 @@ class DriftPromptTests {
                 .build());
 
         assertThat(user).doesNotContain("{{");
-        assertThat(user).contains("<story key=\"REF-10\">", "repo=\"sudharsan-g/refund-service\" number=\"4\"",
-                "<ledger_rules>\n[]\n</ledger_rules>");
+        assertThat(user).startsWith("<ledger_rules>\n[]\n</ledger_rules>");
+        assertThat(user).contains("<story key=\"REF-10\">", "repo=\"sudharsan-g/refund-service\" number=\"4\"");
+    }
+
+    @Test
+    void userPartsSplitAfterTheLedgerRules() {
+        var parts = prompt.userParts(DriftCheckRequestDto.builder().storyKey("REF-10").ledgerRules("[{\"key\":\"r\"}]").build());
+
+        assertThat(parts.get(0)).isEqualTo("<ledger_rules>\n[{\"key\":\"r\"}]\n</ledger_rules>");
+        assertThat(parts.get(1)).startsWith("<story key=\"REF-10\">");
     }
 
     @Test

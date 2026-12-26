@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.gatemarshal.claude.ClaudeException;
+import com.gatemarshal.context.ContextBuilder;
+import com.gatemarshal.context.DriftContextDto;
 import com.gatemarshal.github.api.GitHubAppJwtFactory;
 import com.gatemarshal.github.api.GitHubClient;
 import com.gatemarshal.github.dto.ActorDto;
@@ -45,6 +47,7 @@ class DriftCheckHandlerTests {
     private GitHubClient github;
     private GitHubAppJwtFactory credentials;
     private TrackerClient tracker;
+    private ContextBuilder contextBuilder;
     private DriftCheckHandler handler;
 
     @BeforeEach
@@ -54,10 +57,11 @@ class DriftCheckHandlerTests {
         when(credentials.isConfigured()).thenReturn(true);
         when(github.createCheckRun(eq(REPO), any())).thenReturn(CheckRunDto.builder().id(777).build());
         tracker = mock(TrackerClient.class);
+        contextBuilder = mock(ContextBuilder.class);
         when(tracker.getDescription()).thenReturn("Jira (https://shop.atlassian.test)");
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         handler = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                new SampleDriftChecker("prompts/samples"), new BaseBranchPolicy("demo/without-gatemarshal"), tracker);
+                new SampleDriftChecker("prompts/samples"), new BaseBranchPolicy("demo/without-gatemarshal"), tracker, contextBuilder);
     }
 
     private static PullRequestEventDto.PullRequestEventDtoBuilder pr(String title) {
@@ -145,7 +149,7 @@ class DriftCheckHandlerTests {
         when(failing.check(any())).thenThrow(new ClaudeException("Claude gave no usable answer after 2 attempts: stop reason refusal"));
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                failing, new BaseBranchPolicy(""), tracker);
+                failing, new BaseBranchPolicy(""), tracker, contextBuilder);
 
         withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 
@@ -153,6 +157,34 @@ class DriftCheckHandlerTests {
         assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
         assertThat(done.getTitle()).isEqualTo("GateMarshal could not get an answer from Claude");
         verify(github, never()).upsertPullRequestComment(any(), anyInt(), anyString());
+    }
+
+    @Test
+    void claudeGetsTheDiffFilesAndLedgerRules() {
+        DriftChecker claude = mock(DriftChecker.class);
+        when(claude.needsContext()).thenReturn(true);
+        when(claude.check(any())).thenReturn(Optional.empty());
+        when(claude.getDescription()).thenReturn("Claude");
+        when(contextBuilder.build(eq(REPO), eq(3), eq(SHA), anyString())).thenReturn(DriftContextDto.builder()
+                .diff("the diff").changedFiles("the files").ledgerRules("[]").build());
+        StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
+        DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
+                claude, new BaseBranchPolicy(""), tracker, contextBuilder);
+
+        withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+
+        ArgumentCaptor<DriftCheckRequestDto> sent = ArgumentCaptor.forClass(DriftCheckRequestDto.class);
+        verify(claude).check(sent.capture());
+        assertThat(sent.getValue().getDiff()).isEqualTo("the diff");
+        assertThat(sent.getValue().getChangedFiles()).isEqualTo("the files");
+        assertThat(sent.getValue().getLedgerRules()).isEqualTo("[]");
+    }
+
+    @Test
+    void samplesDoNotFetchTheDiff() {
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+
+        verifyNoInteractions(contextBuilder);
     }
 
     @Test

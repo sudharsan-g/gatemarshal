@@ -1,0 +1,91 @@
+package com.gatemarshal.context;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.gatemarshal.github.api.GitHubApiException;
+import com.gatemarshal.github.api.GitHubClient;
+import com.gatemarshal.github.dto.RepoRefDto;
+
+import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Reads the current rules from the ledger repository's index (ledger.json on its main branch),
+ * through the same App installation as the PR. Each entry of "rules":
+ * {"key", "statement", "service", "story_key", "status", "code_ref": {"file", ...}}; only
+ * status "current" (or no status) counts. No ledger repo, no file or no access means no rules.
+ */
+@Slf4j
+@Component
+public class LedgerClient {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    private final GitHubClient github;
+    private final String ledgerRepo;
+    private final String branch;
+
+    public LedgerClient(GitHubClient github, @Value("${gatemarshal.ledger.repo:}") String ledgerRepo,
+            @Value("${gatemarshal.ledger.branch:main}") String branch) {
+        this.github = github;
+        this.ledgerRepo = ledgerRepo == null ? "" : ledgerRepo.strip();
+        this.branch = branch;
+    }
+
+    public boolean isConfigured() {
+        return ledgerRepo.contains("/");
+    }
+
+    /** Current rules of one service; empty when the ledger has none or cannot be read. */
+    public List<LedgerRuleDto> currentRules(String service, long installationId) {
+        if (!isConfigured()) {
+            return List.of();
+        }
+        RepoRefDto repo = RepoRefDto.builder()
+                .owner(ledgerRepo.substring(0, ledgerRepo.indexOf('/')))
+                .name(ledgerRepo.substring(ledgerRepo.indexOf('/') + 1))
+                .installationId(installationId)
+                .build();
+        Optional<String> index;
+        try {
+            index = github.getFileContent(repo, "ledger.json", branch);
+        } catch (GitHubApiException e) {
+            log.warn("Cannot read ledger.json from {} (HTTP {}): checking without ledger rules", ledgerRepo, e.getStatus());
+            return List.of();
+        }
+        if (index.isEmpty()) {
+            log.warn("{} has no ledger.json: checking without ledger rules", ledgerRepo);
+            return List.of();
+        }
+        return parse(index.get(), service);
+    }
+
+    static List<LedgerRuleDto> parse(String ledgerJson, String service) {
+        List<LedgerRuleDto> rules = new ArrayList<>();
+        for (JsonNode rule : JSON.readTree(ledgerJson).path("rules")) {
+            String status = text(rule, "status");
+            if (!service.equals(text(rule, "service")) || (status != null && !"current".equals(status))) {
+                continue;
+            }
+            rules.add(LedgerRuleDto.builder()
+                    .key(text(rule, "key"))
+                    .statement(text(rule, "statement"))
+                    .service(text(rule, "service"))
+                    .storyKey(text(rule, "story_key"))
+                    .codeFile(text(rule.path("code_ref"), "file"))
+                    .build());
+        }
+        return rules;
+    }
+
+    private static String text(JsonNode node, String field) {
+        JsonNode value = node.path(field);
+        return value.isMissingNode() || value.isNull() ? null : value.asString();
+    }
+}

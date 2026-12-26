@@ -15,7 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Picks who answers the drift check: Claude, or the sample outputs. {@code gatemarshal.drift.engine}
- * is "samples" (default until the context builder, T17, sends the diff), "claude" (the API; without
+ * is "samples" (default), "claude" (the API; without
  * an API key it falls back to the samples) or "claude-code" (the Claude Code CLI and its sign-in).
  */
 @Slf4j
@@ -49,6 +49,11 @@ public class DriftEngine implements DriftChecker {
     @Override
     public Optional<DriftResult> check(DriftCheckRequestDto request) {
         return active.check(request);
+    }
+
+    @Override
+    public boolean needsContext() {
+        return active.needsContext();
     }
 
     @Override

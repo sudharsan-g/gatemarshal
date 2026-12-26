@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class DriftPrompt {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String LEDGER_END = "</ledger_rules>";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-z_]+)}}");
 
     @Getter
@@ -53,8 +55,27 @@ public class DriftPrompt {
         this.validator = new DriftResultValidator(schemaJson);
     }
 
-    /** The user turn for one PR. Missing values become empty; the diff and file contents come from T17. */
+    /** The whole user turn for one PR. */
     public String user(DriftCheckRequestDto request) {
+        List<String> parts = userParts(request);
+        return parts.get(0) + "\n\n" + parts.get(1);
+    }
+
+    /**
+     * The user turn in two parts: the {@code <ledger_rules>} block, which changes only when a PR
+     * merges and is cached on its own, and everything after it.
+     */
+    public List<String> userParts(DriftCheckRequestDto request) {
+        String filled = fillUser(request);
+        int end = filled.indexOf(LEDGER_END);
+        if (!filled.startsWith("<ledger_rules>") || end < 0) {
+            throw new IllegalStateException("drift_check.md: the user message must start with the <ledger_rules> block");
+        }
+        end += LEDGER_END.length();
+        return List.of(filled.substring(0, end), filled.substring(end).strip());
+    }
+
+    private String fillUser(DriftCheckRequestDto request) {
         StoryDto story = request.getStory();
         Map<String, String> values = new HashMap<>();
         values.put("story_key", request.getStoryKey());

@@ -61,6 +61,21 @@ class ClaudeClientTests {
     }
 
     @Test
+    void cachedPrefixIsItsOwnCachedBlockBeforeTheRest() {
+        api.reply("end_turn", "{\"ok\":true}");
+
+        claude.send(ClaudeRequestDto.builder().label("t").system("S").cachedUserPrefix("<ledger_rules>\n[]\n</ledger_rules>")
+                .user("<story/>").schema(request().getSchema()).build());
+
+        JsonNode content = api.requests.get(0).path("messages").get(0).path("content");
+        assertThat(content).hasSize(2);
+        assertThat(content.get(0).path("text").asString()).startsWith("<ledger_rules>");
+        assertThat(content.get(0).path("cache_control").path("type").asString()).isEqualTo("ephemeral");
+        assertThat(content.get(1).path("text").asString()).isEqualTo("<story/>");
+        assertThat(content.get(1).has("cache_control")).isFalse();
+    }
+
+    @Test
     void readsTheTextStopReasonAndUsage() {
         api.reply("end_turn", "{\"ok\":true}");
 

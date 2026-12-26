@@ -1,11 +1,13 @@
-# Drift-check prompt (T07, v0)
+# Drift-check prompt (T07, v1)
 
 Used once per pull request check. The backend (T16 context builder, T18 orchestration) reads this
 file, sends **System** as the system prompt and **User message** as the only user turn, with each
 `{{placeholder}}` filled in. The answer is constrained to `schema.json`.
 
 System has no placeholders, so it is identical on every request and can be prompt-cached. All
-per-PR data goes in the user message.
+per-PR data goes in the user message. Its first block, `<ledger_rules>`, is sent as a separate
+content block with its own cache breakpoint: it changes only when a PR merges, so checks of the
+same service reuse it (T17).
 
 ## Request settings
 
@@ -27,7 +29,7 @@ per-PR data goes in the user message.
 | `{{story_title}}` | Story title |
 | `{{story_description}}` | Story description and acceptance criteria, as written |
 | `{{story_comments}}` | Ideation and refinement comments on the story, oldest first, each `author (date): text` |
-| `{{ledger_rules}}` | JSON array of the service's current rules from the ledger (`key`, `statement`, `story_key`), `[]` if none |
+| `{{ledger_rules}}` | JSON array of the service's current rules from the ledger (`key`, `statement`, `story_key`, `file`), `[]` if none. All rules of a small service; for a big one, those in a changed file or sharing key terms with the story (T17) |
 | `{{repo}}` | `owner/name` |
 | `{{pr_number}}` | PR number |
 | `{{pr_title}}` | PR title |
@@ -140,6 +142,10 @@ review comment explains the intent but does not change what the story asks.
 
 ## User message
 
+<ledger_rules>
+{{ledger_rules}}
+</ledger_rules>
+
 <story key="{{story_key}}">
 <title>{{story_title}}</title>
 <description>
@@ -149,10 +155,6 @@ review comment explains the intent but does not change what the story asks.
 {{story_comments}}
 </comments>
 </story>
-
-<ledger_rules>
-{{ledger_rules}}
-</ledger_rules>
 
 <pull_request repo="{{repo}}" number="{{pr_number}}" base="{{base_ref}}" head_sha="{{head_sha}}">
 <title>{{pr_title}}</title>

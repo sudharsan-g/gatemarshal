@@ -17,6 +17,7 @@ import com.anthropic.helpers.BetaMessageAccumulator;
 import com.anthropic.models.beta.AnthropicBeta;
 import com.anthropic.models.beta.messages.BetaCacheControlEphemeral;
 import com.anthropic.models.beta.messages.BetaContentBlock;
+import com.anthropic.models.beta.messages.BetaContentBlockParam;
 import com.anthropic.models.beta.messages.BetaJsonOutputFormat;
 import com.anthropic.models.beta.messages.BetaMessage;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
@@ -73,14 +74,24 @@ public class ClaudeClient {
         if (!isConfigured()) {
             throw new IllegalStateException("Claude is not configured: set ANTHROPIC_API_KEY");
         }
-        MessageCreateParams params = MessageCreateParams.builder()
+        MessageCreateParams.Builder builder = MessageCreateParams.builder();
+        if (request.getCachedUserPrefix() == null) {
+            builder.addUserMessage(request.getUser());
+        } else {
+            builder.addUserMessageOfContentBlockParams(List.of(
+                    BetaContentBlockParam.ofText(BetaTextBlockParam.builder()
+                            .text(request.getCachedUserPrefix())
+                            .cacheControl(BetaCacheControlEphemeral.builder().build())
+                            .build()),
+                    BetaContentBlockParam.ofText(request.getUser())));
+        }
+        MessageCreateParams params = builder
                 .model(model)
                 .maxTokens(maxTokens)
                 .systemOfBetaTextBlockParams(List.of(BetaTextBlockParam.builder()
                         .text(request.getSystem())
                         .cacheControl(BetaCacheControlEphemeral.builder().build())
                         .build()))
-                .addUserMessage(request.getUser())
                 .outputConfig(BetaOutputConfig.builder()
                         .effort(effort)
                         .format(BetaJsonOutputFormat.builder().schema(schema(request)).build())
