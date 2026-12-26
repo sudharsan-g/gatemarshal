@@ -41,6 +41,16 @@ class DriftPromptTests {
     }
 
     @Test
+    void windowsLineEndingsAreHandled() throws Exception {
+        String markdown = java.nio.file.Files.readString(java.nio.file.Path.of("../prompts/drift_check.md")).replace("\n", "\r\n");
+        String schema = java.nio.file.Files.readString(java.nio.file.Path.of("../prompts/schema.json"));
+
+        DriftPrompt windows = new DriftPrompt(markdown, schema);
+
+        assertThat(windows.getSystem()).isEqualTo(prompt.getSystem()).doesNotContain("\r");
+    }
+
+    @Test
     void unknownPlaceholderIsAnError() {
         assertThatThrownBy(() -> DriftPrompt.fill("{{nope}}", Map.of())).isInstanceOf(IllegalStateException.class);
     }

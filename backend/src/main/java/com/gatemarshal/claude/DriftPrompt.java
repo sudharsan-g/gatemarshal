@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -38,12 +39,16 @@ public class DriftPrompt {
     @Getter
     private final DriftResultValidator validator;
 
+    @Autowired
     public DriftPrompt(@Value("${gatemarshal.claude.prompts-dir:prompts}") String promptsDir) {
-        Path dir = resolve(promptsDir);
-        String markdown = read(dir.resolve("drift_check.md"));
+        this(read(resolve(promptsDir).resolve("drift_check.md")), read(resolve(promptsDir).resolve("schema.json")));
+    }
+
+    /** From the file contents; Windows line endings (a Git checkout with autocrlf) are turned into \n. */
+    DriftPrompt(String markdown, String schemaJson) {
+        markdown = markdown.replace("\r\n", "\n").replace('\r', '\n');
         this.system = section(markdown, "## System", "## User message");
         this.userTemplate = section(markdown, "## User message", null);
-        String schemaJson = read(dir.resolve("schema.json"));
         this.schema = JSON.readTree(schemaJson);
         this.validator = new DriftResultValidator(schemaJson);
     }
