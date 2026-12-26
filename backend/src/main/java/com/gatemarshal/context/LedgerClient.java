@@ -37,6 +37,11 @@ public class LedgerClient {
         this.github = github;
         this.ledgerRepo = ledgerRepo == null ? "" : ledgerRepo.strip();
         this.branch = branch;
+        if (isConfigured()) {
+            log.info("Ledger: {} branch {}", this.ledgerRepo, branch);
+        } else {
+            log.warn("Ledger: LEDGER_REPO is not set, drift checks run without ledger rules");
+        }
     }
 
     public boolean isConfigured() {
@@ -64,7 +69,11 @@ public class LedgerClient {
             log.warn("{} has no ledger.json: checking without ledger rules", ledgerRepo);
             return List.of();
         }
-        return parse(index.get(), service);
+        List<LedgerRuleDto> rules = parse(index.get(), service);
+        if (rules.isEmpty()) {
+            log.warn("Ledger {} branch {} has no current rules for {}", ledgerRepo, branch, service);
+        }
+        return rules;
     }
 
     static List<LedgerRuleDto> parse(String ledgerJson, String service) {
