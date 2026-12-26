@@ -123,6 +123,9 @@ public class EvalRunner {
                 return EvalScorer.failed(c, "story " + c.getStory() + " not found", System.currentTimeMillis() - started);
             }
             story = found.get();
+            if (c.getStoryUpdate() != null) {
+                story = story.toBuilder().description(story.getDescription() + "\n\n" + c.getStoryUpdate()).build();
+            }
         }
         String title = c.getStory() + ": " + (story == null ? c.getHead() : story.getSummary());
         List<LedgerRuleDto> rules = ledger.rulesAsOf(c.getRepo(), installation, notYetMerged(c, mergeOrder));

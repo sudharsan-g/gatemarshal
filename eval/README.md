@@ -13,6 +13,9 @@ Each case gives:
 - the verdicts that count as right, the drifts that must be caught, and drifts that are allowed
   (real but not required, like PAY-12's transaction ID).
 
+A case can also have `story_update`: text added to the story's description for that case only. PAY-10-fix
+uses it for the PO's answer, which came after GateMarshal asked for clarification.
+
 A drift matches an expectation by its `rule_key`, or when its title, explanation, quote and code
 hold every `all_of` term (`a|b` means either). The guardrail (T19) runs first, so findings it
 cannot verify never count.

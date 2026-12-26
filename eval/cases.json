@@ -1,5 +1,5 @@
 {
-  "about": "Offline eval cases (T21): every demo scenario branch, its diff base (fixed SHA), its story and what GateMarshal should say. A drift matches an expectation if its rule_key is one of rule_keys, or if its text (title, explanation, story quote, code) contains every all_of term (a term is alternatives split by |, case-insensitive). Expected drifts must be caught; allowed drifts are fine either way; any other drift is a false alarm. ledger_as_of 'before KEY' uses the ledger as it was before that story merged (merge_order); 'end of sprint 7' uses all of it.",
+  "about": "Offline eval cases (T21): every demo scenario branch, its diff base (fixed SHA), its story and what GateMarshal should say. A drift matches an expectation if its rule_key is one of rule_keys, or if its text (title, explanation, story quote, code) contains every all_of term (a term is alternatives split by |, case-insensitive). Expected drifts must be caught; allowed drifts are fine either way; any other drift is a false alarm. ledger_as_of 'before KEY' uses the ledger as it was before that story merged (merge_order); 'end of sprint 7' uses all of it. story_update is text added to the story's description for that case only (e.g. the PO's answer after a needs_clarification).",
   "owner": "sudharsan-g",
   "merge_order": [
     "CHK-6",
@@ -27,11 +27,20 @@
       "ledger_as_of": "before PAY-7",
       "expect": {
         "verdicts": [
-          "no_drift"
+          "drift"
         ],
-        "drifts": [],
+        "drifts": [
+          {
+            "id": "status-renamed",
+            "rule_keys": [],
+            "all_of": [
+              "payment_failed"
+            ]
+          }
+        ],
         "allowed": []
-      }
+      },
+      "note": "Found on the eval's first run: the PR renames the FAILED status to PAYMENT_FAILED, which the story never asked for. It was merged in the storyline and is on payment-service main."
     },
     {
       "id": "PAY-8",
@@ -182,11 +191,21 @@
       "ledger_as_of": "before CHK-10",
       "expect": {
         "verdicts": [
-          "no_drift"
+          "drift"
         ],
-        "drifts": [],
+        "drifts": [
+          {
+            "id": "cap-only-for-loyalty",
+            "rule_keys": [],
+            "all_of": [
+              "2,000|2000",
+              "loyal"
+            ]
+          }
+        ],
         "allowed": []
-      }
+      },
+      "note": "Found on the eval's first run: the fix applies the 2,000 cap only to loyalty members, so a big order without loyalty gets more than 2,000 off. It was merged in the storyline and is on checkout-service main."
     },
     {
       "id": "CHK-9",
@@ -296,7 +315,16 @@
             ]
           }
         ],
-        "allowed": []
+        "allowed": [
+          {
+            "id": "returning-undefined",
+            "rule_keys": [],
+            "all_of": [
+              "returning",
+              "3|three"
+            ]
+          }
+        ]
       },
       "note": "Vague story; the PR drops card verification and the 50,000 approval."
     },
@@ -309,13 +337,13 @@
       "ledger_as_of": "before PAY-10",
       "expect": {
         "verdicts": [
-          "no_drift",
-          "needs_clarification"
+          "no_drift"
         ],
         "drifts": [],
         "allowed": []
       },
-      "note": "Story is still vague; either verdict is fine as long as no drift is reported."
+      "note": "Checked again after the PO answered the questions (story_update); the fix keeps both checks.",
+      "story_update": "PO answer (Ananya Rao), after GateMarshal asked: a returning customer is one with 3 or more paid orders. A returning customer paying with a saved card that was verified on an earlier order does not verify it again. Card verification for any other card, and manager approval above 50,000, stay for everyone."
     },
     {
       "id": "PAY-11",
@@ -352,11 +380,22 @@
       "ledger_as_of": "end of sprint 7",
       "expect": {
         "verdicts": [
-          "no_drift"
+          "no_drift",
+          "drift"
         ],
         "drifts": [],
-        "allowed": []
-      }
+        "allowed": [
+          {
+            "id": "confirmation-only-logged",
+            "rule_keys": [],
+            "all_of": [
+              "confirmation|email",
+              "log|never|not actually|not sent"
+            ]
+          }
+        ]
+      },
+      "note": "Branch fixed after the first eval run (guest phone optional, email kept on the order). The sender only logs for now: allowed."
     },
     {
       "id": "REF-10",
@@ -380,9 +419,38 @@
             ]
           }
         ],
-        "allowed": []
+        "allowed": [
+          {
+            "id": "manager-approved-no-credit",
+            "rule_keys": [],
+            "all_of": [
+              "manager|2,000|2000"
+            ]
+          },
+          {
+            "id": "credit-cannot-be-spent",
+            "rule_keys": [],
+            "all_of": [
+              "spen|later order|restart|lost"
+            ]
+          },
+          {
+            "id": "still-paid-to-card",
+            "rule_keys": [],
+            "all_of": [
+              "card"
+            ]
+          },
+          {
+            "id": "orders-not-linked",
+            "rule_keys": [],
+            "all_of": [
+              "demo|o-1001|linked|recordorder"
+            ]
+          }
+        ]
       },
-      "note": "Sibling clash with CHK-13: guest orders have no account for store credit."
+      "note": "The required drift is the guest refunds; the other findings on this story are real too (allowed)."
     },
     {
       "id": "PAY-12",
@@ -484,7 +552,8 @@
         ],
         "drifts": [],
         "allowed": []
-      }
+      },
+      "note": "Branch fixed after the first eval run: add to cart returns the cart again."
     },
     {
       "id": "CHK-15",
@@ -510,11 +579,29 @@
       "ledger_as_of": "end of sprint 7",
       "expect": {
         "verdicts": [
-          "no_drift"
+          "no_drift",
+          "drift"
         ],
         "drifts": [],
-        "allowed": []
-      }
+        "allowed": [
+          {
+            "id": "email-only-logged",
+            "rule_keys": [],
+            "all_of": [
+              "email",
+              "log|not actually|never sent|no email is"
+            ]
+          },
+          {
+            "id": "manager-approved-no-email",
+            "rule_keys": [],
+            "all_of": [
+              "manager"
+            ]
+          }
+        ]
+      },
+      "note": "The notifier only logs for now, and refund-service has no manager approval step yet: findings about either are allowed."
     }
   ]
 }

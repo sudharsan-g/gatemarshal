@@ -42,6 +42,14 @@ public class EvalCase {
         return node.path("ledger_as_of").asString();
     }
 
+    /**
+     * Text added to the story's description for this case only: what the story said by the time of
+     * this branch, e.g. the PO's answers after a needs_clarification. Null if the story is used as is.
+     */
+    public String getStoryUpdate() {
+        return node.path("story_update").isMissingNode() ? null : node.path("story_update").asString();
+    }
+
     public String getNote() {
         return node.path("note").isMissingNode() ? null : node.path("note").asString();
     }

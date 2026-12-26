@@ -8,7 +8,7 @@ import lombok.Value;
 
 /** A story as GateMarshal reads it from the work tracker (T15). */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class StoryDto {
     String key;
     String summary;
