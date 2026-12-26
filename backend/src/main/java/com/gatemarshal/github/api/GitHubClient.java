@@ -106,9 +106,18 @@ public class GitHubClient {
 
     // ---- commits ----
 
-    /** The commit a branch, tag or SHA points to. */
+    /**
+     * The commit a branch points to; a full SHA is returned as is. The branch name goes in as
+     * path segments, so "story/x" is not sent as one encoded segment (GitHub reads that as a SHA).
+     */
     public String resolveCommit(RepoRefDto repo, String ref) {
-        return text(JSON.readTree(get(repo, path(repo, "commits", ref), null)), "sha");
+        if (ref.matches("[0-9a-f]{40}")) {
+            return ref;
+        }
+        List<String> segments = new ArrayList<>(List.of("git", "ref", "heads"));
+        segments.addAll(List.of(ref.split("/")));
+        JsonNode found = JSON.readTree(get(repo, path(repo, segments.toArray(String[]::new)), null));
+        return text(found.path("object"), "sha");
     }
 
     /**

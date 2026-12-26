@@ -90,6 +90,42 @@ class GitHubClientTests {
     }
 
     @Test
+    void resolvesABranchWithSlashesThroughTheGitRefsApi() {
+        expectToken();
+        server.expect(requestTo(API + "/repos/sudharsan-g/payment-service/git/ref/heads/story/payment-gateway-backoff"))
+                .andRespond(withSuccess("{\"object\":{\"sha\":\"9617c2c000000000000000000000000000000000\"}}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.resolveCommit(REPO, "story/payment-gateway-backoff")).isEqualTo("9617c2c000000000000000000000000000000000");
+        assertThat(client.resolveCommit(REPO, "fe39099cd98d6e3b4a2b1d2c3e4f5a6b7c8d9e0f")).isEqualTo("fe39099cd98d6e3b4a2b1d2c3e4f5a6b7c8d9e0f");
+        server.verify();
+    }
+
+    @Test
+    void comparesTwoCommitsIntoPrFiles() {
+        expectToken();
+        server.expect(requestTo(API + "/repos/sudharsan-g/payment-service/compare/aaa...bbb"))
+                .andRespond(withSuccess("""
+                        {"files":[{"filename":"src/main/java/A.java","status":"modified","additions":2,"deletions":1,"patch":"@@ -1 +1 @@"}]}""",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.compareFiles(REPO, "aaa", "bbb")).singleElement().satisfies(f -> {
+            assertThat(f.getFilename()).isEqualTo("src/main/java/A.java");
+            assertThat(f.getPatch()).isEqualTo("@@ -1 +1 @@");
+        });
+        server.verify();
+    }
+
+    @Test
+    void findsTheAppInstallationOfARepoWithTheAppJwt() {
+        server.expect(requestTo(API + "/repos/sudharsan-g/refund-service/installation"))
+                .andExpect(header("Authorization", org.hamcrest.Matchers.startsWith("Bearer ey")))
+                .andRespond(withSuccess("{\"id\":99887766}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.getRepoInstallationId("sudharsan-g", "refund-service")).isEqualTo(99887766L);
+        server.verify();
+    }
+
+    @Test
     void reusesTokenUntilFiveMinutesBeforeExpiry() {
         expectToken();
         server.expect(requestTo(API + "/repos/sudharsan-g/payment-service/pulls/7")).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
