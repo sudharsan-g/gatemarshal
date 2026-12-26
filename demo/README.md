@@ -167,6 +167,23 @@ protection requires the GateMarshal check only on `main`. The same live PR is op
    python scripts/seed_jira.py --sprints-only
    ```
 
+## Seed the ledger (T34)
+
+The ledger repo (`gatemarshal-ledger`) starts with the rules the services follow after sprint 7:
+21 rules in [`ledger_seed.json`](ledger_seed.json). Sprint 1–5 rules come from the baseline read
+when GateMarshal was installed; sprint 6–7 rules from the merged PRs. Among them are the two the
+live demo needs: `checkout.stock_reserved_at_add_to_cart` (CHK-9, broken by CHK-14) and
+`contract.post_payments_returns_status` (CHK-11, binds payment-service and checkout-service, broken
+by PAY-12). Each rule finds its code by a snippet, so line numbers always match `main`:
+
+```
+python scripts/seed_ledger.py --services-dir <folder with the three service clones> --ledger-dir <gatemarshal-ledger clone>
+```
+
+The service clones must be on an up-to-date `main`. The script rebuilds `ledger.json`,
+`services/`, `stories/` and `rules/`; it stops if a snippet is missing or found twice. Install the
+GateMarshal App on `gatemarshal-ledger` and set `LEDGER_REPO=sudharsan-g/gatemarshal-ledger`.
+
 ## PR titles
 
 Open each PR to `main` with its title, so GateMarshal finds the story key:
