@@ -108,7 +108,7 @@ payment status, read by checkout-service*.
 |---|---|---|---|
 | 1 | **CHK-15** Show 'Only N left' when stock is low | Rohan Das | ✅ passes |
 | 2 | **CHK-14** Speed up add to cart | Kavya Reddy | ❌ rule drift; stock is now reserved at payment instead of add-to-cart, so two customers can buy the last item |
-| 3 | **PAY-12** Show payment details on the order confirmation page | Arjun Mehta | ❌ contract conflict; POST /payments response changed from a status to an object; works for the UI but breaks checkout-service, which still reads the status |
+| 3 | **PAY-12** Show payment details on the order confirmation page | Arjun Mehta | ❌ 2 drifts: contract conflict (POST /payments response changed from a status to an object; works for the UI but breaks checkout-service, which still reads the status) and the transaction ID is made from the order number. Developer fixes the contract; tech lead accepts the transaction ID |
 | 4 | **CHK-13** Guest checkout with just an email | Rohan Das | ✅ passes (merged first) |
 | 5 | **REF-10** Refunds go to store credit on the customer's account | Sneha Pillai | ❌ sibling clash; guest orders (sibling CHK story) have no account, so their refunds have nowhere to go |
 | 6 | **REF-11** Email the customer when a refund is approved | Farhan Qureshi | ✅ passes |
@@ -122,7 +122,11 @@ The three drifts:
 2. **Contract conflict (PAY-12).** To show payment details on the confirmation page, the PR changes
    the `POST /payments` response from a status to an object. The UI works; checkout-service, which
    still reads the status (CHK-11, sprint 7), breaks. Contract tests see a changed field; GateMarshal
-   also knows who depends on it and which story agreed it.
+   also knows who depends on it and which story agreed it. GateMarshal also finds a second drift:
+   the "transaction ID" is the order number with `txn-` in front, not an ID from the payment. On
+   stage the developer fixes the contract (adds a new field instead of changing the shape), and
+   Vikram Shah (TL) accepts the transaction ID drift ("support finds payments by order number for now"),
+   which turns the check green and records the accepted drift in the ledger.
 3. **Sibling clash (REF-10, epic CHK-12 Guest checkout).** The checkout squad's CHK-13 lets guests
    order without an account; the refunds squad's REF-10 sends every refund to store credit on the
    customer's account. Each squad reviews only its own service, and both PRs look right. GateMarshal
