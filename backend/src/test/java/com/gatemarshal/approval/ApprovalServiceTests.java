@@ -41,6 +41,7 @@ class ApprovalServiceTests {
 
     private GitHubClient github;
     private com.gatemarshal.tracker.TrackerClient tracker;
+    private com.gatemarshal.ledger.LedgerWriter ledger;
     private DriftStateCodec codec;
     private ApprovalService approvals;
     private final List<String> replies = new ArrayList<>();
@@ -54,7 +55,8 @@ class ApprovalServiceTests {
         tracker = mock(com.gatemarshal.tracker.TrackerClient.class);
         when(tracker.isConfigured()).thenReturn(true);
         when(tracker.getDescription()).thenReturn("Jira (https://example.atlassian.net)");
-        approvals = new ApprovalService(github, new ReviewerConfigLoader(github), codec, tracker,
+        ledger = mock(com.gatemarshal.ledger.LedgerWriter.class);
+        approvals = new ApprovalService(github, new ReviewerConfigLoader(github), codec, tracker, ledger,
                 Clock.fixed(Instant.parse("2027-01-07T10:00:00Z"), ZoneOffset.UTC));
         when(github.getPullRequest(Pay12Fixture.REPO, PR)).thenReturn(PullRequestDto.builder()
                 .number(PR).headSha(Pay12Fixture.SHA).baseRef("main").authorLogin("sudharsan-g").labels(List.of())
@@ -153,6 +155,36 @@ class ApprovalServiceTests {
         comment("sudharsan-g", "/gatemarshal accept 2 looks fine");
         comment("tech-lead", "/gatemarshal accept 2");
         verify(tracker, never()).addComment(anyString(), anyString());
+    }
+
+    @Test
+    void rulesAreConfirmedOnlyAfterTheMerge() {
+        comment("tech-lead", "/gatemarshal confirm all");
+        assertThat(lastReply()).contains("rules are confirmed after the merge");
+        verify(ledger, never()).reviewRules(any(), anyInt(), any());
+    }
+
+    @Test
+    void aConfirmOnAMergedPrGoesToTheLedger() {
+        when(github.getPullRequest(Pay12Fixture.REPO, PR)).thenReturn(PullRequestDto.builder().number(PR).merged(true)
+                .headSha(Pay12Fixture.SHA).baseRef("main").authorLogin("sudharsan-g").labels(List.of()).build());
+        when(ledger.reviewRules(eq(Pay12Fixture.REPO), eq(PR), any())).thenReturn("Recorded in the ledger: x");
+        comment("tech-lead", "/gatemarshal confirm confirmation.transaction_id as A paid order's transaction ID is txn- plus the order number");
+        ArgumentCaptor<com.gatemarshal.ledger.RuleReview.Request> req = ArgumentCaptor.forClass(com.gatemarshal.ledger.RuleReview.Request.class);
+        verify(ledger).reviewRules(eq(Pay12Fixture.REPO), eq(PR), req.capture());
+        assertThat(req.getValue().getRuleKeys()).containsExactly("confirmation.transaction_id");
+        assertThat(req.getValue().getStatement()).isEqualTo("A paid order's transaction ID is txn- plus the order number");
+        assertThat(req.getValue().getPullRequestUrl()).isEqualTo("https://github.com/sudharsan-g/payment-service/pull/11");
+        assertThat(req.getValue().getBy()).isEqualTo("tech-lead");
+        assertThat(req.getValue().isDrop()).isFalse();
+        assertThat(lastReply()).isEqualTo("Recorded in the ledger: x");
+    }
+
+    @Test
+    void theAuthorCannotConfirmTheirOwnRules() {
+        comment("sudharsan-g", "/gatemarshal confirm all");
+        assertThat(lastReply()).contains("you opened this PR");
+        verify(ledger, never()).reviewRules(any(), anyInt(), any());
     }
 
     @Test

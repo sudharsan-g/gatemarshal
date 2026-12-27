@@ -113,6 +113,22 @@ PR with the commit's link. The commit updates:
   GateMarshal matches it against the service's rules by key terms, statement and code file
   (`payment.confirmation_transaction_id` is `confirmation.transaction_id`); a match keeps the
   ledger's key. The PR reply lists the rules waiting for confirmation.
+
+### Confirming new rules
+
+After the merge, a reviewer from `.gatemarshal.yml` (not the PR's author) comments on the merged PR:
+
+```
+/gatemarshal confirm all
+/gatemarshal confirm confirmation.transaction_id
+/gatemarshal confirm confirmation.transaction_id as A paid order's transaction ID is "txn-" plus the order number.
+/gatemarshal drop confirmation.card_last4_only same rule as PAY-3's card masking
+```
+
+A confirmed rule becomes current, so the next drift check of every service it binds uses it; `as`
+rewords it and the rule node keeps what was extracted. A dropped rule needs a reason and leaves the
+ledger's live rules. Each command is one ledger commit (`PAY-12: rule … confirmed by @lead`),
+linked in the reply. A rule can only be confirmed on the PR it came from.
 - **The story node**: the story text from Jira, the rules, and the check: drifts fixed before the
   merge, drifts accepted (who, why, on which commit), drifts still open, and the release note.
 - **The service node**: head commit, current rules, story history, accepted drifts.

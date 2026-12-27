@@ -265,7 +265,9 @@ class LedgerUpdateTests {
         assertThat(change.getUnverifiedRules()).containsExactly("confirmation.card_last4_only");
         assertThat(change.getFiles()).doesNotContainKey("rules/confirmation.card_last4_only.md");
         assertThat(LedgerWriter.notes(change)).isEqualTo("\n\nNew rules waiting for a tech lead to confirm them: "
-                + "`confirmation.transaction_id`. Drift checks use them once confirmed.\n\nNot recorded, because their code "
+                + "`confirmation.transaction_id`. Drift checks use them once confirmed: a reviewer comments `/gatemarshal confirm all`, "
+                + "`/gatemarshal confirm <rule key>` (add `as <rule in your words>` to reword it) or "
+                + "`/gatemarshal drop <rule key> <reason>`.\n\nNot recorded, because their code "
                 + "wasn't found at the merged commit: `confirmation.card_last4_only`.");
     }
 

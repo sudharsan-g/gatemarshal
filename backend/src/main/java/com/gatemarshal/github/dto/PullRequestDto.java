@@ -13,6 +13,8 @@ public class PullRequestDto {
 
     int number;
     String state;
+    /** True once the PR is merged (T30: rules are confirmed after the merge). */
+    boolean merged;
     String title;
     String body;
     boolean draft;

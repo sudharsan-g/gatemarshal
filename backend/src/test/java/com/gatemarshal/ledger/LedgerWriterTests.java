@@ -96,7 +96,10 @@ class LedgerWriterTests {
         assertThat(files.getValue()).containsKeys("ledger.json", "stories/2027/sprint-08/PAY-12.md", "services/payment-service.md");
         assertThat(files.getValue().get("stories/2027/sprint-08/PAY-12.md")).contains("## Story\n\nOwner: Arjun Mehta.");
         verify(github).postPullRequestComment(Pay12Fixture.REPO, 11, "Recorded in the ledger: [PAY-12: merged PR #11 "
-                + "(1 drift accepted, 1 open at merge)](https://github.com/sudharsan-g/gatemarshal-ledger/commit/2222222abc)");
+                + "(1 drift accepted, 1 open at merge)](https://github.com/sudharsan-g/gatemarshal-ledger/commit/2222222abc)"
+                + "\n\nNew rules waiting for a tech lead to confirm them: `confirmation.transaction_id`. Drift checks use them once "
+                + "confirmed: a reviewer comments `/gatemarshal confirm all`, `/gatemarshal confirm <rule key>` (add "
+                + "`as <rule in your words>` to reword it) or `/gatemarshal drop <rule key> <reason>`.");
     }
 
     @Test
@@ -149,6 +152,30 @@ class LedgerWriterTests {
         when(tracker.findStory("PAY-12")).thenThrow(new IllegalStateException("Jira down"));
         writer.onMerged(merged(Pay12Fixture.SHA, "main"));
         verify(github).commitFiles(eq(LEDGER), eq("main"), eq(LEDGER_HEAD), anyMap(), anyString());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aConfirmOfTheMergedPrsRulesIsCommitted() {
+        writer.onMerged(merged(Pay12Fixture.SHA, "main"));
+        ArgumentCaptor<Map<String, String>> files = ArgumentCaptor.forClass(Map.class);
+        verify(github).commitFiles(eq(LEDGER), eq("main"), eq(LEDGER_HEAD), files.capture(), anyString());
+        String afterMerge = files.getValue().get("ledger.json");
+        when(github.getFileContent(LEDGER, "ledger.json", LEDGER_HEAD)).thenReturn(Optional.of(afterMerge));
+        String waiting = afterMerge.contains("\"awaiting_confirmation\"") ? "ok" : "none";
+        assertThat(waiting).isEqualTo("ok");
+
+        String reply = writer.reviewRules(Pay12Fixture.REPO, 11, RuleReview.Request.builder()
+                .pullRequestUrl("https://github.com/sudharsan-g/payment-service/pull/11").allRules(true).by("sganes14")
+                .on(java.time.LocalDate.of(2027, 1, 8)).build());
+        assertThat(reply).startsWith("Recorded in the ledger: [PAY-12: ").contains("confirmed by @sganes14](https://github.com/"
+                + "sudharsan-g/gatemarshal-ledger/commit/2222222abc)").endsWith("Drift checks now use these rules.");
+
+        String problem = writer.reviewRules(Pay12Fixture.REPO, 11, RuleReview.Request.builder()
+                .pullRequestUrl("https://github.com/sudharsan-g/payment-service/pull/11").ruleKey("nope.rule").by("sganes14")
+                .on(java.time.LocalDate.of(2027, 1, 8)).build());
+        assertThat(problem).startsWith("@sganes14, there is no rule `nope.rule` in the ledger.");
+        verify(github, times(2)).commitFiles(any(), anyString(), anyString(), anyMap(), anyString());
     }
 
     @Test

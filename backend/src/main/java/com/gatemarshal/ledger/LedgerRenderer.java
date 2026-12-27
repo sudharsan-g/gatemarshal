@@ -22,7 +22,11 @@ final class LedgerRenderer {
         List<String> body = new ArrayList<>();
         body.add("# " + text(rule, "key"));
         body.add("");
-        if ("removed".equals(text(rule, "status"))) {
+        if (RuleReview.DROPPED.equals(text(rule, "status"))) {
+            JsonNode dropped = rule.path("dropped");
+            body.add("**Dropped** (from [[" + text(rule, "story_key") + "]]) by " + text(dropped, "by") + " on "
+                    + text(dropped, "on") + ": \"" + text(dropped, "reason") + "\". As extracted: " + text(rule, "statement"));
+        } else if ("removed".equals(text(rule, "status"))) {
             body.add("**Removed** (by [[" + text(rule, "story_key") + "]]). Last rule: " + text(rule, "statement"));
         } else if (RuleMatcher.AWAITING.equals(text(rule, "status"))) {
             body.add("**Awaiting confirmation** (from [[" + text(rule, "story_key") + "]]): " + text(rule, "statement"));
@@ -48,6 +52,11 @@ final class LedgerRenderer {
         body.add("- Recorded from: " + ("baseline".equals(text(rule, "source"))
                 ? "the baseline read at sprint " + index.path("baseline").path("sprint").asInt()
                 : "a merged PR checked by GateMarshal"));
+        JsonNode confirmed = rule.path("confirmed");
+        if (confirmed.isObject()) {
+            body.add("- Confirmed by " + text(confirmed, "by") + " on " + text(confirmed, "on")
+                    + (text(rule, "extracted_statement") != null ? ", reworded from: " + text(rule, "extracted_statement") : ""));
+        }
         if (snippet != null) {
             body.add("");
             body.add("```java");
@@ -187,6 +196,20 @@ final class LedgerRenderer {
             }
         }
         return String.join("\n", body) + "\n";
+    }
+
+    /** The story text in a story node, to keep it when the node is rewritten without the tracker. */
+    static String storyTextOf(String storyNode) {
+        if (storyNode == null) {
+            return null;
+        }
+        int start = storyNode.indexOf("\n## Story\n\n");
+        if (start < 0) {
+            return null;
+        }
+        String rest = storyNode.substring(start + "\n## Story\n\n".length());
+        int end = rest.indexOf("\n\n## ");
+        return (end < 0 ? rest : rest.substring(0, end)).strip();
     }
 
     /** The code snippet in a rule node, to keep it when the rule is rewritten without new code. */

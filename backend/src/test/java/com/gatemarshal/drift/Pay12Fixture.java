@@ -18,7 +18,10 @@ public final class Pay12Fixture {
               {"type":"changed","title":"Transaction ID is made from the order number",
                "story_quote":"show the transaction ID","code_ref":{"file":"src/main/java/com/shopflow/payment/PaymentResult.java","line_start":9,"line_end":9,"snippet":"\\"txn-\\" + orderId"},
                "explanation":"It is not an ID from the payment.","confidence":"medium"}],
-             "matches":[]}
+             "matches":[],
+             "rules":[
+              {"key":"confirmation.transaction_id","statement":"A paid order's transaction ID is txn- plus the order number.","status":"added",
+               "story_quote":"show the transaction ID","code_ref":{"file":"src/main/java/com/shopflow/payment/PaymentResult.java","line_start":9,"line_end":9,"snippet":"\\"txn-\\" + orderId"}}]}
             """;
 
     private Pay12Fixture() {

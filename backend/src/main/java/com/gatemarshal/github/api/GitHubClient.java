@@ -172,6 +172,7 @@ public class GitHubClient {
         return PullRequestDto.builder()
                 .number(pr.path("number").asInt())
                 .state(text(pr, "state"))
+                .merged(pr.path("merged").asBoolean(false))
                 .title(text(pr, "title"))
                 .body(text(pr, "body"))
                 .draft(pr.path("draft").asBoolean(false))

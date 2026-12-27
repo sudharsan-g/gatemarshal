@@ -35,6 +35,27 @@ class AcceptCommandTests {
     }
 
     @Test
+    void confirmTakesKeysAllOrARewording() {
+        AcceptCommand keys = AcceptCommand.parse("/gatemarshal confirm `confirmation.transaction_id`, confirmation.card_last4_only");
+        assertThat(keys.getKind()).isEqualTo(AcceptCommand.Kind.CONFIRM);
+        assertThat(keys.getRuleKeys()).containsExactly("confirmation.transaction_id", "confirmation.card_last4_only");
+        assertThat(AcceptCommand.parse("/gatemarshal confirm ALL").isAllRules()).isTrue();
+        AcceptCommand as = AcceptCommand.parse("/gatemarshal confirm confirmation.transaction_id AS The ID is txn- plus\nthe order number");
+        assertThat(as.getRuleKeys()).containsExactly("confirmation.transaction_id");
+        assertThat(as.getStatement()).isEqualTo("The ID is txn- plus the order number");
+        assertThat(AcceptCommand.parse("/gatemarshal confirm").getRuleKeys()).isEmpty();
+    }
+
+    @Test
+    void dropTakesAKeyAndAReason() {
+        AcceptCommand drop = AcceptCommand.parse("/gatemarshal drop confirmation.card_last4_only not a business rule");
+        assertThat(drop.getKind()).isEqualTo(AcceptCommand.Kind.DROP);
+        assertThat(drop.getRuleKeys()).containsExactly("confirmation.card_last4_only");
+        assertThat(drop.getReason()).isEqualTo("not a business rule");
+        assertThat(AcceptCommand.parse("/gatemarshal drop x.y").hasReason()).isFalse();
+    }
+
+    @Test
     void helpAndBareCommandShowHelp() {
         assertThat(AcceptCommand.parse("/gatemarshal help").getKind()).isEqualTo(AcceptCommand.Kind.HELP);
         assertThat(AcceptCommand.parse("/gatemarshal").getKind()).isEqualTo(AcceptCommand.Kind.HELP);

@@ -18,6 +18,8 @@ import com.gatemarshal.github.dto.IssueCommentDto;
 import com.gatemarshal.github.dto.PullRequestCommentEventDto;
 import com.gatemarshal.github.dto.PullRequestDto;
 import com.gatemarshal.github.dto.RepoRefDto;
+import com.gatemarshal.ledger.LedgerWriter;
+import com.gatemarshal.ledger.RuleReview;
 import com.gatemarshal.tracker.TrackerClient;
 
 import lombok.extern.slf4j.Slf4j;
@@ -38,14 +40,16 @@ public class ApprovalService {
     private final ReviewerConfigLoader reviewers;
     private final DriftStateCodec codec;
     private final TrackerClient tracker;
+    private final LedgerWriter ledger;
     private final Clock clock;
 
     public ApprovalService(GitHubClient github, ReviewerConfigLoader reviewers, DriftStateCodec codec,
-            TrackerClient tracker, Clock clock) {
+            TrackerClient tracker, LedgerWriter ledger, Clock clock) {
         this.github = github;
         this.reviewers = reviewers;
         this.codec = codec;
         this.tracker = tracker;
+        this.ledger = ledger;
         this.clock = clock;
     }
 
@@ -77,6 +81,10 @@ public class ApprovalService {
         if (refused.isPresent()) {
             reply(repo, number, refused.get());
             log.info("{}: accept by {} refused", where, who);
+            return;
+        }
+        if (command.getKind() == AcceptCommand.Kind.CONFIRM || command.getKind() == AcceptCommand.Kind.DROP) {
+            reviewRules(e, command, pr, where);
             return;
         }
         Optional<DriftCheckState> loaded = loadState(repo, pr, who);
@@ -129,6 +137,23 @@ public class ApprovalService {
         reply(repo, number, "Drift " + drift + " (" + title + ") accepted by @" + who + ": " + command.getReason()
                 + "\n\n" + status + noted);
         log.info("{}: drift {} '{}' accepted by {} ({} open)", where, drift, title, who, stillOpen.size());
+    }
+
+    /** T30: confirm or drop the rules the merged PR added to the ledger. */
+    private void reviewRules(PullRequestCommentEventDto e, AcceptCommand command, PullRequestDto pr, String where) {
+        String who = e.getCommenter().getLogin();
+        if (!pr.isMerged()) {
+            reply(e.getRepo(), pr.getNumber(), "@" + who + ", rules are confirmed after the merge: GateMarshal records the "
+                    + "PR's new rules in the ledger when it merges, lists them here, and then they can be confirmed or dropped.");
+            return;
+        }
+        String url = "https://github.com/" + e.getRepo().getFullName() + "/pull/" + pr.getNumber();
+        String answer = ledger.reviewRules(e.getRepo(), pr.getNumber(), RuleReview.Request.builder()
+                .pullRequestUrl(url).drop(command.getKind() == AcceptCommand.Kind.DROP).ruleKeys(command.getRuleKeys())
+                .allRules(command.isAllRules()).statement(command.getStatement()).reason(command.getReason()).by(who)
+                .on(java.time.LocalDate.ofInstant(clock.instant(), clock.getZone())).build());
+        reply(e.getRepo(), pr.getNumber(), answer);
+        log.info("{}: {} {} by {}", where, command.getKind(), command.isAllRules() ? "all" : command.getRuleKeys(), who);
     }
 
     /**

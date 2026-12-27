@@ -241,7 +241,7 @@ public final class LedgerUpdate {
                 .build();
     }
 
-    private static void refreshRules(ObjectNode service, ArrayNode rules) {
+    static void refreshRules(ObjectNode service, ArrayNode rules) {
         String name = text(service, "name");
         ArrayNode list = service.putArray("rules");
         for (JsonNode rule : rules) {

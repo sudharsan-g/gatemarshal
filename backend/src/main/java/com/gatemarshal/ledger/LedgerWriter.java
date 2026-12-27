@@ -80,29 +80,73 @@ public class LedgerWriter {
         }
 
         MergeFactsDto facts = facts(e, state);
+        commit(repo, where, (index, read) -> {
+            LedgerChangeDto change = LedgerUpdate.apply(index, facts, read);
+            return change.isAlreadyRecorded() ? null : change;
+        }).ifPresentOrElse(done -> github.postPullRequestComment(repo, e.getNumber(),
+                "Recorded in the ledger: [" + done.change.getMessage() + "](" + done.url + ")" + notes(done.change)),
+                () -> log.info("{}: already in the ledger", where));
+    }
+
+    /**
+     * T30: a reviewer confirms or drops the rules this merged PR added. Returns the reply for the PR:
+     * the ledger commit, or why nothing changed.
+     */
+    public String reviewRules(RepoRefDto repo, int number, RuleReview.Request request) {
+        String where = repo.getFullName() + "#" + number;
+        if (!ledgerRepo.contains("/")) {
+            return "GateMarshal has no ledger set up (LEDGER_REPO), so there are no rules to confirm.";
+        }
+        String[] problem = {null};
+        Optional<Committed> done = commit(repo, where, (index, read) -> {
+            RuleReview.Outcome outcome = RuleReview.apply(index, request, read);
+            problem[0] = outcome.getProblem();
+            return outcome.getChange();
+        });
+        if (done.isEmpty()) {
+            return "@" + request.getBy() + ", " + Character.toLowerCase(problem[0].charAt(0)) + problem[0].substring(1);
+        }
+        return "Recorded in the ledger: [" + done.get().change.getMessage() + "](" + done.get().url + ")"
+                + (request.isDrop() ? "" : "\n\nDrift checks now use " + (request.getRuleKeys().size() == 1 && !request.isAllRules()
+                        ? "this rule." : "these rules."));
+    }
+
+    private interface ChangeMaker {
+        /** The change for the ledger as it is, or null for none. */
+        LedgerChangeDto make(String ledgerJson, java.util.function.Function<String, Optional<String>> read);
+    }
+
+    private static final class Committed {
+        private final LedgerChangeDto change;
+        private final String url;
+
+        private Committed(LedgerChangeDto change, String url) {
+            this.change = change;
+            this.url = url;
+        }
+    }
+
+    /** Reads the ledger, makes the change and commits it; if the ledger moved on meanwhile, does it again. */
+    private Optional<Committed> commit(RepoRefDto repo, String where, ChangeMaker maker) {
         RepoRefDto ledger = RepoRefDto.builder().owner(ledgerRepo.substring(0, ledgerRepo.indexOf('/')))
                 .name(ledgerRepo.substring(ledgerRepo.indexOf('/') + 1)).installationId(repo.getInstallationId()).build();
-        for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
+        for (int attempt = 1; ; attempt++) {
             String parent = github.resolveCommit(ledger, branch);
             String index = github.getFileContent(ledger, "ledger.json", parent).orElse(EMPTY_LEDGER);
-            LedgerChangeDto change = LedgerUpdate.apply(index, facts, path -> github.getFileContent(ledger, path, parent));
-            if (change.isAlreadyRecorded()) {
-                log.info("{}: already in the ledger", where);
-                return;
+            LedgerChangeDto change = maker.make(index, path -> github.getFileContent(ledger, path, parent));
+            if (change == null) {
+                return Optional.empty();
             }
             try {
                 String sha = github.commitFiles(ledger, branch, parent, change.getFiles(), change.getMessage());
-                String url = "https://github.com/" + ledgerRepo + "/commit/" + sha;
-                github.postPullRequestComment(repo, e.getNumber(), "Recorded in the ledger: [" + change.getMessage() + "]("
-                        + url + ")" + notes(change));
-                log.info("{}: recorded in {} as {} '{}' ({} files)", where, ledgerRepo, shortSha(sha), change.getMessage(),
+                log.info("{}: committed to {} as {} '{}' ({} files)", where, ledgerRepo, shortSha(sha), change.getMessage(),
                         change.getFiles().size());
-                return;
+                return Optional.of(new Committed(change, "https://github.com/" + ledgerRepo + "/commit/" + sha));
             } catch (GitHubApiException ex) {
                 if (ex.getStatus() != 422 || attempt == ATTEMPTS) {
                     throw ex;
                 }
-                log.info("{}: the ledger moved on while recording (attempt {}), trying again", where, attempt);
+                log.info("{}: the ledger moved on while committing (attempt {}), trying again", where, attempt);
             }
         }
     }
@@ -113,7 +157,9 @@ public class LedgerWriter {
         if (!change.getAwaitingRules().isEmpty()) {
             notes.append("\n\nNew rules waiting for a tech lead to confirm them: ")
                     .append(String.join(", ", change.getAwaitingRules().stream().map(k -> "`" + k + "`").toList()))
-                    .append(". Drift checks use them once confirmed.");
+                    .append(". Drift checks use them once confirmed: a reviewer comments `/gatemarshal confirm all`, ")
+                    .append("`/gatemarshal confirm <rule key>` (add `as <rule in your words>` to reword it) or ")
+                    .append("`/gatemarshal drop <rule key> <reason>`.");
         }
         if (!change.getUnverifiedRules().isEmpty()) {
             notes.append("\n\nNot recorded, because their code wasn't found at the merged commit: ")

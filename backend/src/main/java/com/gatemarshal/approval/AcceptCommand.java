@@ -16,11 +16,13 @@ import lombok.Value;
 @Builder
 public class AcceptCommand {
 
-    public enum Kind { ACCEPT, HELP, UNKNOWN }
+    public enum Kind { ACCEPT, CONFIRM, DROP, HELP, UNKNOWN }
 
     public static final String PREFIX = "/gatemarshal";
 
     /** Optional drift number ("2" or "#2") followed by the reason. */
+    private static final Pattern AS = Pattern.compile("\\s+as\\s+", Pattern.CASE_INSENSITIVE);
+
     private static final Pattern NUMBER_THEN_REASON = Pattern.compile("^#?(\\d+)(?:\\s+(.*))?$", Pattern.DOTALL);
 
     Kind kind;
@@ -28,8 +30,15 @@ public class AcceptCommand {
     String word;
     /** The drift to accept, or null when the comment gave no number. */
     Integer driftNumber;
-    /** Why the drift is accepted; empty when missing. */
+    /** Why the drift is accepted, or the rule dropped; empty when missing. */
     String reason;
+    /** Rule keys to confirm or drop (T30). */
+    @lombok.Singular
+    java.util.List<String> ruleKeys;
+    /** "confirm all": every rule of the PR waiting for confirmation. */
+    boolean allRules;
+    /** "confirm <key> as <statement>": the rule as the tech lead words it; null to keep Claude's wording. */
+    String statement;
 
     public static AcceptCommand parse(String body) {
         String text = body == null ? "" : body.strip();
@@ -53,6 +62,33 @@ public class AcceptCommand {
                             .driftNumber(Integer.parseInt(m.group(1))).reason(oneLine(m.group(2))).build();
                 }
                 return AcceptCommand.builder().kind(Kind.ACCEPT).word(word).reason(oneLine(args)).build();
+            case "confirm": {
+                AcceptCommand.AcceptCommandBuilder confirm = AcceptCommand.builder().kind(Kind.CONFIRM).word(word).reason("");
+                Matcher as = AS.matcher(args);
+                String keys = args;
+                if (as.find()) {
+                    keys = args.substring(0, as.start());
+                    confirm.statement(oneLine(args.substring(as.end())));
+                }
+                if (keys.strip().equalsIgnoreCase("all")) {
+                    return confirm.allRules(true).build();
+                }
+                for (String key : keys.strip().split("[\\s,]+")) {
+                    if (!key.isBlank()) {
+                        confirm.ruleKey(key.replace("`", ""));
+                    }
+                }
+                return confirm.build();
+            }
+            case "drop": {
+                String[] keyAndReason = args.split("\\s+", 2);
+                AcceptCommand.AcceptCommandBuilder drop = AcceptCommand.builder().kind(Kind.DROP).word(word)
+                        .reason(keyAndReason.length > 1 ? oneLine(keyAndReason[1]) : "");
+                if (!keyAndReason[0].isBlank()) {
+                    drop.ruleKey(keyAndReason[0].replace("`", ""));
+                }
+                return drop.build();
+            }
             default:
                 return AcceptCommand.builder().kind(Kind.UNKNOWN).word(word).reason("").build();
         }
@@ -69,6 +105,9 @@ public class AcceptCommand {
     /** The commands, for replies to unknown or incomplete commands. */
     public static String usage() {
         return "- `/gatemarshal accept <drift number> <reason>`: accept a drift (reviewers only, a reason is required)\n"
+                + "- `/gatemarshal confirm <rule key>` (or `confirm all`): after the merge, confirm new rules so drift checks use them\n"
+                + "- `/gatemarshal confirm <rule key> as <rule in your words>`: confirm a rule, reworded\n"
+                + "- `/gatemarshal drop <rule key> <reason>`: drop a rule GateMarshal got wrong\n"
                 + "- `/gatemarshal help`: show this list";
     }
 }
