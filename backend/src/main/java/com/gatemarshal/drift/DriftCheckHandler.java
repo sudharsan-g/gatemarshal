@@ -1,5 +1,6 @@
 package com.gatemarshal.drift;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
@@ -186,6 +187,14 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             log.info("{}: {}", where, guarded.getSummary());
         }
 
+        // Accepts from the previous check carry over to the same drifts in this one (T24).
+        Optional<DriftCheckState> previous = previousState(pr);
+        List<DriftCheckState.Acceptance> carried = AcceptCarryOver.carry(previous.orElse(null), story.getStoryKey(), checked);
+        if (previous.isPresent() && !previous.get().getAcceptances().isEmpty()) {
+            log.info("{}: {} of {} accepted drifts carried over from {}", where, carried.size(),
+                    previous.get().getAcceptances().size(), shortSha(previous.get().getHeadSha()));
+        }
+
         // The comment keeps this result and its check run, so a reviewer can accept drifts later (T23).
         DriftCheckState state = DriftCheckState.builder()
                 .headSha(pr.getHeadSha())
@@ -196,6 +205,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                         ? "Several story keys found " + story.getAllKeys() + "; checked " + story.getStoryKey() + "."
                         : null)
                 .result(checked)
+                .acceptances(carried)
                 .build();
         CheckRunRequestDto completed = DriftReport.checkRun(state, pr.getRepo(), pr.getNumber());
         github.updateCheckRun(pr.getRepo(), checkRunId, completed);
@@ -205,6 +215,21 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     }
 
     /** What the guardrail checks Claude's quotes and code against: the story, the ledger rules sent, the head commit. */
+    /** The state in GateMarshal's current comment on the PR, if it has a readable one. */
+    private Optional<DriftCheckState> previousState(PullRequestEventDto pr) {
+        try {
+            return github.getGateMarshalComment(pr.getRepo(), pr.getNumber()).flatMap(c -> stateCodec.read(c.getBody()));
+        } catch (RuntimeException e) {
+            log.warn("{}#{}: could not read the previous GateMarshal comment, no accepts carried over: {}",
+                    pr.getRepo().getFullName(), pr.getNumber(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static String shortSha(String sha) {
+        return sha == null ? "?" : sha.substring(0, Math.min(7, sha.length()));
+    }
+
     private EvidenceGuard.Sources guardSources(PullRequestEventDto pr, StoryDto story, DriftContextDto context) {
         java.util.Map<String, Optional<String>> fetched = new java.util.HashMap<>();
         return EvidenceGuard.sources(story, context, path -> fetched.computeIfAbsent(path, p -> {

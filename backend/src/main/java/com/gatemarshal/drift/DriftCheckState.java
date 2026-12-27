@@ -42,7 +42,7 @@ public class DriftCheckState {
 
     /** One accepted drift. {@code drift} is its number in the comment, from 1. */
     @Value
-    @Builder
+    @Builder(toBuilder = true)
     public static class Acceptance {
         int drift;
         String title;
@@ -50,6 +50,8 @@ public class DriftCheckState {
         String reason;
         /** ISO-8601 time of the accept. */
         String at;
+        /** The head commit when it was accepted; an accept carried to a later push keeps it (T24). */
+        String commit;
     }
 
     public List<DriftResult.Drift> getDrifts() {
@@ -98,7 +100,7 @@ public class DriftCheckState {
         ArrayNode accepted = node.putArray("accepted");
         for (Acceptance a : acceptances) {
             accepted.addObject().put("drift", a.getDrift()).put("title", a.getTitle()).put("by", a.getBy())
-                    .put("reason", a.getReason()).put("at", a.getAt());
+                    .put("reason", a.getReason()).put("at", a.getAt()).put("commit", a.getCommit());
         }
         byte[] json = JSON.writeValueAsString(node).getBytes(StandardCharsets.UTF_8);
         return START + Base64.getEncoder().encodeToString(json) + " " + Base64.getEncoder().encodeToString(sign(json, key)) + END;
@@ -132,7 +134,7 @@ public class DriftCheckState {
             for (JsonNode a : node.path("accepted")) {
                 state.acceptance(Acceptance.builder().drift(a.path("drift").asInt()).title(a.path("title").asString(null))
                         .by(a.path("by").asString(null)).reason(a.path("reason").asString(null))
-                        .at(a.path("at").asString(null)).build());
+                        .at(a.path("at").asString(null)).commit(a.path("commit").asString(null)).build());
             }
             return Optional.of(state.build());
         } catch (RuntimeException e) {

@@ -110,7 +110,8 @@ public class ApprovalService {
 
         String title = state.getDrifts().get(drift - 1).getTitle();
         DriftCheckState accepted = state.toBuilder().acceptance(DriftCheckState.Acceptance.builder()
-                .drift(drift).title(title).by(who).reason(command.getReason()).at(clock.instant().toString()).build()).build();
+                .drift(drift).title(title).by(who).reason(command.getReason()).at(clock.instant().toString())
+                .commit(state.getHeadSha()).build()).build();
         github.upsertPullRequestComment(repo, number, codec.commentBody(accepted, repo, number));
         github.updateCheckRun(repo, accepted.getCheckRunId(), DriftReport.checkRun(accepted, repo, number));
 

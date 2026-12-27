@@ -69,7 +69,8 @@ public final class DriftReport {
             if (code != null) {
                 summary.append(" ([").append(location(code)).append("](").append(link(ctx, code)).append("))");
             }
-            ctx.acceptanceOf(number++).ifPresent(a -> summary.append(" · accepted by @").append(a.getBy()));
+            ctx.acceptanceOf(number++).ifPresent(a -> summary.append(" · accepted by @").append(a.getBy())
+                    .append(earlierCommit(a, ctx)));
             summary.append('\n');
         }
         if (!result.getDrifts().isEmpty()) {
@@ -125,7 +126,7 @@ public final class DriftReport {
                 int number = n++;
                 md.append("\n#### ").append(number).append(". ").append(nullToEmpty(drift.getTitle())).append('\n');
                 ctx.acceptanceOf(number).ifPresent(a -> md.append("\n✅ **Accepted** by @").append(a.getBy())
-                        .append(": ").append(nullToEmpty(a.getReason())).append("\n\n"));
+                        .append(earlierCommit(a, ctx)).append(": ").append(nullToEmpty(a.getReason())).append("\n\n"));
                 md.append("_").append(typeLabel(drift.getType()));
                 if (drift.getConfidence() != null) {
                     md.append(" · ").append(drift.getConfidence()).append(" confidence");
@@ -287,6 +288,11 @@ public final class DriftReport {
     /** The PR comment for a stored check; {@link DriftStateCodec} adds the hidden state block. */
     public static String comment(DriftCheckState state, RepoRefDto repo, int pullRequestNumber) {
         return comment(state.getResult(), context(state, repo, pullRequestNumber));
+    }
+
+    /** " on `abc1234`" for an accept made on an earlier commit and carried over, else empty. */
+    private static String earlierCommit(DriftCheckState.Acceptance a, Context ctx) {
+        return a.getCommit() == null || a.getCommit().equals(ctx.getHeadSha()) ? "" : " on `" + shortSha(a.getCommit()) + "`";
     }
 
     private static String quote(String text) {

@@ -85,7 +85,13 @@ since a button can't carry a reason. The PR author, bots and AI agents can't acc
 *Approve* review doesn't open the gate. `/gatemarshal help` lists the commands.
 
 Accepts are kept in GateMarshal's PR comment, signed with the webhook secret, so an edited comment is
-ignored. Rotating the secret means open PRs need a **Re-run** before accepting again.
+ignored. Rotating the secret means open PRs need a **Re-run** and their drifts accepted again.
+
+An accept carries over when a push or a **Re-run** checks the PR again: it moves to the new drift
+that is clearly the same one (same rule, or the same story line and a similar title), marked with
+the commit it was accepted on. A drift that was fixed is gone with its accept; when GateMarshal
+can't tell, it doesn't carry the accept and the reviewer accepts again. To start a PR over with no
+accepts, delete GateMarshal's comment on it and **Re-run** the check.
 
 ## Working agreement
 

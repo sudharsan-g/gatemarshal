@@ -115,6 +115,31 @@ class DriftCheckHandlerTests {
     }
 
     @Test
+    void aPushKeepsTheAcceptOfTheSameDrift() {
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+        ArgumentCaptor<String> first = ArgumentCaptor.forClass(String.class);
+        verify(github).upsertPullRequestComment(eq(REPO), eq(3), first.capture());
+        DriftStateCodec codec = new DriftStateCodec("test-secret");
+        DriftCheckState checked = codec.read(first.getValue()).orElseThrow();
+        DriftCheckState accepted = checked.toBuilder().acceptance(DriftCheckState.Acceptance.builder().drift(1)
+                .title(checked.getDrifts().get(0).getTitle()).by("tl").reason("agreed with the PO").at("t").commit(SHA).build()).build();
+        when(github.getGateMarshalComment(REPO, 3)).thenReturn(Optional.of(
+                com.gatemarshal.github.dto.IssueCommentDto.builder().id(5).body(codec.commentBody(accepted, REPO, 3)).build()));
+
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").headSha("bbbbbbb0000").build());
+
+        ArgumentCaptor<CheckRunRequestDto> runs = ArgumentCaptor.forClass(CheckRunRequestDto.class);
+        verify(github, org.mockito.Mockito.times(2)).updateCheckRun(eq(REPO), anyLong(), runs.capture());
+        CheckRunRequestDto second = runs.getValue();
+        assertThat(second.getConclusion()).isEqualTo(CheckRunConclusion.SUCCESS);
+        assertThat(second.getTitle()).isEqualTo("1 drift from PAY-9, all accepted");
+        ArgumentCaptor<String> comments = ArgumentCaptor.forClass(String.class);
+        verify(github, org.mockito.Mockito.times(2)).upsertPullRequestComment(eq(REPO), eq(3), comments.capture());
+        assertThat(comments.getValue()).contains("✅ **Accepted** by @tl on `" + SHA.substring(0, 7) + "`: agreed with the PO");
+        assertThat(codec.read(comments.getValue()).orElseThrow().getHeadSha()).isEqualTo("bbbbbbb0000");
+    }
+
+    @Test
     void commandsAndTheAcceptButtonGoToApprovals() {
         var command = com.gatemarshal.github.dto.PullRequestCommentEventDto.builder().repo(REPO).pullRequestNumber(3)
                 .body("/gatemarshal accept 1 ok").commenter(ActorDto.builder().login("tl").type("User").build()).build();

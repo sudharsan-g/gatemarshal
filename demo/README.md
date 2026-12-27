@@ -128,7 +128,9 @@ The three drifts:
    Vikram Shah (TL) accepts the transaction ID drift ("support finds payments by order number for now"),
    which turns the check green and records the accepted drift in the ledger. On stage the TL is a
    teammate's GitHub account, listed in `payment-service/.gatemarshal.yml`, who comments
-   `/gatemarshal accept 2 support finds payments by order number for now` after the fix is pushed.
+   `/gatemarshal accept 2 support finds payments by order number for now`. The accept may come before
+   or after the fix is pushed: it carries over to the new check. Before recording, clear the test
+   accepts on PAY-12: delete GateMarshal's comment on payment-service#11 and **Re-run** the check.
 3. **Sibling clash (REF-10, epic CHK-12 Guest checkout).** The checkout squad's CHK-13 lets guests
    order without an account; the refunds squad's REF-10 sends every refund to store credit on the
    customer's account. Each squad reviews only its own service, and both PRs look right. GateMarshal
