@@ -40,6 +40,7 @@ class ApprovalServiceTests {
     private static final int PR = 11;
 
     private GitHubClient github;
+    private com.gatemarshal.tracker.TrackerClient tracker;
     private DriftStateCodec codec;
     private ApprovalService approvals;
     private final List<String> replies = new ArrayList<>();
@@ -50,10 +51,14 @@ class ApprovalServiceTests {
     void setUp() {
         github = mock(GitHubClient.class);
         codec = new DriftStateCodec("webhook-secret");
-        approvals = new ApprovalService(github, new ReviewerConfigLoader(github), codec,
+        tracker = mock(com.gatemarshal.tracker.TrackerClient.class);
+        when(tracker.isConfigured()).thenReturn(true);
+        when(tracker.getDescription()).thenReturn("Jira (https://example.atlassian.net)");
+        approvals = new ApprovalService(github, new ReviewerConfigLoader(github), codec, tracker,
                 Clock.fixed(Instant.parse("2027-01-07T10:00:00Z"), ZoneOffset.UTC));
         when(github.getPullRequest(Pay12Fixture.REPO, PR)).thenReturn(PullRequestDto.builder()
-                .number(PR).headSha(Pay12Fixture.SHA).baseRef("main").authorLogin("sudharsan-g").labels(List.of()).build());
+                .number(PR).headSha(Pay12Fixture.SHA).baseRef("main").authorLogin("sudharsan-g").labels(List.of())
+                .htmlUrl("https://github.com/sudharsan-g/payment-service/pull/11").build());
         when(github.getFileContent(Pay12Fixture.REPO, ".gatemarshal.yml", "main"))
                 .thenReturn(Optional.of("reviewers:\n  - tech-lead\n"));
         stored = codec.commentBody(Pay12Fixture.state(), Pay12Fixture.REPO, PR);
@@ -104,6 +109,50 @@ class ApprovalServiceTests {
         assertThat(second.getValue().getConclusion()).isEqualTo(CheckRunConclusion.SUCCESS);
         assertThat(second.getValue().getTitle()).isEqualTo("2 drifts from PAY-12, all accepted");
         assertThat(lastReply()).contains("Every drift is accepted, so the GateMarshal check passes.");
+    }
+
+    @Test
+    void anAcceptIsNotedOnTheStory() {
+        comment("tech-lead", "/gatemarshal accept 2 support finds payments by order number for now");
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(tracker).addComment(eq("PAY-12"), text.capture());
+        assertThat(text.getValue()).isEqualTo("""
+                Accepted drift: Transaction ID is made from the order number
+
+                Approved in payment-service PR #11 by @tech-lead on 2027-01-07.
+
+                Reason: support finds payments by order number for now
+
+                The story says: "show the transaction ID"
+
+                https://github.com/sudharsan-g/payment-service/pull/11""");
+        assertThat(lastReply()).endsWith("Noted on PAY-12.");
+    }
+
+    @Test
+    void theAcceptStandsWhenJiraIsDown() {
+        org.mockito.Mockito.doThrow(new com.gatemarshal.tracker.TrackerException("Cannot reach Jira", 0, null))
+                .when(tracker).addComment(anyString(), anyString());
+        comment("tech-lead", "/gatemarshal accept 2 support finds payments by order number for now");
+        verify(github).updateCheckRun(eq(Pay12Fixture.REPO), eq(9001L), any());
+        assertThat(state().acceptanceOf(2)).isPresent();
+        assertThat(lastReply()).contains("accepted by @tech-lead")
+                .contains("couldn't note this on PAY-12 (Jira (https://example.atlassian.net) didn't answer); the accept still stands.");
+    }
+
+    @Test
+    void withoutATrackerNothingIsNoted() {
+        when(tracker.isConfigured()).thenReturn(false);
+        comment("tech-lead", "/gatemarshal accept 2 fine");
+        verify(tracker, never()).addComment(anyString(), anyString());
+        assertThat(lastReply()).doesNotContain("Noted on");
+    }
+
+    @Test
+    void refusalsAndCarriedAcceptsAreNotNoted() {
+        comment("sudharsan-g", "/gatemarshal accept 2 looks fine");
+        comment("tech-lead", "/gatemarshal accept 2");
+        verify(tracker, never()).addComment(anyString(), anyString());
     }
 
     @Test

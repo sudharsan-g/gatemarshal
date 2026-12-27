@@ -18,6 +18,7 @@ import com.gatemarshal.github.dto.IssueCommentDto;
 import com.gatemarshal.github.dto.PullRequestCommentEventDto;
 import com.gatemarshal.github.dto.PullRequestDto;
 import com.gatemarshal.github.dto.RepoRefDto;
+import com.gatemarshal.tracker.TrackerClient;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,12 +37,15 @@ public class ApprovalService {
     private final GitHubClient github;
     private final ReviewerConfigLoader reviewers;
     private final DriftStateCodec codec;
+    private final TrackerClient tracker;
     private final Clock clock;
 
-    public ApprovalService(GitHubClient github, ReviewerConfigLoader reviewers, DriftStateCodec codec, Clock clock) {
+    public ApprovalService(GitHubClient github, ReviewerConfigLoader reviewers, DriftStateCodec codec,
+            TrackerClient tracker, Clock clock) {
         this.github = github;
         this.reviewers = reviewers;
         this.codec = codec;
+        this.tracker = tracker;
         this.clock = clock;
     }
 
@@ -108,7 +112,8 @@ public class ApprovalService {
             return;
         }
 
-        String title = state.getDrifts().get(drift - 1).getTitle();
+        DriftResult.Drift accepting = state.getDrifts().get(drift - 1);
+        String title = accepting.getTitle();
         DriftCheckState accepted = state.toBuilder().acceptance(DriftCheckState.Acceptance.builder()
                 .drift(drift).title(title).by(who).reason(command.getReason()).at(clock.instant().toString())
                 .commit(state.getHeadSha()).build()).build();
@@ -120,9 +125,40 @@ public class ApprovalService {
                 ? "Every drift is accepted, so the GateMarshal check passes."
                 : (stillOpen.size() == 1 ? "1 drift is still open." : stillOpen.size() + " drifts are still open.")
                         + " The check stays red until each is fixed or accepted.";
+        String noted = writeBack(state.getStoryKey(), accepting, repo, pr, who, command.getReason(), where);
         reply(repo, number, "Drift " + drift + " (" + title + ") accepted by @" + who + ": " + command.getReason()
-                + "\n\n" + status);
+                + "\n\n" + status + noted);
         log.info("{}: drift {} '{}' accepted by {} ({} open)", where, drift, title, who, stillOpen.size());
+    }
+
+    /**
+     * T25: notes the accept on the story, so the story owner sees what was agreed in code. The accept
+     * stands even if the tracker can't be reached; the reply then says so.
+     */
+    private String writeBack(String storyKey, DriftResult.Drift drift, RepoRefDto repo, PullRequestDto pr, String who,
+            String reason, String where) {
+        if (storyKey == null || !tracker.isConfigured()) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder("Accepted drift: ").append(drift.getTitle())
+                .append("\n\nApproved in ").append(repo.getName()).append(" PR #").append(pr.getNumber())
+                .append(" by @").append(who).append(" on ").append(clock.instant().toString(), 0, 10).append('.')
+                .append("\n\nReason: ").append(reason);
+        if (drift.getStoryQuote() != null && !drift.getStoryQuote().isBlank()) {
+            text.append("\n\nThe story says: \"").append(drift.getStoryQuote().strip()).append('"');
+        }
+        if (pr.getHtmlUrl() != null) {
+            text.append("\n\n").append(pr.getHtmlUrl());
+        }
+        try {
+            tracker.addComment(storyKey, text.toString());
+            log.info("{}: accept noted on {}", where, storyKey);
+            return "\n\nNoted on " + storyKey + ".";
+        } catch (RuntimeException e) {
+            log.warn("{}: could not note the accept on {}: {}", where, storyKey, e.getMessage());
+            return "\n\nGateMarshal couldn't note this on " + storyKey + " (" + tracker.getDescription()
+                    + " didn't answer); the accept still stands.";
+        }
     }
 
     /** The "Accept drift" button: check the person, then show the command to post. */

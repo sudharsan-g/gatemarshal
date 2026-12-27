@@ -84,6 +84,10 @@ green once every drift is accepted. The **Accept drift** button on the check rep
 since a button can't carry a reason. The PR author, bots and AI agents can't accept, and GitHub's own
 *Approve* review doesn't open the gate. `/gatemarshal help` lists the commands.
 
+Each accept is also noted on the story in Jira ("Accepted drift: …, approved in payment-service PR #11
+by @login, reason: …"), so the story owner sees what was agreed. If Jira can't be reached the accept
+still stands, and GateMarshal's reply on the PR says it wasn't noted.
+
 Accepts are kept in GateMarshal's PR comment, signed with the webhook secret, so an edited comment is
 ignored. Rotating the secret means open PRs need a **Re-run** and their drifts accepted again.
 
