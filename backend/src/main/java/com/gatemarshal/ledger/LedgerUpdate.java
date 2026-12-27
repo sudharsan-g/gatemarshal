@@ -55,23 +55,37 @@ public final class LedgerUpdate {
         }
 
         // Rules: the code after the merge is what production follows, so the ledger follows it.
+        // T27: a rule Claude named anew but the ledger already has keeps the ledger's key.
+        Map<String, String> aliases = RuleMatcher.aliases(result.getRules(), rules, f.getService());
         Map<String, String> snippets = new LinkedHashMap<>();
         Set<String> storyRules = new LinkedHashSet<>();
+        List<String> awaiting = new ArrayList<>();
+        List<String> unverified = new ArrayList<>();
         for (DriftResult.Rule r : result.getRules()) {
-            String ruleKey = r.getKey();
+            String ruleKey = r.getKey() == null ? null : aliases.getOrDefault(r.getKey(), r.getKey());
             if (ruleKey == null || !ruleKey.matches(RULE_KEY) || r.getStatus() == null) {
+                continue;
+            }
+            if (r.getUnverifiedReason() != null) {
+                unverified.add(ruleKey);
                 continue;
             }
             ObjectNode rule = (ObjectNode) find(rules, ruleKey);
             switch (r.getStatus()) {
                 case DriftResult.Rule.ADDED, DriftResult.Rule.CHANGED -> {
                     if (rule == null) {
+                        // New to the ledger: it waits for the tech lead before checks rely on it (T27, T30).
                         rule = rules.addObject();
                         rule.put("key", ruleKey).put("statement", r.getStatement()).put("service", f.getService());
                         rule.putArray("services").add(f.getService());
-                        rule.put("story_key", key).put("status", "current").put("source", "merged_pr");
+                        rule.put("story_key", key).put("status", RuleMatcher.AWAITING).put("source", "merged_pr");
                         rule.putArray("timeline");
-                        timeline(rule, key, r.getStatement(), "current");
+                        timeline(rule, key, r.getStatement(), RuleMatcher.AWAITING);
+                        awaiting.add(ruleKey);
+                    } else if (RuleMatcher.AWAITING.equals(text(rule, "status"))) {
+                        timeline(rule, key, r.getStatement(), RuleMatcher.AWAITING);
+                        rule.put("statement", r.getStatement()).put("story_key", key);
+                        awaiting.add(ruleKey);
                     } else if (!same(r.getStatement(), text(rule, "statement")) || !"current".equals(text(rule, "status"))) {
                         timeline(rule, key, r.getStatement(), "current");
                         rule.put("statement", r.getStatement()).put("story_key", key).put("status", "current")
@@ -86,7 +100,8 @@ public final class LedgerUpdate {
                     codeRef(rule, f, r.getCodeRef());
                 }
                 case DriftResult.Rule.REMOVED -> {
-                    if (rule == null || !"current".equals(text(rule, "status"))) {
+                    if (rule == null || !("current".equals(text(rule, "status"))
+                            || RuleMatcher.AWAITING.equals(text(rule, "status")))) {
                         continue;
                     }
                     timeline(rule, key, text(rule, "statement"), "removed");
@@ -114,11 +129,13 @@ public final class LedgerUpdate {
                     .put("rule_key", drift.getRuleKey()).put("by", "@" + a.getBy()).put("reason", a.getReason())
                     .put("at", a.getAt()).put("commit", a.getCommit());
             accepted.add(entry);
-            ObjectNode rule = drift.getRuleKey() == null ? null : (ObjectNode) find(rules, drift.getRuleKey());
+            String driftRule = drift.getRuleKey() == null ? null : aliases.getOrDefault(drift.getRuleKey(), drift.getRuleKey());
+            entry.put("rule_key", driftRule);
+            ObjectNode rule = driftRule == null ? null : (ObjectNode) find(rules, driftRule);
             if (rule != null) {
                 rule.set("accepted_drift", JSON.createObjectNode().put("story_key", key)
                         .put("what", sentence(drift.getTitle())).put("by", "@" + a.getBy()).put("reason", a.getReason()));
-                acceptedRules.add(drift.getRuleKey());
+                acceptedRules.add(driftRule);
             }
         }
         List<String> open = DriftResult.DRIFT.equals(result.getVerdict())
@@ -191,7 +208,8 @@ public final class LedgerUpdate {
 
         // Files
         LedgerChangeDto.LedgerChangeDtoBuilder change = LedgerChangeDto.builder();
-        change.file(node, LedgerRenderer.story(story, f.getStoryDescription()));
+        change.file(node, LedgerRenderer.story(index, story, f.getStoryDescription()));
+        change.awaitingRules(awaiting).unverifiedRules(unverified);
         Set<String> touched = new LinkedHashSet<>(storyRules);
         touched.addAll(acceptedRules);
         for (String ruleKey : touched) {
@@ -275,7 +293,7 @@ public final class LedgerUpdate {
             }
         }
         for (JsonNode t : timeline) {
-            if ("current".equals(text(t, "status"))) {
+            if ("current".equals(text(t, "status")) || RuleMatcher.AWAITING.equals(text(t, "status"))) {
                 ((ObjectNode) t).put("status", "superseded");
             }
         }

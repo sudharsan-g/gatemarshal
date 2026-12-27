@@ -24,6 +24,10 @@ final class LedgerRenderer {
         body.add("");
         if ("removed".equals(text(rule, "status"))) {
             body.add("**Removed** (by [[" + text(rule, "story_key") + "]]). Last rule: " + text(rule, "statement"));
+        } else if (RuleMatcher.AWAITING.equals(text(rule, "status"))) {
+            body.add("**Awaiting confirmation** (from [[" + text(rule, "story_key") + "]]): " + text(rule, "statement"));
+            body.add("");
+            body.add("New to the ledger: drift checks use it once a tech lead confirms it.");
         } else {
             body.add("**Current rule** (" + text(rule, "status") + ", from [[" + text(rule, "story_key") + "]]): "
                     + text(rule, "statement"));
@@ -93,6 +97,22 @@ final class LedgerRenderer {
             body.add("- Sprint " + sprintOf(index, key.asString()) + ": [[" + key.asString() + "]] "
                     + (story == null ? "" : text(story, "summary")));
         }
+        List<String> waiting = new ArrayList<>();
+        for (JsonNode rule : index.path("rules")) {
+            boolean binds = false;
+            for (JsonNode s : rule.path("services")) {
+                binds |= s.asString().equals(name);
+            }
+            if (binds && RuleMatcher.AWAITING.equals(text(rule, "status"))) {
+                waiting.add("- [[" + text(rule, "key") + "]]: " + text(rule, "statement"));
+            }
+        }
+        if (!waiting.isEmpty()) {
+            body.add("");
+            body.add("## Awaiting confirmation");
+            body.add("");
+            body.addAll(waiting);
+        }
         List<String> accepted = new ArrayList<>();
         for (JsonNode key : service.path("stories")) {
             JsonNode story = find(index.path("stories"), key.asString());
@@ -110,7 +130,7 @@ final class LedgerRenderer {
         return String.join("\n", body) + "\n";
     }
 
-    static String story(JsonNode story, String storyText) {
+    static String story(JsonNode index, JsonNode story, String storyText) {
         List<String> body = new ArrayList<>();
         body.add("# " + text(story, "key") + ": " + nullToEmpty(text(story, "summary")));
         body.add("");
@@ -129,7 +149,9 @@ final class LedgerRenderer {
             body.add("- (none recorded)");
         }
         for (JsonNode key : story.path("rules")) {
-            body.add("- [[" + key.asString() + "]]");
+            JsonNode rule = find(index.path("rules"), key.asString());
+            body.add("- [[" + key.asString() + "]]"
+                    + (rule != null && RuleMatcher.AWAITING.equals(text(rule, "status")) ? " (awaiting confirmation)" : ""));
         }
         body.add("");
         body.add("## Story");

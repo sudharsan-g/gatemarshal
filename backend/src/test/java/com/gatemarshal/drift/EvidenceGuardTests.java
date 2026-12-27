@@ -63,6 +63,28 @@ class EvidenceGuardTests {
     }
 
     @Test
+    void rulesWithoutTheirCodeAreMarkedSoTheLedgerSkipsThem() {
+        String rules = """
+                {"verdict":"no_drift","summary":"s","story":{"key":"PAY-12","title":"t"},"drifts":[],"matches":[],"rules":[
+                 {"key":"contract.post_payments_returns_status","statement":"a","status":"changed","story_quote":null,
+                  "code_ref":{"file":"src/main/java/com/shopflow/payment/PaymentController.java","line_start":1,"line_end":1,
+                   "snippet":"return PaymentResult.of(payments.pay(order), order);"}},
+                 {"key":"payment.made_up","statement":"b","status":"added","story_quote":null,
+                  "code_ref":{"file":"src/main/java/com/shopflow/payment/PaymentController.java","line_start":3,"line_end":3,"snippet":"int limit = 7;"}},
+                 {"key":"payment.no_code","statement":"c","status":"added","story_quote":null,"code_ref":null},
+                 {"key":"payment.gone","statement":"d","status":"removed","story_quote":null,"code_ref":null}]}""";
+        var out = EvidenceGuard.apply(DriftResult.parse(rules), sources(STORY));
+        var checked = out.getResult().getRules();
+        assertThat(checked.get(0).getUnverifiedReason()).isNull();
+        assertThat(checked.get(0).getCodeRef().getLineStart()).isEqualTo(8);
+        assertThat(checked.get(1).getUnverifiedReason()).contains("not in");
+        assertThat(checked.get(2).getUnverifiedReason()).isEqualTo("the rule has no code reference");
+        assertThat(checked.get(3).getUnverifiedReason()).isNull();
+        assertThat(out.getUnverifiedRules()).isEqualTo(2);
+        assertThat(out.getSummary()).contains("2 rules without verified code");
+    }
+
+    @Test
     void realEvidenceIsKeptAndWrongLinesAreCorrected() {
         String snippet = "@PostMapping\npublic PaymentResult pay(@RequestBody Order order) {";
         var out = EvidenceGuard.apply(result("drift", false, drift("extra", null, snippet, 2, 3), ""), sources(STORY));

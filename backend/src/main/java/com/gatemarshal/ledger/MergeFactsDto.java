@@ -9,7 +9,7 @@ import lombok.Value;
 
 /** What GateMarshal knows about a merged PR when it records it in the ledger (T26). */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class MergeFactsDto {
     /** GitHub owner of the service repo, for code links. */
     String owner;

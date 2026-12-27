@@ -56,10 +56,13 @@ public final class EvidenceGuard {
         int droppedMatches;
         int correctedRefs;
         String verdictChange;
+        /** Rules whose code wasn't found: the ledger doesn't record them (T27). */
+        int unverifiedRules;
 
         public String getSummary() {
-            return String.format("guardrail: %d drifts verified, %d unverified, %d matches dropped, %d line refs corrected%s",
+            return String.format("guardrail: %d drifts verified, %d unverified, %d matches dropped, %d line refs corrected%s%s",
                     verifiedDrifts, unverifiedDrifts, droppedMatches, correctedRefs,
+                    unverifiedRules == 0 ? "" : ", " + unverifiedRules + " rules without verified code",
                     verdictChange == null ? "" : ", " + verdictChange);
         }
     }
@@ -110,6 +113,24 @@ public final class EvidenceGuard {
         root.set("drifts", kept);
         root.set("matches", matches);
 
+        // Rules go into the ledger on merge (T26), so their code must be where Claude says (T27).
+        int unverifiedRules = 0;
+        if (root.path("rules").isArray()) {
+            ArrayNode rules = root.arrayNode();
+            for (JsonNode rule : root.path("rules")) {
+                ObjectNode copy = (ObjectNode) rule.deepCopy();
+                JsonNode code = copy.path("code_ref");
+                String problem = code.isObject() ? codeProblem((ObjectNode) code, sources.getFiles(), corrected)
+                        : DriftResult.Rule.REMOVED.equals(text(copy, "status")) ? null : "the rule has no code reference";
+                if (problem != null) {
+                    copy.put("unverified_reason", problem);
+                    unverifiedRules++;
+                }
+                rules.add(copy);
+            }
+            root.set("rules", rules);
+        }
+
         String verdict = text(root, "verdict");
         String change = null;
         if (DriftResult.DRIFT.equals(verdict) && kept.isEmpty() && !unverified.isEmpty()) {
@@ -134,6 +155,7 @@ public final class EvidenceGuard {
                 .unverifiedDrifts(unverified.size())
                 .droppedMatches(dropped)
                 .correctedRefs(corrected[0])
+                .unverifiedRules(unverifiedRules)
                 .verdictChange(change)
                 .build();
     }

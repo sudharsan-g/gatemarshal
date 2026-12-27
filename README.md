@@ -103,9 +103,16 @@ When a checked PR merges into a service's `main`, GateMarshal commits it to `gat
 one commit per merge, e.g. `PAY-12: merged PR #11 (1 drift fixed, 1 accepted)`, and replies on the
 PR with the commit's link. The commit updates:
 
-- **Rules** as the merged code implements them (from the check's `rules`): new rules are added, a
-  changed rule supersedes its old statement in the timeline, a removed rule leaves the current rules.
-  The next check of any service bound by the rule reads the new version.
+- **Rules** as the merged code implements them (from the check's `rules`): a changed rule supersedes
+  its old statement in the timeline, a removed rule leaves the current rules, and the next check of
+  any service bound by the rule reads the new version. A rule whose code GateMarshal couldn't find at
+  the merged commit is not recorded.
+- **New rules wait for confirmation.** A rule the ledger doesn't have is recorded as *awaiting
+  confirmation*: it shows on the rule, story and service nodes, but drift checks use it only once a
+  tech lead confirms it. Claude doesn't always reuse ledger keys, so before calling a rule new,
+  GateMarshal matches it against the service's rules by key terms, statement and code file
+  (`payment.confirmation_transaction_id` is `confirmation.transaction_id`); a match keeps the
+  ledger's key. The PR reply lists the rules waiting for confirmation.
 - **The story node**: the story text from Jira, the rules, and the check: drifts fixed before the
   merge, drifts accepted (who, why, on which commit), drifts still open, and the release note.
 - **The service node**: head commit, current rules, story history, accepted drifts.

@@ -1,0 +1,115 @@
+package com.gatemarshal.ledger;
+
+import static com.gatemarshal.ledger.LedgerRenderer.text;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import com.gatemarshal.drift.AcceptCarryOver;
+import com.gatemarshal.drift.DriftResult;
+
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Finds the ledger rule a new-looking rule from Claude really is (T27). Claude is told to reuse
+ * ledger keys but sometimes names the same rule anew, e.g. {@code confirmation.transaction_id} on
+ * one run and {@code payment.confirmation_transaction_id} on the next. A rule matches when its key
+ * terms, statement and code file agree enough; when unsure it stays new, and new rules wait for
+ * the tech lead's confirmation, so a missed match is caught there.
+ */
+final class RuleMatcher {
+
+    static final String CURRENT = "current";
+    static final String AWAITING = "awaiting_confirmation";
+    private static final Set<String> AREA_WORDS = Set.of("contract", "rule", "rules");
+
+    private RuleMatcher() {
+    }
+
+    /** Claude's key to the ledger key it stands for, for each rule that matches one under another key. */
+    static Map<String, String> aliases(List<DriftResult.Rule> rules, JsonNode ledgerRules, String service) {
+        Set<String> known = new HashSet<>();
+        for (JsonNode rule : ledgerRules) {
+            known.add(text(rule, "key"));
+        }
+        Set<String> taken = rules.stream().map(DriftResult.Rule::getKey).filter(known::contains).collect(Collectors.toSet());
+        Map<String, String> aliases = new HashMap<>();
+        for (DriftResult.Rule rule : rules) {
+            if (rule.getKey() == null || known.contains(rule.getKey()) || DriftResult.Rule.REMOVED.equals(rule.getStatus())) {
+                continue;
+            }
+            String best = null;
+            double bestScore = 0;
+            for (JsonNode candidate : ledgerRules) {
+                String key = text(candidate, "key");
+                if (taken.contains(key) || !binds(candidate, service) || !live(candidate)) {
+                    continue;
+                }
+                double score = score(rule, candidate, service);
+                if (score > bestScore) {
+                    best = key;
+                    bestScore = score;
+                }
+            }
+            if (best != null) {
+                aliases.put(rule.getKey(), best);
+                taken.add(best);
+            }
+        }
+        return aliases;
+    }
+
+    /** 0 when not the same rule; higher is surer. */
+    static double score(DriftResult.Rule rule, JsonNode candidate, String service) {
+        double keys = jaccard(keyTerms(rule.getKey(), service), keyTerms(text(candidate, "key"), service));
+        double statements = AcceptCarryOver.wordOverlap(rule.getStatement(), text(candidate, "statement"));
+        boolean sameFile = rule.getCodeRef() != null && rule.getCodeRef().getFile() != null
+                && rule.getCodeRef().getFile().equals(text(candidate.path("code_ref"), "file"));
+        boolean same = keys >= 0.6 && (statements >= 0.25 || sameFile)
+                || statements >= 0.5 && sameFile
+                || statements >= 0.7;
+        return same ? keys + statements + (sameFile ? 0.5 : 0) : 0;
+    }
+
+    /** The words of a key that say what it governs: "payment.confirmation_transaction_id" is confirmation, transaction, id. */
+    static Set<String> keyTerms(String key, String service) {
+        if (key == null) {
+            return Set.of();
+        }
+        String area = service == null ? "" : service.toLowerCase(Locale.ROOT).replace("-service", "");
+        return Arrays.stream(key.toLowerCase(Locale.ROOT).split("[._\\-]+"))
+                .filter(t -> t.length() >= 2 && !t.equals(area) && !AREA_WORDS.contains(t))
+                .collect(Collectors.toSet());
+    }
+
+    private static double jaccard(Set<String> a, Set<String> b) {
+        if (a.isEmpty() || b.isEmpty()) {
+            return 0;
+        }
+        Set<String> both = new HashSet<>(a);
+        both.retainAll(b);
+        Set<String> all = new HashSet<>(a);
+        all.addAll(b);
+        return (double) both.size() / all.size();
+    }
+
+    private static boolean binds(JsonNode rule, String service) {
+        for (JsonNode s : rule.path("services")) {
+            if (s.asString().equals(service)) {
+                return true;
+            }
+        }
+        return service.equals(text(rule, "service"));
+    }
+
+    private static boolean live(JsonNode rule) {
+        String status = text(rule, "status");
+        return status == null || CURRENT.equals(status) || AWAITING.equals(status);
+    }
+}

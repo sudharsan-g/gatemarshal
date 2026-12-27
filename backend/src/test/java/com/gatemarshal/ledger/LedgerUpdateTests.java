@@ -136,18 +136,22 @@ class LedgerUpdateTests {
         assertThat(contract.path("timeline")).hasSize(1);
         assertThat(contract.path("code_ref").path("commit").asString()).isEqualTo(HEAD);
 
-        // The new rule, with the accepted drift on it, is a current rule GateMarshal sends to the next check.
+        // The new rules wait for the tech lead (T27): recorded, but not sent to checks yet.
         JsonNode txn = LedgerRenderer.find(index.path("rules"), "confirmation.transaction_id");
+        assertThat(txn.path("status").asString()).isEqualTo("awaiting_confirmation");
+        assertThat(change.getAwaitingRules()).containsExactly("confirmation.transaction_id", "confirmation.card_last4_only");
         assertThat(txn.path("accepted_drift").path("by").asString()).isEqualTo("@sganes14");
         assertThat(txn.path("code_ref").path("url").asString()).isEqualTo(
                 "https://github.com/sudharsan-g/payment-service/blob/" + HEAD + "/src/main/java/com/shopflow/payment/PaymentDetails.java#L7");
         assertThat(LedgerRenderer.find(index.path("rules"), "Not A Key")).isNull();
         List<LedgerRuleDto> rules = LedgerClient.parse(change.getFiles().get("ledger.json"), "payment-service");
-        assertThat(rules).extracting(LedgerRuleDto::getKey).contains("confirmation.transaction_id", "confirmation.card_last4_only");
+        assertThat(rules).extracting(LedgerRuleDto::getKey).contains("contract.post_payments_returns_status")
+                .doesNotContain("confirmation.transaction_id", "confirmation.card_last4_only");
 
         String storyNode = change.getFiles().get("stories/2027/sprint-08/PAY-12.md");
         assertThat(storyNode).startsWith("# PAY-12: Show payment details on the order confirmation page\n\n"
                 + "- Service: [[payment-service]] · Epic: PAY-5\n- Sprint 8 · Done · Merged; 1 drift fixed")
+                .contains("- [[contract.post_payments_returns_status]]\n- [[confirmation.transaction_id]] (awaiting confirmation)")
                 .contains("## Story\n\nOwner: Arjun Mehta.")
                 .contains("Merged as `abcdef1` on 2027-01-07. Last check: commit `9f1c2d3`, verdict drift.")
                 .contains("- Fixed before merge: Payment response changed in a way that breaks checkout")
@@ -155,13 +159,15 @@ class LedgerUpdateTests {
                 .contains("**Release note:** Payment details");
 
         assertThat(change.getFiles().get("rules/confirmation.transaction_id.md"))
-                .contains("**Current rule** (current, from [[PAY-12]]): A paid order gets a transaction ID")
+                .contains("**Awaiting confirmation** (from [[PAY-12]]): A paid order gets a transaction ID")
+                .contains("drift checks use it once a tech lead confirms it.")
                 .contains("```java\n        return \"txn-\" + orderId;\n```")
-                .contains("- Sprint 8, [[PAY-12]] (current):")
+                .contains("- Sprint 8, [[PAY-12]] (awaiting_confirmation):")
                 .contains("## Accepted drift\n\n[[PAY-12]]: Transaction ID is built from the order number, not taken from the payment. Accepted by @sganes14");
         String service = change.getFiles().get("services/payment-service.md");
         assertThat(service).contains("- Ledger built from main at `abcdef1`")
-                .contains("- [[confirmation.transaction_id]]: A paid order gets")
+                .doesNotContain("- [[confirmation.transaction_id]]: A paid order gets the")
+                .contains("## Awaiting confirmation\n\n- [[confirmation.transaction_id]]: A paid order gets a transaction ID")
                 .contains("- Sprint 8: [[PAY-12]] Show payment details on the order confirmation page")
                 .endsWith("## Accepted drifts\n\n- [[PAY-12]]: Transaction ID is built from the order number, not taken from the payment. Accepted by @sganes14: \"support finds payments by order number for now\"\n");
     }
@@ -202,6 +208,77 @@ class LedgerUpdateTests {
         assertThat(change.getFiles().get("rules/contract.post_payments_returns_status.md")).startsWith(
                 "# contract.post_payments_returns_status\n\n**Removed** (by [[PAY-12]]). Last rule: Contract between");
         assertThat(change.getMessage()).isEqualTo("PAY-12: merged PR #11 (1 drift fixed, 1 open at merge)");
+    }
+
+    @Test
+    void aRuleClaudeNamesAnewKeepsItsLedgerKey() {
+        // First merge: the transaction ID rule waits under Claude's key.
+        LedgerChangeDto first = LedgerUpdate.apply(fixture("ledger.json"), facts(pay12(true)), LedgerUpdateTests::current);
+        // A later PAY-13 merge reports it as payment.confirmation_transaction_id, reworded.
+        String renamed = PAY12_RESULT.replace("\"key\":\"confirmation.transaction_id\"", "\"key\":\"payment.confirmation_transaction_id\"")
+                .replace("\"rule_key\":\"confirmation.transaction_id\"", "\"rule_key\":\"payment.confirmation_transaction_id\"")
+                .replace("A paid order gets a transaction ID made of \\\"txn-\\\" plus the order number.",
+                        "When a payment is PAID, the transaction ID is \\\"txn-\\\" plus the order number.")
+                .replace("\"status\":\"added\",\n               \"story_quote\":\"The confirmation page", "\"status\":\"changed\",\n               \"story_quote\":\"The confirmation page");
+        assertThat(renamed).contains("payment.confirmation_transaction_id").contains("When a payment is PAID");
+        DriftCheckState later = pay12(true).toBuilder().storyKey("PAY-13").result(DriftResult.parse(renamed)).build();
+        MergeFactsDto facts = facts(later).toBuilder().pullRequestNumber(15).mergeCommitSha("fedcba9000").build();
+        LedgerChangeDto second = LedgerUpdate.apply(first.getFiles().get("ledger.json"), facts, LedgerUpdateTests::current);
+
+        JsonNode index = JSON.readTree(second.getFiles().get("ledger.json"));
+        assertThat(LedgerRenderer.find(index.path("rules"), "payment.confirmation_transaction_id")).isNull();
+        JsonNode txn = LedgerRenderer.find(index.path("rules"), "confirmation.transaction_id");
+        assertThat(txn.path("statement").asString()).startsWith("When a payment is PAID");
+        assertThat(txn.path("timeline")).hasSize(2);
+        assertThat(txn.path("timeline").get(0).path("status").asString()).isEqualTo("superseded");
+        assertThat(txn.path("accepted_drift").path("story_key").asString()).isEqualTo("PAY-13");
+        assertThat(LedgerRenderer.find(index.path("stories"), "PAY-13").path("accepted_drifts").get(0).path("rule_key").asString())
+                .isEqualTo("confirmation.transaction_id");
+    }
+
+    @Test
+    void anExistingCurrentRuleUnderANewKeyIsChangedNotDuplicated() {
+        String retries = """
+                {"verdict":"no_drift","summary":"s","drifts":[],"matches":[],"rules":[
+                 {"key":"payment.retry_limit","statement":"A failed payment is tried at most 4 times in total, gateway timeouts included.",
+                  "status":"changed","story_quote":null,
+                  "code_ref":{"file":"src/main/java/com/shopflow/payment/PaymentService.java","line_start":11,"line_end":11,"snippet":"    static final int MAX_ATTEMPTS = 4;"}}]}""";
+        DriftCheckState state = DriftCheckState.builder().headSha(HEAD).storyKey("PAY-13").result(DriftResult.parse(retries)).build();
+        LedgerChangeDto change = LedgerUpdate.apply(fixture("ledger.json"), facts(state), LedgerUpdateTests::current);
+        JsonNode index = JSON.readTree(change.getFiles().get("ledger.json"));
+        assertThat(LedgerRenderer.find(index.path("rules"), "payment.retry_limit")).isNull();
+        JsonNode rule = LedgerRenderer.find(index.path("rules"), "payment.max_attempts");
+        assertThat(rule.path("statement").asString()).contains("at most 4 times");
+        assertThat(rule.path("status").asString()).isEqualTo("current");
+        assertThat(change.getAwaitingRules()).isEmpty();
+        assertThat(change.getFiles().get("rules/payment.max_attempts.md")).contains("- Sprint 6, [[PAY-9]] (superseded)")
+                .contains("- Sprint 8, [[PAY-13]] (current): A failed payment is tried at most 4 times");
+    }
+
+    @Test
+    void aRuleWhoseCodeWasNotFoundIsNotRecorded() {
+        String unverified = PAY12_RESULT.replace("\"key\":\"confirmation.card_last4_only\",",
+                "\"key\":\"confirmation.card_last4_only\",\"unverified_reason\":\"the quoted code is not in PaymentDetails.java at this commit\",");
+        assertThat(unverified).contains("unverified_reason");
+        DriftCheckState state = pay12(true).toBuilder().result(DriftResult.parse(unverified)).build();
+        LedgerChangeDto change = LedgerUpdate.apply(fixture("ledger.json"), facts(state), LedgerUpdateTests::current);
+        assertThat(change.getUnverifiedRules()).containsExactly("confirmation.card_last4_only");
+        assertThat(change.getFiles()).doesNotContainKey("rules/confirmation.card_last4_only.md");
+        assertThat(LedgerWriter.notes(change)).isEqualTo("\n\nNew rules waiting for a tech lead to confirm them: "
+                + "`confirmation.transaction_id`. Drift checks use them once confirmed.\n\nNot recorded, because their code "
+                + "wasn't found at the merged commit: `confirmation.card_last4_only`.");
+    }
+
+    @Test
+    void differentRulesInTheSameFileAreNotMerged() {
+        JsonNode index = JSON.readTree(fixture("ledger.json"));
+        String backoff = """
+                {"rules":[{"key":"payment.gateway_wait","statement":"Before retrying a declined card the customer is asked to confirm the card.",
+                  "status":"added","story_quote":null,
+                  "code_ref":{"file":"src/main/java/com/shopflow/payment/PaymentService.java","line_start":30,"line_end":30,"snippet":"x"}}]}""";
+        assertThat(RuleMatcher.aliases(DriftResult.parse(backoff).getRules(), index.path("rules"), "payment-service")).isEmpty();
+        assertThat(RuleMatcher.keyTerms("payment.confirmation_transaction_id", "payment-service"))
+                .containsExactlyInAnyOrder("confirmation", "transaction", "id");
     }
 
     @Test

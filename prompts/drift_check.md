@@ -91,8 +91,11 @@ there is none; `needs_clarification` and `no_story` as above. `summary` is one s
 check title, naming the most important finding.
 
 **Rules.** List the business rules the PR touches, as the code implements them after the merge.
-Reuse the ledger `key` when the rule already exists; otherwise make a short lower-case dotted key
-such as `refund.window_days`.
+Reuse the ledger `key` when the rule already exists, even if you would word it differently: a
+rule in `<ledger_rules>` about the same behaviour (the same limit, field, status or contract) is
+that rule, `changed` if the PR changes it. Never make a second key for it. Only a rule the ledger
+doesn't have gets a new key: short, lower-case and dotted, starting with the service's area, such
+as `refund.window_days`, and naming what it governs, not the story.
 
 **Release note.** One to three sentences on what changes for customers or the business if the PR
 ships as it is, mentioning any unresolved drift.

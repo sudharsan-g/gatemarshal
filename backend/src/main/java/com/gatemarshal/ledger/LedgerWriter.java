@@ -94,7 +94,7 @@ public class LedgerWriter {
                 String sha = github.commitFiles(ledger, branch, parent, change.getFiles(), change.getMessage());
                 String url = "https://github.com/" + ledgerRepo + "/commit/" + sha;
                 github.postPullRequestComment(repo, e.getNumber(), "Recorded in the ledger: [" + change.getMessage() + "]("
-                        + url + ")");
+                        + url + ")" + notes(change));
                 log.info("{}: recorded in {} as {} '{}' ({} files)", where, ledgerRepo, shortSha(sha), change.getMessage(),
                         change.getFiles().size());
                 return;
@@ -105,6 +105,22 @@ public class LedgerWriter {
                 log.info("{}: the ledger moved on while recording (attempt {}), trying again", where, attempt);
             }
         }
+    }
+
+    /** What the reply adds about rules: new ones to confirm, and ones not recorded (T27). */
+    static String notes(LedgerChangeDto change) {
+        StringBuilder notes = new StringBuilder();
+        if (!change.getAwaitingRules().isEmpty()) {
+            notes.append("\n\nNew rules waiting for a tech lead to confirm them: ")
+                    .append(String.join(", ", change.getAwaitingRules().stream().map(k -> "`" + k + "`").toList()))
+                    .append(". Drift checks use them once confirmed.");
+        }
+        if (!change.getUnverifiedRules().isEmpty()) {
+            notes.append("\n\nNot recorded, because their code wasn't found at the merged commit: ")
+                    .append(String.join(", ", change.getUnverifiedRules().stream().map(k -> "`" + k + "`").toList()))
+                    .append('.');
+        }
+        return notes.toString();
     }
 
     private MergeFactsDto facts(PullRequestEventDto e, DriftCheckState state) {

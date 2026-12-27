@@ -140,6 +140,11 @@ public class DriftResult {
         public CodeRef getCodeRef() {
             return CodeRef.of(node.path("code_ref"));
         }
+
+        /** Set by the guardrail (T27) when the rule's code isn't where Claude said; null when it was found. */
+        public String getUnverifiedReason() {
+            return text(node, "unverified_reason");
+        }
     }
 
     /** A place where the code does what the story asks. */

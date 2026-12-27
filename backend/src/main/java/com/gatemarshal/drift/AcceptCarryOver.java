@@ -119,6 +119,11 @@ public final class AcceptCarryOver {
                 && a.getCodeRef().getFile().equals(b.getCodeRef().getFile());
     }
 
+    /** Shared words over all words of two texts, ignoring case, punctuation, short and common words. */
+    public static double wordOverlap(String a, String b) {
+        return overlap(normalize(a), normalize(b));
+    }
+
     private static String normalize(String s) {
         return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
     }
