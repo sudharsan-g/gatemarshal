@@ -50,6 +50,7 @@ class DriftCheckHandlerTests {
     private ContextBuilder contextBuilder;
     private DriftCheckHandler handler;
     private com.gatemarshal.approval.ApprovalService approvals;
+    private com.gatemarshal.ledger.LedgerWriter ledgerWriter;
 
     @BeforeEach
     void setUp() {
@@ -60,11 +61,12 @@ class DriftCheckHandlerTests {
         tracker = mock(TrackerClient.class);
         contextBuilder = mock(ContextBuilder.class);
         approvals = mock(com.gatemarshal.approval.ApprovalService.class);
+        ledgerWriter = mock(com.gatemarshal.ledger.LedgerWriter.class);
         when(tracker.getDescription()).thenReturn("Jira (https://shop.atlassian.test)");
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         handler = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
                 new SampleDriftChecker("prompts/samples"), new BaseBranchPolicy("demo/without-gatemarshal"), tracker, contextBuilder,
-                new DriftStateCodec("test-secret"), approvals);
+                new DriftStateCodec("test-secret"), approvals, ledgerWriter);
     }
 
     private static PullRequestEventDto.PullRequestEventDtoBuilder pr(String title) {
@@ -199,7 +201,7 @@ class DriftCheckHandlerTests {
         when(failing.check(any())).thenThrow(new ClaudeException("Claude gave no usable answer after 2 attempts: stop reason refusal"));
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                failing, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals);
+                failing, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter);
 
         withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 
@@ -219,7 +221,7 @@ class DriftCheckHandlerTests {
                 .diff("the diff").changedFiles("the files").ledgerRules("[]").build());
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals);
+                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter);
 
         withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 
@@ -247,7 +249,7 @@ class DriftCheckHandlerTests {
                 .fileContent(file, "class PaymentService {\n    static final int MAX_ATTEMPTS = 3;\n}\n").build());
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals);
+                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter);
 
         withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 

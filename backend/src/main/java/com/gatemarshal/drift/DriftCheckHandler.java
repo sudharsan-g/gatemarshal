@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 import com.gatemarshal.approval.ApprovalService;
+import com.gatemarshal.ledger.LedgerWriter;
 import com.gatemarshal.github.api.GitHubAppJwtFactory;
 import com.gatemarshal.github.api.GitHubClient;
 import com.gatemarshal.github.dto.ActorDto;
@@ -51,10 +52,12 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final ContextBuilder contextBuilder;
     private final DriftStateCodec stateCodec;
     private final ApprovalService approvals;
+    private final LedgerWriter ledgerWriter;
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
             StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker,
-            ContextBuilder contextBuilder, DriftStateCodec stateCodec, ApprovalService approvals) {
+            ContextBuilder contextBuilder, DriftStateCodec stateCodec, ApprovalService approvals,
+            LedgerWriter ledgerWriter) {
         this.github = github;
         this.appCredentials = appCredentials;
         this.storyIds = storyIds;
@@ -65,6 +68,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         this.contextBuilder = contextBuilder;
         this.stateCodec = stateCodec;
         this.approvals = approvals;
+        this.ledgerWriter = ledgerWriter;
     }
 
     @Override
@@ -206,6 +210,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                         : null)
                 .result(checked)
                 .acceptances(carried)
+                .fixedDrifts(AcceptCarryOver.fixed(previous.orElse(null), story.getStoryKey(), checked))
                 .build();
         CheckRunRequestDto completed = DriftReport.checkRun(state, pr.getRepo(), pr.getNumber());
         github.updateCheckRun(pr.getRepo(), checkRunId, completed);
@@ -303,8 +308,12 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
 
     @Override
     public void onPullRequestMerged(PullRequestEventDto e) {
-        log.info("Would record merge of {}#{} ({}) in the ledger",
-                e.getRepo().getFullName(), e.getNumber(), e.getMergeCommitSha());
+        log.info("Merged: {}#{} as {}", e.getRepo().getFullName(), e.getNumber(), e.getMergeCommitSha());
+        if (!appCredentials.isConfigured()) {
+            log.info("GitHub App not configured: merge not recorded in the ledger");
+            return;
+        }
+        ledgerWriter.onMerged(e);
     }
 
     @Override

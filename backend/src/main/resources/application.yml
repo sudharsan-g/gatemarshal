@@ -57,6 +57,8 @@ gatemarshal:
     # owner/name of the ledger repo; its ledger.json lists the current rules (T17 reads them).
     repo: ${LEDGER_REPO:}
     branch: ${LEDGER_BRANCH:main}
+    # GateMarshal commits a PR to the ledger when it merges into this branch of its service (T26).
+    record-merges-into: ${LEDGER_RECORD_MERGES_INTO:main}
   context:
     # Budget for what is sent to Claude per check (T17), in characters (about 4 per token).
     max-diff-chars: ${GATEMARSHAL_CONTEXT_MAX_DIFF_CHARS:120000}

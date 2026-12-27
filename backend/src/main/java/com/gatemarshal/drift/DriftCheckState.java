@@ -39,6 +39,9 @@ public class DriftCheckState {
     DriftResult result;
     @Singular
     List<Acceptance> acceptances;
+    /** Titles of drifts an earlier check of this PR found and a later push fixed (T24), for the ledger (T26). */
+    @Singular
+    List<String> fixedDrifts;
 
     /** One accepted drift. {@code drift} is its number in the comment, from 1. */
     @Value
@@ -97,6 +100,8 @@ public class DriftCheckState {
             node.put("ambiguous_note", ambiguousNote);
         }
         node.set("result", result.getRoot());
+        ArrayNode fixed = node.putArray("fixed");
+        fixedDrifts.forEach(fixed::add);
         ArrayNode accepted = node.putArray("accepted");
         for (Acceptance a : acceptances) {
             accepted.addObject().put("drift", a.getDrift()).put("title", a.getTitle()).put("by", a.getBy())
@@ -131,6 +136,9 @@ public class DriftCheckState {
                     .checkerDescription(node.path("checker").asString(null))
                     .ambiguousNote(node.path("ambiguous_note").asString(null))
                     .result(new DriftResult(node.path("result")));
+            for (JsonNode f : node.path("fixed")) {
+                state.fixedDrift(f.asString());
+            }
             for (JsonNode a : node.path("accepted")) {
                 state.acceptance(Acceptance.builder().drift(a.path("drift").asInt()).title(a.path("title").asString(null))
                         .by(a.path("by").asString(null)).reason(a.path("reason").asString(null))

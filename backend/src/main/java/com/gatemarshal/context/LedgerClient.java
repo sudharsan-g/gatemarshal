@@ -112,7 +112,7 @@ public class LedgerClient {
         return index;
     }
 
-    static List<LedgerRuleDto> parse(String ledgerJson, String service) {
+    public static List<LedgerRuleDto> parse(String ledgerJson, String service) {
         List<LedgerRuleDto> rules = new ArrayList<>();
         for (JsonNode rule : JSON.readTree(ledgerJson).path("rules")) {
             String status = text(rule, "status");

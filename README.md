@@ -97,6 +97,23 @@ the commit it was accepted on. A drift that was fixed is gone with its accept; w
 can't tell, it doesn't carry the accept and the reviewer accepts again. To start a PR over with no
 accepts, delete GateMarshal's comment on it and **Re-run** the check.
 
+## Recording merges in the ledger
+
+When a checked PR merges into a service's `main`, GateMarshal commits it to `gatemarshal-ledger`,
+one commit per merge, e.g. `PAY-12: merged PR #11 (1 drift fixed, 1 accepted)`, and replies on the
+PR with the commit's link. The commit updates:
+
+- **Rules** as the merged code implements them (from the check's `rules`): new rules are added, a
+  changed rule supersedes its old statement in the timeline, a removed rule leaves the current rules.
+  The next check of any service bound by the rule reads the new version.
+- **The story node**: the story text from Jira, the rules, and the check: drifts fixed before the
+  merge, drifts accepted (who, why, on which commit), drifts still open, and the release note.
+- **The service node**: head commit, current rules, story history, accepted drifts.
+
+Only the PR's last check counts, so a merge of a commit GateMarshal didn't check is not recorded
+(the PR reply says so). PRs without a story are not recorded. A redelivered webhook doesn't record
+twice. The files keep the format `scripts/seed_ledger.py` seeded, so the history shows only what changed.
+
 ## Working agreement
 
 - Branch per task, named after its plan ID: `t12-webhook-endpoint`. Open a pull request to `main`; CI must be green.

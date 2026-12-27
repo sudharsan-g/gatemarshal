@@ -50,6 +50,21 @@ class AcceptCarryOverTests {
     }
 
     @Test
+    void theDemoPushCountsTheContractDriftAsFixed() {
+        String reworded = TXN_ID.replace("Transaction ID is just the order number with a prefix",
+                "Transaction ID is built from the order number");
+        DriftCheckState before = accepted(result(CONTRACT, TXN_ID), 2);
+        List<String> fixed = AcceptCarryOver.fixed(before, "PAY-12", result(reworded));
+        assertThat(fixed).containsExactly("Payment response changed in a way that breaks checkout");
+        // A later re-run keeps it fixed; if the drift comes back, it is open again.
+        DriftCheckState after = before.toBuilder().result(result(reworded)).clearAcceptances().fixedDrifts(fixed).build();
+        assertThat(AcceptCarryOver.fixed(after, "PAY-12", result(reworded))).containsExactly(
+                "Payment response changed in a way that breaks checkout");
+        assertThat(AcceptCarryOver.fixed(after, "PAY-12", result(reworded, CONTRACT))).isEmpty();
+        assertThat(AcceptCarryOver.fixed(before, "PAY-13", result(reworded))).isEmpty();
+    }
+
+    @Test
     void aRerunWithTheSameDriftsKeepsTheAcceptsWhereverTheyMove() {
         List<DriftCheckState.Acceptance> carried = AcceptCarryOver.carry(accepted(result(CONTRACT, TXN_ID), 2), "PAY-12",
                 result(TXN_ID, CONTRACT));

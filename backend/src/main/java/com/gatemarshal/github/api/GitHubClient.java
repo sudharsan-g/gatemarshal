@@ -121,6 +121,31 @@ public class GitHubClient {
     }
 
     /**
+     * Commits {@code files} (path to new text) on top of {@code parent}, the commit {@code branch}
+     * points to, and moves the branch to the new commit. Fails with HTTP 422 when the branch has
+     * moved on since {@code parent} (someone else committed): the caller reads again and retries.
+     *
+     * @return the new commit's SHA
+     */
+    public String commitFiles(RepoRefDto repo, String branch, String parent, java.util.Map<String, String> files,
+            String message) {
+        String baseTree = text(JSON.readTree(get(repo, path(repo, "git", "commits", parent), null)).path("tree"), "sha");
+        ObjectNode tree = JSON.createObjectNode().put("base_tree", baseTree);
+        tools.jackson.databind.node.ArrayNode entries = tree.putArray("tree");
+        files.forEach((file, content) -> entries.addObject().put("path", file).put("mode", "100644").put("type", "blob")
+                .put("content", content));
+        String treeSha = text(JSON.readTree(send(repo, HttpMethod.POST, path(repo, "git", "trees"), tree)), "sha");
+        ObjectNode commit = JSON.createObjectNode().put("message", message).put("tree", treeSha);
+        commit.putArray("parents").add(parent);
+        String commitSha = text(JSON.readTree(send(repo, HttpMethod.POST, path(repo, "git", "commits"), commit)), "sha");
+        List<String> ref = new ArrayList<>(List.of("git", "refs", "heads"));
+        ref.addAll(List.of(branch.split("/")));
+        send(repo, HttpMethod.PATCH, path(repo, ref.toArray(String[]::new)),
+                JSON.createObjectNode().put("sha", commitSha).put("force", false));
+        return commitSha;
+    }
+
+    /**
      * Files changed from {@code base} to {@code head} (three-dot: since their merge base), in the
      * same shape as a PR's files. GitHub lists at most 300 files here.
      */

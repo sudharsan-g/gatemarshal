@@ -92,8 +92,54 @@ public class DriftResult {
         return List.copyOf(list);
     }
 
+    /** The business rules the PR touches, as the code implements them after the merge. */
+    public List<Rule> getRules() {
+        List<Rule> rules = new ArrayList<>();
+        for (JsonNode r : root.path("rules")) {
+            rules.add(new Rule(r));
+        }
+        return List.copyOf(rules);
+    }
+
     public String getReleaseNote() {
         return text(root, "release_note");
+    }
+
+    /** A business rule as the code implements it after the merge, and what the PR did to it. */
+    public static class Rule {
+
+        public static final String ADDED = "added";
+        public static final String CHANGED = "changed";
+        public static final String REMOVED = "removed";
+        public static final String UNCHANGED = "unchanged";
+
+        private final JsonNode node;
+
+        Rule(JsonNode node) {
+            this.node = node;
+        }
+
+        public String getKey() {
+            return text(node, "key");
+        }
+
+        public String getStatement() {
+            return text(node, "statement");
+        }
+
+        /** "added", "changed", "removed" or "unchanged". */
+        public String getStatus() {
+            return text(node, "status");
+        }
+
+        public String getStoryQuote() {
+            return text(node, "story_quote");
+        }
+
+        /** Null when the rule was removed. */
+        public CodeRef getCodeRef() {
+            return CodeRef.of(node.path("code_ref"));
+        }
     }
 
     /** A place where the code does what the story asks. */

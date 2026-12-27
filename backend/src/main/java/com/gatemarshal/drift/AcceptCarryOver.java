@@ -56,6 +56,33 @@ public final class AcceptCarryOver {
     }
 
     /**
+     * Titles of drifts fixed so far: those fixed before that are still gone, plus drifts of
+     * {@code previous} with no counterpart in {@code next}. A drift that comes back is open again.
+     */
+    public static List<String> fixed(DriftCheckState previous, String storyKey, DriftResult next) {
+        List<String> fixed = new ArrayList<>();
+        if (previous == null || storyKey == null || !storyKey.equalsIgnoreCase(previous.getStoryKey())) {
+            return fixed;
+        }
+        List<DriftResult.Drift> newDrifts = next.getDrifts();
+        for (String title : previous.getFixedDrifts()) {
+            boolean back = newDrifts.stream().anyMatch(d -> overlap(normalize(title), normalize(d.getTitle())) >= 0.5);
+            if (!back && !fixed.contains(title)) {
+                fixed.add(title);
+            }
+        }
+        if (DriftResult.DRIFT.equals(previous.getResult().getVerdict())) {
+            for (DriftResult.Drift old : previous.getDrifts()) {
+                boolean stillThere = newDrifts.stream().anyMatch(d -> sameness(old, d) > 0);
+                if (!stillThere && old.getTitle() != null && !fixed.contains(old.getTitle())) {
+                    fixed.add(old.getTitle());
+                }
+            }
+        }
+        return fixed;
+    }
+
+    /**
      * 0 when the drifts are not the same one; higher is more sure. The same rule key is the surest
      * sign. Claude also makes up rule keys for rules the ledger doesn't have yet, so different keys
      * don't rule a match out; they only ask for more than similar titles.
