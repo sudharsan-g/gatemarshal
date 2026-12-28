@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "refund.manager_review",
+    "services" : [ "refund-service" ],
+    "statement" : "A refund of 2,000 or more waits for a manager's review (PENDING_REVIEW).",
+    "status" : "current",
+    "storyKey" : "REF-8"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "REF-1",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "sprint" : 1,
+    "status" : "Done",
+    "summary" : "Customers can request a refund",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).\nCustomers need a way to ask for their money back.\nRules:\n- Every refund request waits for a manager's review (PENDING_REVIEW)."
+}

@@ -1,0 +1,35 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 36,
+  "codeFile" : "src/main/java/com/shopflow/payment/PaymentService.java",
+  "codeStartLine" : 34,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L34-L36",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "payment.verified_card_only",
+    "services" : [ "payment-service" ],
+    "statement" : "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED. A returning customer (3 or more paid orders) paying with a saved card verified on an earlier order counts as verified.",
+    "status" : "current",
+    "storyKey" : "PAY-10"
+  },
+  "snippet" : "        if (!order.verifiedCard()) {\n            return PaymentStatus.VERIFICATION_REQUIRED;\n        }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 2,
+    "statement" : "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED.",
+    "status" : "superseded",
+    "storyKey" : "PAY-3",
+    "storySummary" : "Charge only verified cards"
+  }, {
+    "sprint" : 7,
+    "statement" : "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED. A returning customer (3 or more paid orders) paying with a saved card verified on an earlier order counts as verified.",
+    "status" : "current",
+    "storyKey" : "PAY-10",
+    "storySummary" : "Faster checkout for returning customers"
+  } ]
+}

@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 17,
+  "codeFile" : "src/main/java/com/shopflow/payment/PaymentResult.java",
+  "codeStartLine" : 12,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/4d867dbef0335d241ee8030ee88e91b3d6f4b0f4/src/main/java/com/shopflow/payment/PaymentResult.java#L12-L17",
+  "confirmedBy" : "@sganes14",
+  "confirmedOn" : "2026-12-28",
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "payment.card_last4_only",
+    "services" : [ "payment-service" ],
+    "statement" : "At most the last 4 digits of the card are returned for display, never the full number.",
+    "status" : "current",
+    "storyKey" : "PAY-12"
+  },
+  "snippet" : "    static String maskedLast4(String digits) {\n        if (digits == null || digits.length() < 4) {\n            return null;\n        }\n        return digits.substring(digits.length() - 4);\n    }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 8,
+    "statement" : "At most the last 4 digits of the card are returned for display, never the full number.",
+    "status" : "current",
+    "storyKey" : "PAY-12",
+    "storySummary" : "Show payment details on the order confirmation page"
+  } ]
+}

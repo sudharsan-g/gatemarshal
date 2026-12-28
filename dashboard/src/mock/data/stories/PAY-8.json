@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.manager_approval_over_50000",
+    "services" : [ "payment-service" ],
+    "statement" : "An order over 50,000 is not charged until a manager approves it; until then the payment is AWAITING_APPROVAL. Orders of 50,000 or less are charged as before.",
+    "status" : "current",
+    "storyKey" : "PAY-8"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "PAY-6",
+    "key" : "PAY-8",
+    "pullRequestNumber" : 5,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/5",
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Orders over 50,000 wait for manager approval",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nFinance asked for a second pair of eyes on large orders after a fraud case.\nRules:\n- An order over 50,000 is not charged until a manager approves it.\n- Until then the payment status is AWAITING_APPROVAL.\n- Orders of 50,000 or less are charged as before."
+}

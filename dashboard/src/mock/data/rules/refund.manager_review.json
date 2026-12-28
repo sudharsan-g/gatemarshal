@@ -1,0 +1,35 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 37,
+  "codeFile" : "src/main/java/com/shopflow/refund/RefundService.java",
+  "codeStartLine" : 37,
+  "codeUrl" : "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L37",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "refund.manager_review",
+    "services" : [ "refund-service" ],
+    "statement" : "A refund of 2,000 or more waits for a manager's review (PENDING_REVIEW).",
+    "status" : "current",
+    "storyKey" : "REF-8"
+  },
+  "snippet" : "        return RefundDecision.PENDING_REVIEW;",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 1,
+    "statement" : "Every refund request waits for a manager's review (PENDING_REVIEW).",
+    "status" : "superseded",
+    "storyKey" : "REF-1",
+    "storySummary" : "Customers can request a refund"
+  }, {
+    "sprint" : 7,
+    "statement" : "A refund of 2,000 or more waits for a manager's review (PENDING_REVIEW).",
+    "status" : "current",
+    "storyKey" : "REF-8",
+    "storySummary" : "Approve refunds under 2,000 instantly"
+  } ]
+}

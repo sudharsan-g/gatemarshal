@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "refund.reason_required",
+    "services" : [ "refund-service" ],
+    "statement" : "Every refund request has a reason (DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER), and OTHER needs a note; otherwise it is REJECTED_MISSING_REASON.",
+    "status" : "current",
+    "storyKey" : "REF-6"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "REF-4",
+    "key" : "REF-6",
+    "pullRequestNumber" : 3,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/refund-service/pull/3",
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Require a reason code for every refund",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).\nSupport wants to see why customers return things.\nRules:\n- Every refund request has a reason: DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER.\n- A request with reason OTHER must include a note.\n- Requests without a reason, or OTHER without a note, are rejected with REJECTED_MISSING_REASON."
+}

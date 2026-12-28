@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 50,
+  "codeFile" : "src/main/java/com/shopflow/payment/PaymentService.java",
+  "codeStartLine" : 45,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L45-L50",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "payment.timeout_backoff",
+    "services" : [ "payment-service" ],
+    "statement" : "When the gateway times out, the next attempt waits: 1 second, then double each time.",
+    "status" : "current",
+    "storyKey" : "PAY-9"
+  },
+  "snippet" : "            } catch (GatewayTimeoutException e) {\n                reason = FailureReason.TIMEOUT;\n                if (attempt < MAX_ATTEMPTS) {\n                    backoff.pause(wait); // 1 s before the 2nd attempt, 2 s before the 3rd\n                    wait = wait.multipliedBy(2);\n                }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 6,
+    "statement" : "When the gateway times out, the next attempt waits: 1 second, then double each time.",
+    "status" : "current",
+    "storyKey" : "PAY-9",
+    "storySummary" : "Back off on payment gateway timeouts"
+  } ]
+}

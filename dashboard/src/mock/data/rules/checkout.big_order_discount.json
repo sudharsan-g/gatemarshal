@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 56,
+  "codeFile" : "src/main/java/com/shopflow/checkout/CheckoutService.java",
+  "codeStartLine" : 54,
+  "codeUrl" : "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L54-L56",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "checkout.big_order_discount",
+    "services" : [ "checkout-service" ],
+    "statement" : "An order with a subtotal above 5,000 gets 10% off; orders of 5,000 or less get no big-order discount.",
+    "status" : "current",
+    "storyKey" : "CHK-3"
+  },
+  "snippet" : "        if (req.subtotal().compareTo(BIG_ORDER) > 0) {\n            rate = rate.add(BIG_ORDER_RATE);\n        }",
+  "source" : "baseline",
+  "timeline" : [ {
+    "sprint" : 3,
+    "statement" : "An order with a subtotal above 5,000 gets 10% off; orders of 5,000 or less get no big-order discount.",
+    "status" : "current",
+    "storyKey" : "CHK-3",
+    "storySummary" : "10% off big orders"
+  } ]
+}

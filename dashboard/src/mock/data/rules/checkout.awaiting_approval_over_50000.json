@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 37,
+  "codeFile" : "src/main/java/com/shopflow/checkout/CheckoutService.java",
+  "codeStartLine" : 35,
+  "codeUrl" : "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L35-L37",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "checkout.awaiting_approval_over_50000",
+    "services" : [ "checkout-service" ],
+    "statement" : "An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of being charged and confirmed.",
+    "status" : "current",
+    "storyKey" : "CHK-6"
+  },
+  "snippet" : "        if (total.compareTo(APPROVAL_THRESHOLD) > 0) {\n            return new CheckoutResult(OrderStatus.AWAITING_APPROVAL, discount, total, orderId);\n        }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 6,
+    "statement" : "An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of being charged and confirmed.",
+    "status" : "current",
+    "storyKey" : "CHK-6",
+    "storySummary" : "Show 'awaiting approval' for orders over 50,000"
+  } ]
+}

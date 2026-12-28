@@ -1,0 +1,41 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 11,
+  "codeFile" : "src/main/java/com/shopflow/payment/PaymentService.java",
+  "codeStartLine" : 11,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L11",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "payment.max_attempts",
+    "services" : [ "payment-service" ],
+    "statement" : "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+    "status" : "current",
+    "storyKey" : "PAY-9"
+  },
+  "snippet" : "    static final int MAX_ATTEMPTS = 3;",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 4,
+    "statement" : "A failed charge is tried again, up to 5 attempts in total; if all fail the payment is FAILED.",
+    "status" : "superseded",
+    "storyKey" : "PAY-4",
+    "storySummary" : "Retry failed charges"
+  }, {
+    "sprint" : 6,
+    "statement" : "A failed payment is tried at most 3 times in total.",
+    "status" : "superseded",
+    "storyKey" : "PAY-7",
+    "storySummary" : "Limit payment retries to 3"
+  }, {
+    "sprint" : 6,
+    "statement" : "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+    "status" : "current",
+    "storyKey" : "PAY-9",
+    "storySummary" : "Back off on payment gateway timeouts"
+  } ]
+}

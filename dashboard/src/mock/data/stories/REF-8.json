@@ -1,0 +1,37 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "refund.instant_under_2000",
+    "services" : [ "refund-service", "payment-service" ],
+    "statement" : "A refund under 2,000 that passes the reason and 30-day checks is approved at once (APPROVED_INSTANT), with no manager review.",
+    "status" : "current",
+    "storyKey" : "REF-8"
+  }, {
+    "acceptedDrift" : false,
+    "key" : "refund.manager_review",
+    "services" : [ "refund-service" ],
+    "statement" : "A refund of 2,000 or more waits for a manager's review (PENDING_REVIEW).",
+    "status" : "current",
+    "storyKey" : "REF-8"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "REF-7",
+    "key" : "REF-8",
+    "pullRequestNumber" : 1,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/refund-service/pull/1",
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "sprint" : 7,
+    "status" : "Done",
+    "summary" : "Approve refunds under 2,000 instantly",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).\nPart of REF-6.\nRules:\n- A refund under 2,000 that passes the reason and 30-day checks is approved at once with APPROVED_INSTANT.\n- Refunds of 2,000 or more stay PENDING_REVIEW for a manager."
+}

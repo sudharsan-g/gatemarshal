@@ -1,0 +1,49 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ {
+    "by" : null,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/6",
+    "reason" : null,
+    "ruleKey" : null,
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "fixed",
+    "storyKey" : "PAY-9",
+    "storySummary" : "Back off on payment gateway timeouts",
+    "title" : "Timeouts retried forever",
+    "type" : null
+  } ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.max_attempts",
+    "services" : [ "payment-service" ],
+    "statement" : "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+    "status" : "current",
+    "storyKey" : "PAY-9"
+  }, {
+    "acceptedDrift" : false,
+    "key" : "payment.timeout_backoff",
+    "services" : [ "payment-service" ],
+    "statement" : "When the gateway times out, the next attempt waits: 1 second, then double each time.",
+    "status" : "current",
+    "storyKey" : "PAY-9"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 1,
+    "epic" : "PAY-5",
+    "key" : "PAY-9",
+    "pullRequestNumber" : 6,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/6",
+    "resolution" : "Fixed by developer in the same PR (--fix), then merged",
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Back off on payment gateway timeouts",
+    "verdict" : "drift"
+  },
+  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nThe gateway sometimes times out under load, and retrying straight away makes it worse.\nRules:\n- When the gateway times out, wait before trying again: 1 second, then double each time, up to 30 seconds.\n- A payment is still tried at most 3 times in total.\n- Timeouts count as attempts, the same as declines."
+}

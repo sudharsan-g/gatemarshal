@@ -1,0 +1,82 @@
+[ {
+  "accepted" : 0,
+  "checked" : 3,
+  "clarifications" : 0,
+  "drifts" : 1,
+  "fixed" : 1,
+  "open" : 0,
+  "service" : "payment-service",
+  "sprint" : 6
+}, {
+  "accepted" : 0,
+  "checked" : 3,
+  "clarifications" : 0,
+  "drifts" : 0,
+  "fixed" : 0,
+  "open" : 0,
+  "service" : "checkout-service",
+  "sprint" : 6
+}, {
+  "accepted" : 0,
+  "checked" : 2,
+  "clarifications" : 0,
+  "drifts" : 0,
+  "fixed" : 0,
+  "open" : 0,
+  "service" : "refund-service",
+  "sprint" : 6
+}, {
+  "accepted" : 1,
+  "checked" : 3,
+  "clarifications" : 1,
+  "drifts" : 2,
+  "fixed" : 1,
+  "open" : 0,
+  "service" : "payment-service",
+  "sprint" : 7
+}, {
+  "accepted" : 0,
+  "checked" : 2,
+  "clarifications" : 0,
+  "drifts" : 1,
+  "fixed" : 1,
+  "open" : 0,
+  "service" : "checkout-service",
+  "sprint" : 7
+}, {
+  "accepted" : 0,
+  "checked" : 1,
+  "clarifications" : 0,
+  "drifts" : 0,
+  "fixed" : 0,
+  "open" : 0,
+  "service" : "refund-service",
+  "sprint" : 7
+}, {
+  "accepted" : 2,
+  "checked" : 1,
+  "clarifications" : 0,
+  "drifts" : 2,
+  "fixed" : 0,
+  "open" : 0,
+  "service" : "payment-service",
+  "sprint" : 8
+}, {
+  "accepted" : 0,
+  "checked" : 0,
+  "clarifications" : 0,
+  "drifts" : 0,
+  "fixed" : 0,
+  "open" : 0,
+  "service" : "checkout-service",
+  "sprint" : 8
+}, {
+  "accepted" : 0,
+  "checked" : 0,
+  "clarifications" : 0,
+  "drifts" : 0,
+  "fixed" : 0,
+  "open" : 0,
+  "service" : "refund-service",
+  "sprint" : 8
+} ]

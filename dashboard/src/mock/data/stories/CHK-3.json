@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "checkout.big_order_discount",
+    "services" : [ "checkout-service" ],
+    "statement" : "An order with a subtotal above 5,000 gets 10% off; orders of 5,000 or less get no big-order discount.",
+    "status" : "current",
+    "storyKey" : "CHK-3"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "CHK-3",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "sprint" : 3,
+    "status" : "Done",
+    "summary" : "10% off big orders",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nMarketing wants to push larger baskets.\nRules:\n- An order with a subtotal above 5,000 gets 10% off.\n- Orders of 5,000 or less get no discount."
+}

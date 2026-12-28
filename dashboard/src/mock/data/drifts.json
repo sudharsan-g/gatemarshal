@@ -1,0 +1,73 @@
+[ {
+  "by" : "@sganes14",
+  "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/16",
+  "reason" : "checkout moves to the new response in CHK-16",
+  "ruleKey" : "contract.post_payments_returns_status",
+  "service" : "payment-service",
+  "sprint" : 8,
+  "status" : "accepted",
+  "storyKey" : "PAY-12",
+  "storySummary" : "Show payment details on the order confirmation page",
+  "title" : "Payment reply no longer a plain status, which breaks checkout",
+  "type" : "extra"
+}, {
+  "by" : "@sganes14",
+  "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/16",
+  "reason" : "support finds payments by order number for now",
+  "ruleKey" : "payment.transaction_id",
+  "service" : "payment-service",
+  "sprint" : 8,
+  "status" : "accepted",
+  "storyKey" : "PAY-12",
+  "storySummary" : "Show payment details on the order confirmation page",
+  "title" : "Transaction ID is made up from the order number",
+  "type" : "changed"
+}, {
+  "by" : null,
+  "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/4",
+  "reason" : null,
+  "ruleKey" : null,
+  "service" : "checkout-service",
+  "sprint" : 7,
+  "status" : "fixed",
+  "storyKey" : "CHK-10",
+  "storySummary" : "Loyalty members get an extra 5% off",
+  "title" : "2,000 cap not in code",
+  "type" : null
+}, {
+  "by" : "Vikram Shah (TL)",
+  "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/9",
+  "reason" : "Support needs the gateway code to look the case up.",
+  "ruleKey" : "payment.failure_notice",
+  "service" : "payment-service",
+  "sprint" : 7,
+  "status" : "accepted",
+  "storyKey" : "PAY-11",
+  "storySummary" : "Show the decline reason to the customer",
+  "title" : "Also shows the raw gateway error code",
+  "type" : "extra"
+}, {
+  "by" : null,
+  "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/7",
+  "reason" : null,
+  "ruleKey" : null,
+  "service" : "payment-service",
+  "sprint" : 7,
+  "status" : "fixed",
+  "storyKey" : "REF-9",
+  "storySummary" : "Pay out instantly approved refunds at once",
+  "title" : "Every payout held for a manager",
+  "type" : null
+}, {
+  "by" : null,
+  "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/6",
+  "reason" : null,
+  "ruleKey" : null,
+  "service" : "payment-service",
+  "sprint" : 6,
+  "status" : "fixed",
+  "storyKey" : "PAY-9",
+  "storySummary" : "Back off on payment gateway timeouts",
+  "title" : "Timeouts retried forever",
+  "type" : null
+} ]

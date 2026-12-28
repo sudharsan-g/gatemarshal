@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 5,
+  "codeFile" : "src/main/java/com/shopflow/checkout/CheckoutResult.java",
+  "codeStartLine" : 5,
+  "codeUrl" : "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutResult.java#L5",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "checkout.confirmation_shows_discount_and_total",
+    "services" : [ "checkout-service" ],
+    "statement" : "The order confirmation shows the discount and the final total to pay.",
+    "status" : "current",
+    "storyKey" : "CHK-4"
+  },
+  "snippet" : "public record CheckoutResult(OrderStatus status, BigDecimal discount, BigDecimal total, String orderId) {",
+  "source" : "baseline",
+  "timeline" : [ {
+    "sprint" : 5,
+    "statement" : "The order confirmation shows the discount and the final total to pay.",
+    "status" : "current",
+    "storyKey" : "CHK-4",
+    "storySummary" : "Show the discount and the total on the confirmation"
+  } ]
+}

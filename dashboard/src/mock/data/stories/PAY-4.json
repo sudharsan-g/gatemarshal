@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.max_attempts",
+    "services" : [ "payment-service" ],
+    "statement" : "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+    "status" : "current",
+    "storyKey" : "PAY-9"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "PAY-4",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "sprint" : 4,
+    "status" : "Done",
+    "summary" : "Retry failed charges",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nThe gateway declines some charges that go through a moment later.\nRules:\n- A failed charge is tried again, up to 5 attempts in total.\n- If all 5 attempts fail, the payment is FAILED."
+}

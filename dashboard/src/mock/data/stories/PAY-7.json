@@ -1,0 +1,37 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.max_attempts",
+    "services" : [ "payment-service" ],
+    "statement" : "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+    "status" : "current",
+    "storyKey" : "PAY-9"
+  }, {
+    "acceptedDrift" : true,
+    "key" : "payment.failure_notice",
+    "services" : [ "payment-service" ],
+    "statement" : "After the last failed attempt the customer is told the payment failed, why in plain words (declined, timeout or verification needed), and the gateway's error code for support.",
+    "status" : "current",
+    "storyKey" : "PAY-11"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "PAY-5",
+    "key" : "PAY-7",
+    "pullRequestNumber" : 4,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/4",
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Limit payment retries to 3",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nAs a customer, I don't want my card charged again and again when a payment keeps failing.\nRules:\n- A failed payment is tried at most 3 times in total.\n- After the last failed attempt, the customer is told the payment failed.\nToday the service tries up to 5 times and says nothing to the customer."
+}

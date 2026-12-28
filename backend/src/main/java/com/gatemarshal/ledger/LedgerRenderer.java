@@ -11,7 +11,7 @@ import tools.jackson.databind.JsonNode;
  * Writes the ledger's Markdown nodes from ledger.json, in the format scripts/seed_ledger.py
  * started (T34), so seeded nodes and nodes GateMarshal rewrites on merge look the same.
  */
-final class LedgerRenderer {
+public final class LedgerRenderer {
 
     private static final Pattern SNIPPET = Pattern.compile("```java\\n(.*?)\\n```", Pattern.DOTALL);
 
@@ -200,7 +200,7 @@ final class LedgerRenderer {
     }
 
     /** The story text in a story node, to keep it when the node is rewritten without the tracker. */
-    static String storyTextOf(String storyNode) {
+    public static String storyTextOf(String storyNode) {
         if (storyNode == null) {
             return null;
         }
@@ -214,7 +214,7 @@ final class LedgerRenderer {
     }
 
     /** The code snippet in a rule node, to keep it when the rule is rewritten without new code. */
-    static String snippetOf(String ruleNode) {
+    public static String snippetOf(String ruleNode) {
         if (ruleNode == null) {
             return null;
         }

@@ -1,0 +1,34 @@
+{
+  "baselineNote" : "GateMarshal was installed at the start of sprint 6. Rules from sprints 1-5 were read from the code on that day (T39 baseline) and confirmed by each squad's tech lead.",
+  "baselineSprint" : 6,
+  "branch" : "main",
+  "drifts" : 6,
+  "driftsOpen" : 0,
+  "ledgerRepo" : "sudharsan-g/gatemarshal-ledger",
+  "rules" : 23,
+  "rulesAwaiting" : 0,
+  "services" : [ {
+    "name" : "payment-service",
+    "rules" : 11,
+    "squad" : "Payments",
+    "stories" : 10,
+    "summary" : "Takes card payments for orders, retries failed charges, holds big orders for manager approval and pays out approved refunds.",
+    "techLead" : "Vikram Shah"
+  }, {
+    "name" : "checkout-service",
+    "rules" : 10,
+    "squad" : "Checkout",
+    "stories" : 9,
+    "summary" : "Prices the cart, validates the customer, reserves stock in the cart and hands payment to payment-service.",
+    "techLead" : "Meera Iyer"
+  }, {
+    "name" : "refund-service",
+    "rules" : 5,
+    "squad" : "Refunds",
+    "stories" : 6,
+    "summary" : "Decides refund requests: reason, 30-day window, instant approval under 2,000 or manager review.",
+    "techLead" : "Farhan Qureshi"
+  } ],
+  "sprints" : [ 1, 2, 3, 4, 5, 6, 7, 8 ],
+  "stories" : 25
+}

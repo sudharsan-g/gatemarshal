@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 61,
+  "codeFile" : "src/main/java/com/shopflow/checkout/CheckoutService.java",
+  "codeStartLine" : 60,
+  "codeUrl" : "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L60-L61",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "checkout.loyalty_discount",
+    "services" : [ "checkout-service" ],
+    "statement" : "Loyalty members get an extra 5% off the subtotal on top of the big-order discount; no order gets more than 2,000 discount in total.",
+    "status" : "current",
+    "storyKey" : "CHK-10"
+  },
+  "snippet" : "        BigDecimal discount = req.subtotal().multiply(rate.add(LOYALTY_RATE)).setScale(2, RoundingMode.HALF_UP);\n        return discount.min(MAX_DISCOUNT);",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 7,
+    "statement" : "Loyalty members get an extra 5% off the subtotal on top of the big-order discount; no order gets more than 2,000 discount in total.",
+    "status" : "current",
+    "storyKey" : "CHK-10",
+    "storySummary" : "Loyalty members get an extra 5% off"
+  } ]
+}

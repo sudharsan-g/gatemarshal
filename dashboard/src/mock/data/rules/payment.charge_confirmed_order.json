@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 43,
+  "codeFile" : "src/main/java/com/shopflow/payment/PaymentService.java",
+  "codeStartLine" : 41,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L41-L43",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "payment.charge_confirmed_order",
+    "services" : [ "payment-service" ],
+    "statement" : "A confirmed order is charged through the payment gateway; the payment is PAID when the charge goes through.",
+    "status" : "current",
+    "storyKey" : "PAY-1"
+  },
+  "snippet" : "                if (gateway.charge(order.id(), order.amount())) {\n                    return PaymentStatus.PAID;\n                }",
+  "source" : "baseline",
+  "timeline" : [ {
+    "sprint" : 1,
+    "statement" : "A confirmed order is charged through the payment gateway; the payment is PAID when the charge goes through.",
+    "status" : "current",
+    "storyKey" : "PAY-1",
+    "storySummary" : "Take card payments for confirmed orders"
+  } ]
+}

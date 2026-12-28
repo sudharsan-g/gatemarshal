@@ -60,6 +60,32 @@ def text(value):
     return "\n".join(value) if isinstance(value, list) else (value or "")
 
 
+def seeded_check(issue, rules):
+    """What GateMarshal found on a sprint 6-7 PR, from the storyline's expected result and resolution:
+    the verdict and the drifts, fixed or accepted, in the fields a recorded merge writes."""
+    expected, resolution = issue.get("expected", ""), issue.get("resolution") or ""
+    check = {"verdict": "no_drift", "fixed_drifts": [], "accepted_drifts": [], "open_drifts": []}
+    m = re.match(r"❌ (Drift|Needs clarification)(?: \(([^)]+)\))?: (.+)", expected)
+    if not m:
+        return check
+    if m.group(1) == "Needs clarification":
+        check["verdict"] = "needs_clarification"
+        return check
+    check["verdict"] = "drift"
+    title = m.group(3)[0].upper() + m.group(3)[1:]
+    kind = {"missing": "missing", "extra": "extra", "sibling conflict": "conflict"}.get(m.group(2) or "", "changed")
+    accepted = next((r for r in rules if r.get("accepted_drift", {}).get("story_key") == issue["key"]), None)
+    if accepted:
+        d = accepted["accepted_drift"]
+        check["accepted_drifts"].append({"title": title, "type": kind, "rule_key": accepted["key"], "by": d["by"],
+                                         "reason": d["reason"], "at": None, "commit": None})
+    elif resolution.startswith("Fixed"):
+        check["fixed_drifts"].append(title)
+    else:
+        check["open_drifts"].append(title)
+    return check
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--services-dir", required=True, type=Path)
@@ -127,6 +153,7 @@ def main():
             "pull_request": {"number": number, "url": url} if number else None,
             "rules": [r["key"] for r in rules if any(t["story_key"] == key for t in r["timeline"])],
             "node": story_node(key) + ".md",
+            **(seeded_check(issue, rules) if issue["sprint"] >= baseline_sprint else {}),
         })
 
     services = []

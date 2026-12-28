@@ -1,0 +1,22 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-2",
+    "summary" : "Phone number is required at checkout"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "storyKey" : "PAY-3",
+    "summary" : "Charge only verified cards"
+  } ],
+  "sprint" : 2
+}

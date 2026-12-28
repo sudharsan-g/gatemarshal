@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.verified_card_only",
+    "services" : [ "payment-service" ],
+    "statement" : "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED. A returning customer (3 or more paid orders) paying with a saved card verified on an earlier order counts as verified.",
+    "status" : "current",
+    "storyKey" : "PAY-10"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "PAY-6",
+    "key" : "PAY-10",
+    "pullRequestNumber" : 8,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/8",
+    "resolution" : "PO answered the questions; developer kept both checks; merged",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "Done",
+    "summary" : "Faster checkout for returning customers",
+    "verdict" : "needs_clarification"
+  },
+  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nMake checkout faster for returning customers.\nThey already bought from us, so the payment step should not slow them down."
+}

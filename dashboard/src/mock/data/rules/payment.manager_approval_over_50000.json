@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 15,
+  "codeFile" : "src/main/java/com/shopflow/payment/ApprovalService.java",
+  "codeStartLine" : 11,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/ApprovalService.java#L11-L15",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "payment.manager_approval_over_50000",
+    "services" : [ "payment-service" ],
+    "statement" : "An order over 50,000 is not charged until a manager approves it; until then the payment is AWAITING_APPROVAL. Orders of 50,000 or less are charged as before.",
+    "status" : "current",
+    "storyKey" : "PAY-8"
+  },
+  "snippet" : "    static final BigDecimal APPROVAL_THRESHOLD = new BigDecimal(\"50000\");\n\n    public boolean requiresApproval(Order order) {\n        return order.amount().compareTo(APPROVAL_THRESHOLD) > 0 && !order.managerApproved();\n    }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 6,
+    "statement" : "An order over 50,000 is not charged until a manager approves it; until then the payment is AWAITING_APPROVAL. Orders of 50,000 or less are charged as before.",
+    "status" : "current",
+    "storyKey" : "PAY-8",
+    "storySummary" : "Orders over 50,000 wait for manager approval"
+  } ]
+}

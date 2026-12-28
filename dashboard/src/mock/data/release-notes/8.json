@@ -1,0 +1,13 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 2,
+    "note" : "The payment service will supply a transaction ID and the card's last 4 digits for the order confirmation page. Unresolved: checkout can no longer read the payment status from the new reply, so orders may fail at checkout even when the customer was charged. The transaction ID is also built from the order number, so it may not work as proof of payment.",
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/16",
+    "resolution" : "Merged; 2 drifts accepted (accepted by @sganes14); recorded by GateMarshal",
+    "service" : "payment-service",
+    "storyKey" : "PAY-12",
+    "summary" : "Show payment details on the order confirmation page"
+  } ],
+  "sprint" : 8
+}

@@ -1,0 +1,76 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/2",
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-6",
+    "summary" : "Show 'awaiting approval' for orders over 50,000"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/3",
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-7",
+    "summary" : "Validate customer phone numbers at checkout"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/5",
+    "resolution" : "Merged; ledger rule: stock is reserved at add-to-cart",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-9",
+    "summary" : "Reserve stock when a product is added to the cart"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/4",
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "storyKey" : "PAY-7",
+    "summary" : "Limit payment retries to 3"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/5",
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "storyKey" : "PAY-8",
+    "summary" : "Orders over 50,000 wait for manager approval"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/6",
+    "resolution" : "Fixed by developer in the same PR (--fix), then merged",
+    "service" : "payment-service",
+    "storyKey" : "PAY-9",
+    "summary" : "Back off on payment gateway timeouts"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/refund-service/pull/2",
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "storyKey" : "REF-5",
+    "summary" : "Allow refunds within 30 days of the order"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/refund-service/pull/3",
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "storyKey" : "REF-6",
+    "summary" : "Require a reason code for every refund"
+  } ],
+  "sprint" : 6
+}

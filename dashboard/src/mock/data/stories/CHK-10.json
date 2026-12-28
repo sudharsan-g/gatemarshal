@@ -1,0 +1,42 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ {
+    "by" : null,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/4",
+    "reason" : null,
+    "ruleKey" : null,
+    "service" : "checkout-service",
+    "sprint" : 7,
+    "status" : "fixed",
+    "storyKey" : "CHK-10",
+    "storySummary" : "Loyalty members get an extra 5% off",
+    "title" : "2,000 cap not in code",
+    "type" : null
+  } ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "checkout.loyalty_discount",
+    "services" : [ "checkout-service" ],
+    "statement" : "Loyalty members get an extra 5% off the subtotal on top of the big-order discount; no order gets more than 2,000 discount in total.",
+    "status" : "current",
+    "storyKey" : "CHK-10"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 1,
+    "epic" : "CHK-5",
+    "key" : "CHK-10",
+    "pullRequestNumber" : 4,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/4",
+    "resolution" : "Fixed by developer (--fix), then merged",
+    "service" : "checkout-service",
+    "sprint" : 7,
+    "status" : "Done",
+    "summary" : "Loyalty members get an extra 5% off",
+    "verdict" : "drift"
+  },
+  "storyText" : "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nMarketing wants to reward loyalty members.\nRules:\n- Loyalty members get an extra 5% off the subtotal, on top of the 10% big-order discount.\n- No order gets more than 2,000 discount in total."
+}

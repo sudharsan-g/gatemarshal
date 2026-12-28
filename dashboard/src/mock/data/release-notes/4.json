@@ -1,0 +1,13 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "storyKey" : "PAY-4",
+    "summary" : "Retry failed charges"
+  } ],
+  "sprint" : 4
+}

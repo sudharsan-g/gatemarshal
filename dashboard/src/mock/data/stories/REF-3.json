@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "refund.window_days",
+    "services" : [ "refund-service" ],
+    "statement" : "A refund can be requested up to 30 days after the order date (day 30 included); later requests are REJECTED_WINDOW_EXPIRED.",
+    "status" : "current",
+    "storyKey" : "REF-5"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "REF-3",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "sprint" : 5,
+    "status" : "Done",
+    "summary" : "Refunds requested on day 15 were rejected",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).\nA customer asking on the 15th day was told the window had expired.\nExpected:\n- A request on day 15 after the order is still allowed.\n- A request on day 16 is rejected."
+}

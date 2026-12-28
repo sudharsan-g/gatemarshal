@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "checkout.confirmation_shows_discount_and_total",
+    "services" : [ "checkout-service" ],
+    "statement" : "The order confirmation shows the discount and the final total to pay.",
+    "status" : "current",
+    "storyKey" : "CHK-4"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "CHK-4",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "sprint" : 5,
+    "status" : "Done",
+    "summary" : "Show the discount and the total on the confirmation",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nCustomers asked how much they saved.\nRules:\n- The order confirmation shows the discount and the final total to pay."
+}

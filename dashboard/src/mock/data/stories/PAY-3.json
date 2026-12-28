@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.verified_card_only",
+    "services" : [ "payment-service" ],
+    "statement" : "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED. A returning customer (3 or more paid orders) paying with a saved card verified on an earlier order counts as verified.",
+    "status" : "current",
+    "storyKey" : "PAY-10"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "PAY-3",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "sprint" : 2,
+    "status" : "Done",
+    "summary" : "Charge only verified cards",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nChargebacks went up after we started taking unverified cards.\nRules:\n- A card that is not verified is never charged.\n- Until the card is verified, the payment status is VERIFICATION_REQUIRED."
+}

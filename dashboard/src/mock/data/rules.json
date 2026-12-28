@@ -1,0 +1,162 @@
+[ {
+  "acceptedDrift" : false,
+  "key" : "payment.charge_confirmed_order",
+  "services" : [ "payment-service" ],
+  "statement" : "A confirmed order is charged through the payment gateway; the payment is PAID when the charge goes through.",
+  "status" : "current",
+  "storyKey" : "PAY-1"
+}, {
+  "acceptedDrift" : false,
+  "key" : "payment.verified_card_only",
+  "services" : [ "payment-service" ],
+  "statement" : "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED. A returning customer (3 or more paid orders) paying with a saved card verified on an earlier order counts as verified.",
+  "status" : "current",
+  "storyKey" : "PAY-10"
+}, {
+  "acceptedDrift" : false,
+  "key" : "payment.max_attempts",
+  "services" : [ "payment-service" ],
+  "statement" : "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+  "status" : "current",
+  "storyKey" : "PAY-9"
+}, {
+  "acceptedDrift" : false,
+  "key" : "payment.timeout_backoff",
+  "services" : [ "payment-service" ],
+  "statement" : "When the gateway times out, the next attempt waits: 1 second, then double each time.",
+  "status" : "current",
+  "storyKey" : "PAY-9"
+}, {
+  "acceptedDrift" : true,
+  "key" : "payment.failure_notice",
+  "services" : [ "payment-service" ],
+  "statement" : "After the last failed attempt the customer is told the payment failed, why in plain words (declined, timeout or verification needed), and the gateway's error code for support.",
+  "status" : "current",
+  "storyKey" : "PAY-11"
+}, {
+  "acceptedDrift" : false,
+  "key" : "payment.manager_approval_over_50000",
+  "services" : [ "payment-service" ],
+  "statement" : "An order over 50,000 is not charged until a manager approves it; until then the payment is AWAITING_APPROVAL. Orders of 50,000 or less are charged as before.",
+  "status" : "current",
+  "storyKey" : "PAY-8"
+}, {
+  "acceptedDrift" : false,
+  "key" : "payment.refund_payout",
+  "services" : [ "payment-service", "refund-service" ],
+  "statement" : "A refund that refund-service approved instantly (under 2,000) is paid back to the customer's card at once; every other refund is paid out only after a manager approves it.",
+  "status" : "current",
+  "storyKey" : "REF-9"
+}, {
+  "acceptedDrift" : true,
+  "key" : "contract.post_payments_returns_status",
+  "services" : [ "payment-service", "checkout-service" ],
+  "statement" : "POST /payments takes the order and returns a group of details (payment status, transaction ID and card's last 4 digits) instead of only the payment status as a plain value.",
+  "status" : "current",
+  "storyKey" : "PAY-12"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.total_is_subtotal_minus_discount",
+  "services" : [ "checkout-service" ],
+  "statement" : "The order total is the subtotal minus the discount.",
+  "status" : "current",
+  "storyKey" : "CHK-1"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.big_order_discount",
+  "services" : [ "checkout-service" ],
+  "statement" : "An order with a subtotal above 5,000 gets 10% off; orders of 5,000 or less get no big-order discount.",
+  "status" : "current",
+  "storyKey" : "CHK-3"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.loyalty_discount",
+  "services" : [ "checkout-service" ],
+  "statement" : "Loyalty members get an extra 5% off the subtotal on top of the big-order discount; no order gets more than 2,000 discount in total.",
+  "status" : "current",
+  "storyKey" : "CHK-10"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.phone_valid_indian_mobile",
+  "services" : [ "checkout-service" ],
+  "statement" : "Checkout is rejected with REJECTED_INVALID_PHONE unless the phone number is a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+  "status" : "current",
+  "storyKey" : "CHK-7"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.awaiting_approval_over_50000",
+  "services" : [ "checkout-service" ],
+  "statement" : "An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of being charged and confirmed.",
+  "status" : "current",
+  "storyKey" : "CHK-6"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.confirmed_only_when_paid",
+  "services" : [ "checkout-service" ],
+  "statement" : "Checkout calls POST /payments on payment-service; the order is CONFIRMED only when the returned status is PAID, and any other status is shown to the customer as is.",
+  "status" : "current",
+  "storyKey" : "CHK-11"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.confirmation_shows_discount_and_total",
+  "services" : [ "checkout-service" ],
+  "statement" : "The order confirmation shows the discount and the final total to pay.",
+  "status" : "current",
+  "storyKey" : "CHK-4"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.stock_reserved_at_add_to_cart",
+  "services" : [ "checkout-service" ],
+  "statement" : "Adding a product to the cart reserves that stock for the customer for 15 minutes; if the stock is not free the item is not added (OUT_OF_STOCK). Stock is reserved at add to cart, not at payment.",
+  "status" : "current",
+  "storyKey" : "CHK-9"
+}, {
+  "acceptedDrift" : false,
+  "key" : "checkout.reserved_stock_not_sold_twice",
+  "services" : [ "checkout-service" ],
+  "statement" : "Stock reserved in one customer's cart cannot go into another customer's cart; a reservation not bought within 15 minutes is released.",
+  "status" : "current",
+  "storyKey" : "CHK-9"
+}, {
+  "acceptedDrift" : false,
+  "key" : "refund.reason_required",
+  "services" : [ "refund-service" ],
+  "statement" : "Every refund request has a reason (DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER), and OTHER needs a note; otherwise it is REJECTED_MISSING_REASON.",
+  "status" : "current",
+  "storyKey" : "REF-6"
+}, {
+  "acceptedDrift" : false,
+  "key" : "refund.window_days",
+  "services" : [ "refund-service" ],
+  "statement" : "A refund can be requested up to 30 days after the order date (day 30 included); later requests are REJECTED_WINDOW_EXPIRED.",
+  "status" : "current",
+  "storyKey" : "REF-5"
+}, {
+  "acceptedDrift" : false,
+  "key" : "refund.instant_under_2000",
+  "services" : [ "refund-service", "payment-service" ],
+  "statement" : "A refund under 2,000 that passes the reason and 30-day checks is approved at once (APPROVED_INSTANT), with no manager review.",
+  "status" : "current",
+  "storyKey" : "REF-8"
+}, {
+  "acceptedDrift" : false,
+  "key" : "refund.manager_review",
+  "services" : [ "refund-service" ],
+  "statement" : "A refund of 2,000 or more waits for a manager's review (PENDING_REVIEW).",
+  "status" : "current",
+  "storyKey" : "REF-8"
+}, {
+  "acceptedDrift" : true,
+  "key" : "payment.transaction_id",
+  "services" : [ "payment-service" ],
+  "statement" : "A paid order's transaction ID is \"txn-\" plus the order number.",
+  "status" : "current",
+  "storyKey" : "PAY-12"
+}, {
+  "acceptedDrift" : false,
+  "key" : "payment.card_last4_only",
+  "services" : [ "payment-service" ],
+  "statement" : "At most the last 4 digits of the card are returned for display, never the full number.",
+  "status" : "current",
+  "storyKey" : "PAY-12"
+} ]

@@ -1,0 +1,42 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ {
+    "by" : "Vikram Shah (TL)",
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/9",
+    "reason" : "Support needs the gateway code to look the case up.",
+    "ruleKey" : "payment.failure_notice",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "accepted",
+    "storyKey" : "PAY-11",
+    "storySummary" : "Show the decline reason to the customer",
+    "title" : "Also shows the raw gateway error code",
+    "type" : "extra"
+  } ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : true,
+    "key" : "payment.failure_notice",
+    "services" : [ "payment-service" ],
+    "statement" : "After the last failed attempt the customer is told the payment failed, why in plain words (declined, timeout or verification needed), and the gateway's error code for support.",
+    "status" : "current",
+    "storyKey" : "PAY-11"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 1,
+    "epic" : "PAY-5",
+    "key" : "PAY-11",
+    "pullRequestNumber" : 9,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/9",
+    "resolution" : "Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "Done",
+    "summary" : "Show the decline reason to the customer",
+    "verdict" : "drift"
+  },
+  "storyText" : "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nCustomers whose payment fails don't know what to do next.\nRules:\n- The failure notice says why the payment failed: declined, timeout or verification needed.\n- The reason is in plain words the customer understands."
+}

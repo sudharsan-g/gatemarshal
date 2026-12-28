@@ -1,0 +1,35 @@
+{
+  "acceptedDrift" : "PAY-12: Payment reply no longer a plain status, which breaks checkout. Accepted by @sganes14: \"checkout moves to the new response in CHK-16 /gatemarshal accept 2 support finds payments by order number for now\"",
+  "codeEndLine" : 21,
+  "codeFile" : "src/main/java/com/shopflow/payment/PaymentController.java",
+  "codeStartLine" : 20,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/4d867dbef0335d241ee8030ee88e91b3d6f4b0f4/src/main/java/com/shopflow/payment/PaymentController.java#L20-L21",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : true,
+    "key" : "contract.post_payments_returns_status",
+    "services" : [ "payment-service", "checkout-service" ],
+    "statement" : "POST /payments takes the order and returns a group of details (payment status, transaction ID and card's last 4 digits) instead of only the payment status as a plain value.",
+    "status" : "current",
+    "storyKey" : "PAY-12"
+  },
+  "snippet" : "    public PaymentResult pay(@RequestBody Order order) {\n        return PaymentResult.of(order, payments.pay(order));",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 7,
+    "statement" : "Contract between checkout-service and payment-service: POST /payments takes the order and returns only the payment status as a plain value (PAID, PAYMENT_FAILED, VERIFICATION_REQUIRED or AWAITING_APPROVAL). checkout-service reads the response body as that status; changing the response shape breaks checkout.",
+    "status" : "superseded",
+    "storyKey" : "CHK-11",
+    "storySummary" : "Checkout charges the order through payment-service"
+  }, {
+    "sprint" : 8,
+    "statement" : "POST /payments takes the order and returns a group of details (payment status, transaction ID and card's last 4 digits) instead of only the payment status as a plain value.",
+    "status" : "current",
+    "storyKey" : "PAY-12",
+    "storySummary" : "Show payment details on the order confirmation page"
+  } ]
+}

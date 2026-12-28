@@ -1,0 +1,832 @@
+{
+  "edges" : [ {
+    "kind" : "binds",
+    "source" : "rule:payment.charge_confirmed_order",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.verified_card_only",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.max_attempts",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.timeout_backoff",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.failure_notice",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.manager_approval_over_50000",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.refund_payout",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.refund_payout",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:contract.post_payments_returns_status",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:contract.post_payments_returns_status",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.total_is_subtotal_minus_discount",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.big_order_discount",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.loyalty_discount",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.phone_valid_indian_mobile",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.awaiting_approval_over_50000",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.confirmed_only_when_paid",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.confirmation_shows_discount_and_total",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.stock_reserved_at_add_to_cart",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:checkout.reserved_stock_not_sold_twice",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:refund.reason_required",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:refund.window_days",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:refund.instant_under_2000",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:refund.instant_under_2000",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:refund.manager_review",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.transaction_id",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "binds",
+    "source" : "rule:payment.card_last4_only",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-1",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-1",
+    "target" : "rule:checkout.total_is_subtotal_minus_discount"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-1",
+    "target" : "rule:checkout.confirmed_only_when_paid"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-1",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-1",
+    "target" : "rule:payment.charge_confirmed_order"
+  }, {
+    "kind" : "in",
+    "source" : "story:REF-1",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-1",
+    "target" : "rule:refund.manager_review"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-2",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-2",
+    "target" : "rule:checkout.phone_valid_indian_mobile"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-3",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-3",
+    "target" : "rule:payment.verified_card_only"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-3",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-3",
+    "target" : "rule:checkout.big_order_discount"
+  }, {
+    "kind" : "in",
+    "source" : "story:REF-2",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-2",
+    "target" : "rule:refund.window_days"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-4",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-4",
+    "target" : "rule:payment.max_attempts"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-4",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-4",
+    "target" : "rule:checkout.confirmation_shows_discount_and_total"
+  }, {
+    "kind" : "in",
+    "source" : "story:REF-3",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-3",
+    "target" : "rule:refund.window_days"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-6",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-6",
+    "target" : "rule:checkout.awaiting_approval_over_50000"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-7",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-7",
+    "target" : "rule:checkout.phone_valid_indian_mobile"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-9",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-9",
+    "target" : "rule:checkout.stock_reserved_at_add_to_cart"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-9",
+    "target" : "rule:checkout.reserved_stock_not_sold_twice"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-7",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-7",
+    "target" : "rule:payment.max_attempts"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-7",
+    "target" : "rule:payment.failure_notice"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-8",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-8",
+    "target" : "rule:payment.manager_approval_over_50000"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-9",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-9",
+    "target" : "rule:payment.max_attempts"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-9",
+    "target" : "rule:payment.timeout_backoff"
+  }, {
+    "kind" : "found",
+    "source" : "drift:PAY-9:1",
+    "target" : "story:PAY-9"
+  }, {
+    "kind" : "in",
+    "source" : "story:REF-5",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-5",
+    "target" : "rule:refund.window_days"
+  }, {
+    "kind" : "in",
+    "source" : "story:REF-6",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-6",
+    "target" : "rule:refund.reason_required"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-10",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-10",
+    "target" : "rule:checkout.loyalty_discount"
+  }, {
+    "kind" : "found",
+    "source" : "drift:CHK-10:1",
+    "target" : "story:CHK-10"
+  }, {
+    "kind" : "in",
+    "source" : "story:CHK-11",
+    "target" : "service:checkout-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-11",
+    "target" : "rule:contract.post_payments_returns_status"
+  }, {
+    "kind" : "touches",
+    "source" : "story:CHK-11",
+    "target" : "rule:checkout.confirmed_only_when_paid"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-10",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-10",
+    "target" : "rule:payment.verified_card_only"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-11",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-11",
+    "target" : "rule:payment.failure_notice"
+  }, {
+    "kind" : "found",
+    "source" : "drift:PAY-11:1",
+    "target" : "story:PAY-11"
+  }, {
+    "kind" : "on",
+    "source" : "drift:PAY-11:1",
+    "target" : "rule:payment.failure_notice"
+  }, {
+    "kind" : "in",
+    "source" : "story:REF-8",
+    "target" : "service:refund-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-8",
+    "target" : "rule:refund.instant_under_2000"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-8",
+    "target" : "rule:refund.manager_review"
+  }, {
+    "kind" : "in",
+    "source" : "story:REF-9",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:REF-9",
+    "target" : "rule:payment.refund_payout"
+  }, {
+    "kind" : "found",
+    "source" : "drift:REF-9:1",
+    "target" : "story:REF-9"
+  }, {
+    "kind" : "in",
+    "source" : "story:PAY-12",
+    "target" : "service:payment-service"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-12",
+    "target" : "rule:contract.post_payments_returns_status"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-12",
+    "target" : "rule:payment.transaction_id"
+  }, {
+    "kind" : "touches",
+    "source" : "story:PAY-12",
+    "target" : "rule:payment.card_last4_only"
+  }, {
+    "kind" : "found",
+    "source" : "drift:PAY-12:1",
+    "target" : "story:PAY-12"
+  }, {
+    "kind" : "on",
+    "source" : "drift:PAY-12:1",
+    "target" : "rule:contract.post_payments_returns_status"
+  }, {
+    "kind" : "found",
+    "source" : "drift:PAY-12:2",
+    "target" : "story:PAY-12"
+  }, {
+    "kind" : "on",
+    "source" : "drift:PAY-12:2",
+    "target" : "rule:payment.transaction_id"
+  } ],
+  "nodes" : [ {
+    "id" : "service:payment-service",
+    "kind" : "service",
+    "label" : "payment-service",
+    "ref" : "payment-service",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : null
+  }, {
+    "id" : "service:checkout-service",
+    "kind" : "service",
+    "label" : "checkout-service",
+    "ref" : "checkout-service",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : null
+  }, {
+    "id" : "service:refund-service",
+    "kind" : "service",
+    "label" : "refund-service",
+    "ref" : "refund-service",
+    "service" : "refund-service",
+    "sprint" : null,
+    "status" : null
+  }, {
+    "id" : "rule:payment.charge_confirmed_order",
+    "kind" : "rule",
+    "label" : "payment.charge_confirmed_order",
+    "ref" : "payment.charge_confirmed_order",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.verified_card_only",
+    "kind" : "rule",
+    "label" : "payment.verified_card_only",
+    "ref" : "payment.verified_card_only",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.max_attempts",
+    "kind" : "rule",
+    "label" : "payment.max_attempts",
+    "ref" : "payment.max_attempts",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.timeout_backoff",
+    "kind" : "rule",
+    "label" : "payment.timeout_backoff",
+    "ref" : "payment.timeout_backoff",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.failure_notice",
+    "kind" : "rule",
+    "label" : "payment.failure_notice",
+    "ref" : "payment.failure_notice",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.manager_approval_over_50000",
+    "kind" : "rule",
+    "label" : "payment.manager_approval_over_50000",
+    "ref" : "payment.manager_approval_over_50000",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.refund_payout",
+    "kind" : "rule",
+    "label" : "payment.refund_payout",
+    "ref" : "payment.refund_payout",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:contract.post_payments_returns_status",
+    "kind" : "rule",
+    "label" : "contract.post_payments_returns_status",
+    "ref" : "contract.post_payments_returns_status",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.total_is_subtotal_minus_discount",
+    "kind" : "rule",
+    "label" : "checkout.total_is_subtotal_minus_discount",
+    "ref" : "checkout.total_is_subtotal_minus_discount",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.big_order_discount",
+    "kind" : "rule",
+    "label" : "checkout.big_order_discount",
+    "ref" : "checkout.big_order_discount",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.loyalty_discount",
+    "kind" : "rule",
+    "label" : "checkout.loyalty_discount",
+    "ref" : "checkout.loyalty_discount",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.phone_valid_indian_mobile",
+    "kind" : "rule",
+    "label" : "checkout.phone_valid_indian_mobile",
+    "ref" : "checkout.phone_valid_indian_mobile",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.awaiting_approval_over_50000",
+    "kind" : "rule",
+    "label" : "checkout.awaiting_approval_over_50000",
+    "ref" : "checkout.awaiting_approval_over_50000",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.confirmed_only_when_paid",
+    "kind" : "rule",
+    "label" : "checkout.confirmed_only_when_paid",
+    "ref" : "checkout.confirmed_only_when_paid",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.confirmation_shows_discount_and_total",
+    "kind" : "rule",
+    "label" : "checkout.confirmation_shows_discount_and_total",
+    "ref" : "checkout.confirmation_shows_discount_and_total",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.stock_reserved_at_add_to_cart",
+    "kind" : "rule",
+    "label" : "checkout.stock_reserved_at_add_to_cart",
+    "ref" : "checkout.stock_reserved_at_add_to_cart",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:checkout.reserved_stock_not_sold_twice",
+    "kind" : "rule",
+    "label" : "checkout.reserved_stock_not_sold_twice",
+    "ref" : "checkout.reserved_stock_not_sold_twice",
+    "service" : "checkout-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:refund.reason_required",
+    "kind" : "rule",
+    "label" : "refund.reason_required",
+    "ref" : "refund.reason_required",
+    "service" : "refund-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:refund.window_days",
+    "kind" : "rule",
+    "label" : "refund.window_days",
+    "ref" : "refund.window_days",
+    "service" : "refund-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:refund.instant_under_2000",
+    "kind" : "rule",
+    "label" : "refund.instant_under_2000",
+    "ref" : "refund.instant_under_2000",
+    "service" : "refund-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:refund.manager_review",
+    "kind" : "rule",
+    "label" : "refund.manager_review",
+    "ref" : "refund.manager_review",
+    "service" : "refund-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.transaction_id",
+    "kind" : "rule",
+    "label" : "payment.transaction_id",
+    "ref" : "payment.transaction_id",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "rule:payment.card_last4_only",
+    "kind" : "rule",
+    "label" : "payment.card_last4_only",
+    "ref" : "payment.card_last4_only",
+    "service" : "payment-service",
+    "sprint" : null,
+    "status" : "current"
+  }, {
+    "id" : "story:CHK-1",
+    "kind" : "story",
+    "label" : "CHK-1",
+    "ref" : "CHK-1",
+    "service" : "checkout-service",
+    "sprint" : 1,
+    "status" : null
+  }, {
+    "id" : "story:PAY-1",
+    "kind" : "story",
+    "label" : "PAY-1",
+    "ref" : "PAY-1",
+    "service" : "payment-service",
+    "sprint" : 1,
+    "status" : null
+  }, {
+    "id" : "story:REF-1",
+    "kind" : "story",
+    "label" : "REF-1",
+    "ref" : "REF-1",
+    "service" : "refund-service",
+    "sprint" : 1,
+    "status" : null
+  }, {
+    "id" : "story:CHK-2",
+    "kind" : "story",
+    "label" : "CHK-2",
+    "ref" : "CHK-2",
+    "service" : "checkout-service",
+    "sprint" : 2,
+    "status" : null
+  }, {
+    "id" : "story:PAY-3",
+    "kind" : "story",
+    "label" : "PAY-3",
+    "ref" : "PAY-3",
+    "service" : "payment-service",
+    "sprint" : 2,
+    "status" : null
+  }, {
+    "id" : "story:CHK-3",
+    "kind" : "story",
+    "label" : "CHK-3",
+    "ref" : "CHK-3",
+    "service" : "checkout-service",
+    "sprint" : 3,
+    "status" : null
+  }, {
+    "id" : "story:REF-2",
+    "kind" : "story",
+    "label" : "REF-2",
+    "ref" : "REF-2",
+    "service" : "refund-service",
+    "sprint" : 3,
+    "status" : null
+  }, {
+    "id" : "story:PAY-4",
+    "kind" : "story",
+    "label" : "PAY-4",
+    "ref" : "PAY-4",
+    "service" : "payment-service",
+    "sprint" : 4,
+    "status" : null
+  }, {
+    "id" : "story:CHK-4",
+    "kind" : "story",
+    "label" : "CHK-4",
+    "ref" : "CHK-4",
+    "service" : "checkout-service",
+    "sprint" : 5,
+    "status" : null
+  }, {
+    "id" : "story:REF-3",
+    "kind" : "story",
+    "label" : "REF-3",
+    "ref" : "REF-3",
+    "service" : "refund-service",
+    "sprint" : 5,
+    "status" : null
+  }, {
+    "id" : "story:CHK-6",
+    "kind" : "story",
+    "label" : "CHK-6",
+    "ref" : "CHK-6",
+    "service" : "checkout-service",
+    "sprint" : 6,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:CHK-7",
+    "kind" : "story",
+    "label" : "CHK-7",
+    "ref" : "CHK-7",
+    "service" : "checkout-service",
+    "sprint" : 6,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:CHK-9",
+    "kind" : "story",
+    "label" : "CHK-9",
+    "ref" : "CHK-9",
+    "service" : "checkout-service",
+    "sprint" : 6,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:PAY-7",
+    "kind" : "story",
+    "label" : "PAY-7",
+    "ref" : "PAY-7",
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:PAY-8",
+    "kind" : "story",
+    "label" : "PAY-8",
+    "ref" : "PAY-8",
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:PAY-9",
+    "kind" : "story",
+    "label" : "PAY-9",
+    "ref" : "PAY-9",
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "drift"
+  }, {
+    "id" : "drift:PAY-9:1",
+    "kind" : "drift",
+    "label" : "Timeouts retried forever",
+    "ref" : "PAY-9",
+    "service" : "payment-service",
+    "sprint" : 6,
+    "status" : "fixed"
+  }, {
+    "id" : "story:REF-5",
+    "kind" : "story",
+    "label" : "REF-5",
+    "ref" : "REF-5",
+    "service" : "refund-service",
+    "sprint" : 6,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:REF-6",
+    "kind" : "story",
+    "label" : "REF-6",
+    "ref" : "REF-6",
+    "service" : "refund-service",
+    "sprint" : 6,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:CHK-10",
+    "kind" : "story",
+    "label" : "CHK-10",
+    "ref" : "CHK-10",
+    "service" : "checkout-service",
+    "sprint" : 7,
+    "status" : "drift"
+  }, {
+    "id" : "drift:CHK-10:1",
+    "kind" : "drift",
+    "label" : "2,000 cap not in code",
+    "ref" : "CHK-10",
+    "service" : "checkout-service",
+    "sprint" : 7,
+    "status" : "fixed"
+  }, {
+    "id" : "story:CHK-11",
+    "kind" : "story",
+    "label" : "CHK-11",
+    "ref" : "CHK-11",
+    "service" : "checkout-service",
+    "sprint" : 7,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:PAY-10",
+    "kind" : "story",
+    "label" : "PAY-10",
+    "ref" : "PAY-10",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "needs_clarification"
+  }, {
+    "id" : "story:PAY-11",
+    "kind" : "story",
+    "label" : "PAY-11",
+    "ref" : "PAY-11",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "drift"
+  }, {
+    "id" : "drift:PAY-11:1",
+    "kind" : "drift",
+    "label" : "Also shows the raw gateway error code",
+    "ref" : "PAY-11",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "accepted"
+  }, {
+    "id" : "story:REF-8",
+    "kind" : "story",
+    "label" : "REF-8",
+    "ref" : "REF-8",
+    "service" : "refund-service",
+    "sprint" : 7,
+    "status" : "no_drift"
+  }, {
+    "id" : "story:REF-9",
+    "kind" : "story",
+    "label" : "REF-9",
+    "ref" : "REF-9",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "drift"
+  }, {
+    "id" : "drift:REF-9:1",
+    "kind" : "drift",
+    "label" : "Every payout held for a manager",
+    "ref" : "REF-9",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "fixed"
+  }, {
+    "id" : "story:PAY-12",
+    "kind" : "story",
+    "label" : "PAY-12",
+    "ref" : "PAY-12",
+    "service" : "payment-service",
+    "sprint" : 8,
+    "status" : "drift"
+  }, {
+    "id" : "drift:PAY-12:1",
+    "kind" : "drift",
+    "label" : "Payment reply no longer a plain status, which breaks checkout",
+    "ref" : "PAY-12",
+    "service" : "payment-service",
+    "sprint" : 8,
+    "status" : "accepted"
+  }, {
+    "id" : "drift:PAY-12:2",
+    "kind" : "drift",
+    "label" : "Transaction ID is made up from the order number",
+    "ref" : "PAY-12",
+    "service" : "payment-service",
+    "sprint" : 8,
+    "status" : "accepted"
+  } ]
+}

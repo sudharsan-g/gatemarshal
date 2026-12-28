@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "checkout.phone_valid_indian_mobile",
+    "services" : [ "checkout-service" ],
+    "statement" : "Checkout is rejected with REJECTED_INVALID_PHONE unless the phone number is a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+    "status" : "current",
+    "storyKey" : "CHK-7"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "CHK-5",
+    "key" : "CHK-7",
+    "pullRequestNumber" : 3,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/3",
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Validate customer phone numbers at checkout",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nDelivery partners can't reach customers who typed a wrong number.\nRules:\n- The phone number must be a 10-digit Indian mobile number starting with 6, 7, 8 or 9.\n- Checkout is rejected when the number is missing or invalid."
+}

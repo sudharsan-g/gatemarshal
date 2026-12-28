@@ -1,0 +1,35 @@
+{
+  "acceptedDrift" : "PAY-11: The notice also shows the gateway's error code, which the story did not ask for. Accepted by Vikram Shah (TL): \"Support needs the gateway code to look the case up.\"",
+  "codeEndLine" : 61,
+  "codeFile" : "src/main/java/com/shopflow/payment/PaymentService.java",
+  "codeStartLine" : 58,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L58-L61",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : true,
+    "key" : "payment.failure_notice",
+    "services" : [ "payment-service" ],
+    "statement" : "After the last failed attempt the customer is told the payment failed, why in plain words (declined, timeout or verification needed), and the gateway's error code for support.",
+    "status" : "current",
+    "storyKey" : "PAY-11"
+  },
+  "snippet" : "    String failureMessage(Order order, FailureReason reason) {\n        String code = gateway.lastErrorCode(order.id());\n        return code == null ? reason.message() : reason.message() + \" (gateway code: \" + code + \")\";\n    }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 6,
+    "statement" : "After the last failed attempt the customer is told the payment failed.",
+    "status" : "superseded",
+    "storyKey" : "PAY-7",
+    "storySummary" : "Limit payment retries to 3"
+  }, {
+    "sprint" : 7,
+    "statement" : "After the last failed attempt the customer is told the payment failed, why in plain words (declined, timeout or verification needed), and the gateway's error code for support.",
+    "status" : "current",
+    "storyKey" : "PAY-11",
+    "storySummary" : "Show the decline reason to the customer"
+  } ]
+}

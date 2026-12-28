@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "refund.window_days",
+    "services" : [ "refund-service" ],
+    "statement" : "A refund can be requested up to 30 days after the order date (day 30 included); later requests are REJECTED_WINDOW_EXPIRED.",
+    "status" : "current",
+    "storyKey" : "REF-5"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "REF-4",
+    "key" : "REF-5",
+    "pullRequestNumber" : 2,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/refund-service/pull/2",
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Allow refunds within 30 days of the order",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).\nCustomers complain that 15 days is too short for gifts.\nRules:\n- A refund can be requested up to 30 days after the order date.\n- Requests after 30 days are rejected with REJECTED_WINDOW_EXPIRED."
+}

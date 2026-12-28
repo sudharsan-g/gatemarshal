@@ -1,0 +1,22 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-3",
+    "summary" : "10% off big orders"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "storyKey" : "REF-2",
+    "summary" : "Refunds only within 15 days of the order"
+  } ],
+  "sprint" : 3
+}

@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "checkout.awaiting_approval_over_50000",
+    "services" : [ "checkout-service" ],
+    "statement" : "An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of being charged and confirmed.",
+    "status" : "current",
+    "storyKey" : "CHK-6"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "PAY-6",
+    "key" : "CHK-6",
+    "pullRequestNumber" : 2,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/2",
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Show 'awaiting approval' for orders over 50,000",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nGoes with PAY-6: customers should know why a large order is not confirmed yet.\nRules:\n- An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of CONFIRMED.\n- Orders of 50,000 or less are CONFIRMED as before."
+}

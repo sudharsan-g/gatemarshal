@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 36,
+  "codeFile" : "src/main/java/com/shopflow/refund/RefundService.java",
+  "codeStartLine" : 34,
+  "codeUrl" : "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L34-L36",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "refund.instant_under_2000",
+    "services" : [ "refund-service", "payment-service" ],
+    "statement" : "A refund under 2,000 that passes the reason and 30-day checks is approved at once (APPROVED_INSTANT), with no manager review.",
+    "status" : "current",
+    "storyKey" : "REF-8"
+  },
+  "snippet" : "        if (req.amount().compareTo(INSTANT_LIMIT) < 0) {\n            return RefundDecision.APPROVED_INSTANT; // no manager approval, payout goes out immediately\n        }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 7,
+    "statement" : "A refund under 2,000 that passes the reason and 30-day checks is approved at once (APPROVED_INSTANT), with no manager review.",
+    "status" : "current",
+    "storyKey" : "REF-8",
+    "storySummary" : "Approve refunds under 2,000 instantly"
+  } ]
+}

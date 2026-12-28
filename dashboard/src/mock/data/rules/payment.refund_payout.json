@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 27,
+  "codeFile" : "src/main/java/com/shopflow/payment/RefundPayoutService.java",
+  "codeStartLine" : 20,
+  "codeUrl" : "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/RefundPayoutService.java#L20-L27",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "payment.refund_payout",
+    "services" : [ "payment-service", "refund-service" ],
+    "statement" : "A refund that refund-service approved instantly (under 2,000) is paid back to the customer's card at once; every other refund is paid out only after a manager approves it.",
+    "status" : "current",
+    "storyKey" : "REF-9"
+  },
+  "snippet" : "    public PayoutStatus release(RefundPayout payout) {\n        // Instantly approved refunds under 2,000 are paid out at once; everything else waits for a manager.\n        boolean instant = payout.instantlyApproved() && payout.amount().compareTo(INSTANT_LIMIT) < 0;\n        if (!instant && !payout.managerApproved()) {\n            return PayoutStatus.HELD_FOR_APPROVAL;\n        }\n        return gateway.charge(payout.orderId(), payout.amount().negate()) ? PayoutStatus.RELEASED : PayoutStatus.FAILED;\n    }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 7,
+    "statement" : "A refund that refund-service approved instantly (under 2,000) is paid back to the customer's card at once; every other refund is paid out only after a manager approves it.",
+    "status" : "current",
+    "storyKey" : "REF-9",
+    "storySummary" : "Pay out instantly approved refunds at once"
+  } ]
+}

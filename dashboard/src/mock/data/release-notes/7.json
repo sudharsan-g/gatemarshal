@@ -1,0 +1,58 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/4",
+    "resolution" : "Fixed by developer (--fix), then merged",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-10",
+    "summary" : "Loyalty members get an extra 5% off"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/6",
+    "resolution" : "Merged; ledger records the contract: POST /payments returns the status, used by checkout-service",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-11",
+    "summary" : "Checkout charges the order through payment-service"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/8",
+    "resolution" : "PO answered the questions; developer kept both checks; merged",
+    "service" : "payment-service",
+    "storyKey" : "PAY-10",
+    "summary" : "Faster checkout for returning customers"
+  }, {
+    "acceptedDrifts" : 1,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/9",
+    "resolution" : "Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger",
+    "service" : "payment-service",
+    "storyKey" : "PAY-11",
+    "summary" : "Show the decline reason to the customer"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/refund-service/pull/1",
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "storyKey" : "REF-8",
+    "summary" : "Approve refunds under 2,000 instantly"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/7",
+    "resolution" : "Fixed by developer, then merged",
+    "service" : "payment-service",
+    "storyKey" : "REF-9",
+    "summary" : "Pay out instantly approved refunds at once"
+  } ],
+  "sprint" : 7
+}

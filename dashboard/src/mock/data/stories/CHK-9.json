@@ -1,0 +1,37 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "checkout.stock_reserved_at_add_to_cart",
+    "services" : [ "checkout-service" ],
+    "statement" : "Adding a product to the cart reserves that stock for the customer for 15 minutes; if the stock is not free the item is not added (OUT_OF_STOCK). Stock is reserved at add to cart, not at payment.",
+    "status" : "current",
+    "storyKey" : "CHK-9"
+  }, {
+    "acceptedDrift" : false,
+    "key" : "checkout.reserved_stock_not_sold_twice",
+    "services" : [ "checkout-service" ],
+    "statement" : "Stock reserved in one customer's cart cannot go into another customer's cart; a reservation not bought within 15 minutes is released.",
+    "status" : "current",
+    "storyKey" : "CHK-9"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "CHK-8",
+    "key" : "CHK-9",
+    "pullRequestNumber" : 5,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/5",
+    "resolution" : "Merged; ledger rule: stock is reserved at add-to-cart",
+    "service" : "checkout-service",
+    "sprint" : 6,
+    "status" : "Done",
+    "summary" : "Reserve stock when a product is added to the cart",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Kavya Reddy (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nCustomers lose items they had in the cart because someone else bought the last one first.\nRules:\n- Adding a product to the cart reserves that stock for the customer for 15 minutes.\n- If the customer doesn't buy within 15 minutes, the stock is released.\n- Stock that is reserved cannot be added to another customer's cart."
+}

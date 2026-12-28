@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 29,
+  "codeFile" : "src/main/java/com/shopflow/refund/RefundService.java",
+  "codeStartLine" : 24,
+  "codeUrl" : "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L24-L29",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "refund.reason_required",
+    "services" : [ "refund-service" ],
+    "statement" : "Every refund request has a reason (DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER), and OTHER needs a note; otherwise it is REJECTED_MISSING_REASON.",
+    "status" : "current",
+    "storyKey" : "REF-6"
+  },
+  "snippet" : "        if (req.reason() == null) {\n            return RefundDecision.REJECTED_MISSING_REASON;\n        }\n        if (req.reason() == RefundReason.OTHER && (req.note() == null || req.note().isBlank())) {\n            return RefundDecision.REJECTED_MISSING_REASON;\n        }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 6,
+    "statement" : "Every refund request has a reason (DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER), and OTHER needs a note; otherwise it is REJECTED_MISSING_REASON.",
+    "status" : "current",
+    "storyKey" : "REF-6",
+    "storySummary" : "Require a reason code for every refund"
+  } ]
+}

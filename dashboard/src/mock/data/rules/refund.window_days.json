@@ -1,0 +1,41 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 33,
+  "codeFile" : "src/main/java/com/shopflow/refund/RefundService.java",
+  "codeStartLine" : 30,
+  "codeUrl" : "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L30-L33",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "refund.window_days",
+    "services" : [ "refund-service" ],
+    "statement" : "A refund can be requested up to 30 days after the order date (day 30 included); later requests are REJECTED_WINDOW_EXPIRED.",
+    "status" : "current",
+    "storyKey" : "REF-5"
+  },
+  "snippet" : "        long age = ChronoUnit.DAYS.between(req.orderDate(), LocalDate.now(clock));\n        if (age > REFUND_WINDOW_DAYS) {\n            return RefundDecision.REJECTED_WINDOW_EXPIRED;\n        }",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 3,
+    "statement" : "A refund can be requested up to 15 days after the order date.",
+    "status" : "superseded",
+    "storyKey" : "REF-2",
+    "storySummary" : "Refunds only within 15 days of the order"
+  }, {
+    "sprint" : 5,
+    "statement" : "A refund can be requested up to 15 days after the order date, day 15 included.",
+    "status" : "superseded",
+    "storyKey" : "REF-3",
+    "storySummary" : "Refunds requested on day 15 were rejected"
+  }, {
+    "sprint" : 6,
+    "statement" : "A refund can be requested up to 30 days after the order date (day 30 included); later requests are REJECTED_WINDOW_EXPIRED.",
+    "status" : "current",
+    "storyKey" : "REF-5",
+    "storySummary" : "Allow refunds within 30 days of the order"
+  } ]
+}

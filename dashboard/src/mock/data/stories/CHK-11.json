@@ -1,0 +1,37 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : true,
+    "key" : "contract.post_payments_returns_status",
+    "services" : [ "payment-service", "checkout-service" ],
+    "statement" : "POST /payments takes the order and returns a group of details (payment status, transaction ID and card's last 4 digits) instead of only the payment status as a plain value.",
+    "status" : "current",
+    "storyKey" : "PAY-12"
+  }, {
+    "acceptedDrift" : false,
+    "key" : "checkout.confirmed_only_when_paid",
+    "services" : [ "checkout-service" ],
+    "statement" : "Checkout calls POST /payments on payment-service; the order is CONFIRMED only when the returned status is PAID, and any other status is shown to the customer as is.",
+    "status" : "current",
+    "storyKey" : "CHK-11"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 0,
+    "epic" : "CHK-8",
+    "key" : "CHK-11",
+    "pullRequestNumber" : 6,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/checkout-service/pull/6",
+    "resolution" : "Merged; ledger records the contract: POST /payments returns the status, used by checkout-service",
+    "service" : "checkout-service",
+    "sprint" : 7,
+    "status" : "Done",
+    "summary" : "Checkout charges the order through payment-service",
+    "verdict" : "no_drift"
+  },
+  "storyText" : "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nCheckout should hand payment to payment-service instead of marking orders paid itself.\nRules:\n- On checkout, checkout-service calls POST /payments on payment-service.\n- The order is CONFIRMED only when the returned payment status is PAID.\n- Any other status (FAILED, VERIFICATION_REQUIRED, AWAITING_APPROVAL) is shown to the customer as is."
+}

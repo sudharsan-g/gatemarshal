@@ -1,0 +1,1156 @@
+{
+  "version": 1,
+  "baseline": {
+    "sprint": 6,
+    "note": "GateMarshal was installed at the start of sprint 6. Rules from sprints 1-5 were read from the code on that day (T39 baseline) and confirmed by each squad's tech lead."
+  },
+  "services": [
+    {
+      "name": "payment-service",
+      "squad": "Payments",
+      "tech_lead": "Vikram Shah",
+      "summary": "Takes card payments for orders, retries failed charges, holds big orders for manager approval and pays out approved refunds.",
+      "head": "758c57390428fbad4fc10501599cd8f9683ef082",
+      "rules": [
+        "payment.charge_confirmed_order",
+        "payment.verified_card_only",
+        "payment.max_attempts",
+        "payment.timeout_backoff",
+        "payment.failure_notice",
+        "payment.manager_approval_over_50000",
+        "payment.refund_payout",
+        "contract.post_payments_returns_status",
+        "refund.instant_under_2000"
+      ],
+      "stories": [
+        "PAY-1",
+        "PAY-3",
+        "PAY-4",
+        "PAY-7",
+        "PAY-8",
+        "PAY-9",
+        "PAY-10",
+        "PAY-11",
+        "REF-9"
+      ],
+      "node": "services/payment-service.md"
+    },
+    {
+      "name": "checkout-service",
+      "squad": "Checkout",
+      "tech_lead": "Meera Iyer",
+      "summary": "Prices the cart, validates the customer, reserves stock in the cart and hands payment to payment-service.",
+      "head": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+      "rules": [
+        "contract.post_payments_returns_status",
+        "checkout.total_is_subtotal_minus_discount",
+        "checkout.big_order_discount",
+        "checkout.loyalty_discount",
+        "checkout.phone_valid_indian_mobile",
+        "checkout.awaiting_approval_over_50000",
+        "checkout.confirmed_only_when_paid",
+        "checkout.confirmation_shows_discount_and_total",
+        "checkout.stock_reserved_at_add_to_cart",
+        "checkout.reserved_stock_not_sold_twice"
+      ],
+      "stories": [
+        "CHK-1",
+        "CHK-2",
+        "CHK-3",
+        "CHK-4",
+        "CHK-6",
+        "CHK-7",
+        "CHK-9",
+        "CHK-10",
+        "CHK-11"
+      ],
+      "node": "services/checkout-service.md"
+    },
+    {
+      "name": "refund-service",
+      "squad": "Refunds",
+      "tech_lead": "Farhan Qureshi",
+      "summary": "Decides refund requests: reason, 30-day window, instant approval under 2,000 or manager review.",
+      "head": "35ac33907761afbb03d38d29d6d7466a32e92288",
+      "rules": [
+        "payment.refund_payout",
+        "refund.reason_required",
+        "refund.window_days",
+        "refund.instant_under_2000",
+        "refund.manager_review"
+      ],
+      "stories": [
+        "REF-1",
+        "REF-2",
+        "REF-3",
+        "REF-5",
+        "REF-6",
+        "REF-8"
+      ],
+      "node": "services/refund-service.md"
+    }
+  ],
+  "stories": [
+    {
+      "key": "CHK-1",
+      "summary": "Price the cart and confirm the order",
+      "service": "checkout-service",
+      "sprint": 1,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "checkout.total_is_subtotal_minus_discount",
+        "checkout.confirmed_only_when_paid"
+      ],
+      "node": "stories/2026/sprint-01/CHK-1.md"
+    },
+    {
+      "key": "PAY-1",
+      "summary": "Take card payments for confirmed orders",
+      "service": "payment-service",
+      "sprint": 1,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "payment.charge_confirmed_order"
+      ],
+      "node": "stories/2026/sprint-01/PAY-1.md"
+    },
+    {
+      "key": "REF-1",
+      "summary": "Customers can request a refund",
+      "service": "refund-service",
+      "sprint": 1,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "refund.manager_review"
+      ],
+      "node": "stories/2026/sprint-01/REF-1.md"
+    },
+    {
+      "key": "CHK-2",
+      "summary": "Phone number is required at checkout",
+      "service": "checkout-service",
+      "sprint": 2,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "checkout.phone_valid_indian_mobile"
+      ],
+      "node": "stories/2026/sprint-02/CHK-2.md"
+    },
+    {
+      "key": "PAY-3",
+      "summary": "Charge only verified cards",
+      "service": "payment-service",
+      "sprint": 2,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "payment.verified_card_only"
+      ],
+      "node": "stories/2026/sprint-02/PAY-3.md"
+    },
+    {
+      "key": "CHK-3",
+      "summary": "10% off big orders",
+      "service": "checkout-service",
+      "sprint": 3,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "checkout.big_order_discount"
+      ],
+      "node": "stories/2026/sprint-03/CHK-3.md"
+    },
+    {
+      "key": "REF-2",
+      "summary": "Refunds only within 15 days of the order",
+      "service": "refund-service",
+      "sprint": 3,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "refund.window_days"
+      ],
+      "node": "stories/2026/sprint-03/REF-2.md"
+    },
+    {
+      "key": "PAY-4",
+      "summary": "Retry failed charges",
+      "service": "payment-service",
+      "sprint": 4,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "payment.max_attempts"
+      ],
+      "node": "stories/2026/sprint-04/PAY-4.md"
+    },
+    {
+      "key": "CHK-4",
+      "summary": "Show the discount and the total on the confirmation",
+      "service": "checkout-service",
+      "sprint": 5,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "checkout.confirmation_shows_discount_and_total"
+      ],
+      "node": "stories/2026/sprint-05/CHK-4.md"
+    },
+    {
+      "key": "REF-3",
+      "summary": "Refunds requested on day 15 were rejected",
+      "service": "refund-service",
+      "sprint": 5,
+      "epic": null,
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": false,
+      "pull_request": null,
+      "rules": [
+        "refund.window_days"
+      ],
+      "node": "stories/2026/sprint-05/REF-3.md"
+    },
+    {
+      "key": "CHK-6",
+      "summary": "Show 'awaiting approval' for orders over 50,000",
+      "service": "checkout-service",
+      "sprint": 6,
+      "epic": "PAY-6",
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 2,
+        "url": "https://github.com/sudharsan-g/checkout-service/pull/2"
+      },
+      "rules": [
+        "checkout.awaiting_approval_over_50000"
+      ],
+      "node": "stories/2026/sprint-06/CHK-6.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "CHK-7",
+      "summary": "Validate customer phone numbers at checkout",
+      "service": "checkout-service",
+      "sprint": 6,
+      "epic": "CHK-5",
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 3,
+        "url": "https://github.com/sudharsan-g/checkout-service/pull/3"
+      },
+      "rules": [
+        "checkout.phone_valid_indian_mobile"
+      ],
+      "node": "stories/2026/sprint-06/CHK-7.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "CHK-9",
+      "summary": "Reserve stock when a product is added to the cart",
+      "service": "checkout-service",
+      "sprint": 6,
+      "epic": "CHK-8",
+      "status": "Done",
+      "resolution": "Merged; ledger rule: stock is reserved at add-to-cart",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 5,
+        "url": "https://github.com/sudharsan-g/checkout-service/pull/5"
+      },
+      "rules": [
+        "checkout.stock_reserved_at_add_to_cart",
+        "checkout.reserved_stock_not_sold_twice"
+      ],
+      "node": "stories/2026/sprint-06/CHK-9.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "PAY-7",
+      "summary": "Limit payment retries to 3",
+      "service": "payment-service",
+      "sprint": 6,
+      "epic": "PAY-5",
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 4,
+        "url": "https://github.com/sudharsan-g/payment-service/pull/4"
+      },
+      "rules": [
+        "payment.max_attempts",
+        "payment.failure_notice"
+      ],
+      "node": "stories/2026/sprint-06/PAY-7.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "PAY-8",
+      "summary": "Orders over 50,000 wait for manager approval",
+      "service": "payment-service",
+      "sprint": 6,
+      "epic": "PAY-6",
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 5,
+        "url": "https://github.com/sudharsan-g/payment-service/pull/5"
+      },
+      "rules": [
+        "payment.manager_approval_over_50000"
+      ],
+      "node": "stories/2026/sprint-06/PAY-8.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "PAY-9",
+      "summary": "Back off on payment gateway timeouts",
+      "service": "payment-service",
+      "sprint": 6,
+      "epic": "PAY-5",
+      "status": "Done",
+      "resolution": "Fixed by developer in the same PR (--fix), then merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 6,
+        "url": "https://github.com/sudharsan-g/payment-service/pull/6"
+      },
+      "rules": [
+        "payment.max_attempts",
+        "payment.timeout_backoff"
+      ],
+      "node": "stories/2026/sprint-06/PAY-9.md",
+      "verdict": "drift",
+      "fixed_drifts": [
+        "Timeouts retried forever"
+      ],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "REF-5",
+      "summary": "Allow refunds within 30 days of the order",
+      "service": "refund-service",
+      "sprint": 6,
+      "epic": "REF-4",
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 2,
+        "url": "https://github.com/sudharsan-g/refund-service/pull/2"
+      },
+      "rules": [
+        "refund.window_days"
+      ],
+      "node": "stories/2026/sprint-06/REF-5.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "REF-6",
+      "summary": "Require a reason code for every refund",
+      "service": "refund-service",
+      "sprint": 6,
+      "epic": "REF-4",
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 3,
+        "url": "https://github.com/sudharsan-g/refund-service/pull/3"
+      },
+      "rules": [
+        "refund.reason_required"
+      ],
+      "node": "stories/2026/sprint-06/REF-6.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "CHK-10",
+      "summary": "Loyalty members get an extra 5% off",
+      "service": "checkout-service",
+      "sprint": 7,
+      "epic": "CHK-5",
+      "status": "Done",
+      "resolution": "Fixed by developer (--fix), then merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 4,
+        "url": "https://github.com/sudharsan-g/checkout-service/pull/4"
+      },
+      "rules": [
+        "checkout.loyalty_discount"
+      ],
+      "node": "stories/2026/sprint-07/CHK-10.md",
+      "verdict": "drift",
+      "fixed_drifts": [
+        "2,000 cap not in code"
+      ],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "CHK-11",
+      "summary": "Checkout charges the order through payment-service",
+      "service": "checkout-service",
+      "sprint": 7,
+      "epic": "CHK-8",
+      "status": "Done",
+      "resolution": "Merged; ledger records the contract: POST /payments returns the status, used by checkout-service",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 6,
+        "url": "https://github.com/sudharsan-g/checkout-service/pull/6"
+      },
+      "rules": [
+        "contract.post_payments_returns_status",
+        "checkout.confirmed_only_when_paid"
+      ],
+      "node": "stories/2026/sprint-07/CHK-11.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "PAY-10",
+      "summary": "Faster checkout for returning customers",
+      "service": "payment-service",
+      "sprint": 7,
+      "epic": "PAY-6",
+      "status": "Done",
+      "resolution": "PO answered the questions; developer kept both checks; merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 8,
+        "url": "https://github.com/sudharsan-g/payment-service/pull/8"
+      },
+      "rules": [
+        "payment.verified_card_only"
+      ],
+      "node": "stories/2026/sprint-07/PAY-10.md",
+      "verdict": "needs_clarification",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "PAY-11",
+      "summary": "Show the decline reason to the customer",
+      "service": "payment-service",
+      "sprint": 7,
+      "epic": "PAY-5",
+      "status": "Done",
+      "resolution": "Accepted by Vikram Shah (TL): 'support needs the code'; recorded in ledger",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 9,
+        "url": "https://github.com/sudharsan-g/payment-service/pull/9"
+      },
+      "rules": [
+        "payment.failure_notice"
+      ],
+      "node": "stories/2026/sprint-07/PAY-11.md",
+      "verdict": "drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [
+        {
+          "title": "Also shows the raw gateway error code",
+          "type": "extra",
+          "rule_key": "payment.failure_notice",
+          "by": "Vikram Shah (TL)",
+          "reason": "Support needs the gateway code to look the case up.",
+          "at": null,
+          "commit": null
+        }
+      ],
+      "open_drifts": []
+    },
+    {
+      "key": "REF-8",
+      "summary": "Approve refunds under 2,000 instantly",
+      "service": "refund-service",
+      "sprint": 7,
+      "epic": "REF-7",
+      "status": "Done",
+      "resolution": "Merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 1,
+        "url": "https://github.com/sudharsan-g/refund-service/pull/1"
+      },
+      "rules": [
+        "refund.instant_under_2000",
+        "refund.manager_review"
+      ],
+      "node": "stories/2026/sprint-07/REF-8.md",
+      "verdict": "no_drift",
+      "fixed_drifts": [],
+      "accepted_drifts": [],
+      "open_drifts": []
+    },
+    {
+      "key": "REF-9",
+      "summary": "Pay out instantly approved refunds at once",
+      "service": "payment-service",
+      "sprint": 7,
+      "epic": "REF-7",
+      "status": "Done",
+      "resolution": "Fixed by developer, then merged",
+      "checked_by_gatemarshal": true,
+      "pull_request": {
+        "number": 7,
+        "url": "https://github.com/sudharsan-g/payment-service/pull/7"
+      },
+      "rules": [
+        "payment.refund_payout"
+      ],
+      "node": "stories/2026/sprint-07/REF-9.md",
+      "verdict": "drift",
+      "fixed_drifts": [
+        "Every payout held for a manager"
+      ],
+      "accepted_drifts": [],
+      "open_drifts": []
+    }
+  ],
+  "rules": [
+    {
+      "key": "payment.charge_confirmed_order",
+      "statement": "A confirmed order is charged through the payment gateway; the payment is PAID when the charge goes through.",
+      "service": "payment-service",
+      "services": [
+        "payment-service"
+      ],
+      "story_key": "PAY-1",
+      "status": "current",
+      "source": "baseline",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "start_line": 41,
+        "end_line": 43,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L41-L43"
+      },
+      "timeline": [
+        {
+          "story_key": "PAY-1",
+          "statement": "A confirmed order is charged through the payment gateway; the payment is PAID when the charge goes through.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "payment.verified_card_only",
+      "statement": "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED. A returning customer (3 or more paid orders) paying with a saved card verified on an earlier order counts as verified.",
+      "service": "payment-service",
+      "services": [
+        "payment-service"
+      ],
+      "story_key": "PAY-10",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "start_line": 34,
+        "end_line": 36,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L34-L36"
+      },
+      "timeline": [
+        {
+          "story_key": "PAY-3",
+          "statement": "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "PAY-10",
+          "statement": "A card that is not verified is never charged; until it is, the payment is VERIFICATION_REQUIRED. A returning customer (3 or more paid orders) paying with a saved card verified on an earlier order counts as verified.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "payment.max_attempts",
+      "statement": "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+      "service": "payment-service",
+      "services": [
+        "payment-service"
+      ],
+      "story_key": "PAY-9",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "start_line": 11,
+        "end_line": 11,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L11"
+      },
+      "timeline": [
+        {
+          "story_key": "PAY-4",
+          "statement": "A failed charge is tried again, up to 5 attempts in total; if all fail the payment is FAILED.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "PAY-7",
+          "statement": "A failed payment is tried at most 3 times in total.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "PAY-9",
+          "statement": "A failed payment is tried at most 3 times in total, gateway timeouts included.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "payment.timeout_backoff",
+      "statement": "When the gateway times out, the next attempt waits: 1 second, then double each time.",
+      "service": "payment-service",
+      "services": [
+        "payment-service"
+      ],
+      "story_key": "PAY-9",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "start_line": 45,
+        "end_line": 50,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L45-L50"
+      },
+      "timeline": [
+        {
+          "story_key": "PAY-9",
+          "statement": "When the gateway times out, the next attempt waits: 1 second, then double each time.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "payment.failure_notice",
+      "statement": "After the last failed attempt the customer is told the payment failed, why in plain words (declined, timeout or verification needed), and the gateway's error code for support.",
+      "service": "payment-service",
+      "services": [
+        "payment-service"
+      ],
+      "story_key": "PAY-11",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentService.java",
+        "start_line": 58,
+        "end_line": 61,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentService.java#L58-L61"
+      },
+      "timeline": [
+        {
+          "story_key": "PAY-7",
+          "statement": "After the last failed attempt the customer is told the payment failed.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "PAY-11",
+          "statement": "After the last failed attempt the customer is told the payment failed, why in plain words (declined, timeout or verification needed), and the gateway's error code for support.",
+          "status": "current"
+        }
+      ],
+      "accepted_drift": {
+        "story_key": "PAY-11",
+        "by": "Vikram Shah (TL)",
+        "reason": "Support needs the gateway code to look the case up.",
+        "what": "The notice also shows the gateway's error code, which the story did not ask for."
+      }
+    },
+    {
+      "key": "payment.manager_approval_over_50000",
+      "statement": "An order over 50,000 is not charged until a manager approves it; until then the payment is AWAITING_APPROVAL. Orders of 50,000 or less are charged as before.",
+      "service": "payment-service",
+      "services": [
+        "payment-service"
+      ],
+      "story_key": "PAY-8",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/ApprovalService.java",
+        "start_line": 11,
+        "end_line": 15,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/ApprovalService.java#L11-L15"
+      },
+      "timeline": [
+        {
+          "story_key": "PAY-8",
+          "statement": "An order over 50,000 is not charged until a manager approves it; until then the payment is AWAITING_APPROVAL. Orders of 50,000 or less are charged as before.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "payment.refund_payout",
+      "statement": "A refund that refund-service approved instantly (under 2,000) is paid back to the customer's card at once; every other refund is paid out only after a manager approves it.",
+      "service": "payment-service",
+      "services": [
+        "payment-service",
+        "refund-service"
+      ],
+      "story_key": "REF-9",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/RefundPayoutService.java",
+        "start_line": 20,
+        "end_line": 27,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/RefundPayoutService.java#L20-L27"
+      },
+      "timeline": [
+        {
+          "story_key": "REF-9",
+          "statement": "A refund that refund-service approved instantly (under 2,000) is paid back to the customer's card at once; every other refund is paid out only after a manager approves it.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "contract.post_payments_returns_status",
+      "statement": "Contract between checkout-service and payment-service: POST /payments takes the order and returns only the payment status as a plain value (PAID, PAYMENT_FAILED, VERIFICATION_REQUIRED or AWAITING_APPROVAL). checkout-service reads the response body as that status; changing the response shape breaks checkout.",
+      "service": "payment-service",
+      "services": [
+        "payment-service",
+        "checkout-service"
+      ],
+      "story_key": "CHK-11",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/payment/PaymentController.java",
+        "start_line": 18,
+        "end_line": 21,
+        "commit": "758c57390428fbad4fc10501599cd8f9683ef082",
+        "url": "https://github.com/sudharsan-g/payment-service/blob/758c57390428fbad4fc10501599cd8f9683ef082/src/main/java/com/shopflow/payment/PaymentController.java#L18-L21"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-11",
+          "statement": "Contract between checkout-service and payment-service: POST /payments takes the order and returns only the payment status as a plain value (PAID, PAYMENT_FAILED, VERIFICATION_REQUIRED or AWAITING_APPROVAL). checkout-service reads the response body as that status; changing the response shape breaks checkout.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.total_is_subtotal_minus_discount",
+      "statement": "The order total is the subtotal minus the discount.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-1",
+      "status": "current",
+      "source": "baseline",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/CheckoutService.java",
+        "start_line": 33,
+        "end_line": 33,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L33"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-1",
+          "statement": "The order total is the subtotal minus the discount.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.big_order_discount",
+      "statement": "An order with a subtotal above 5,000 gets 10% off; orders of 5,000 or less get no big-order discount.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-3",
+      "status": "current",
+      "source": "baseline",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/CheckoutService.java",
+        "start_line": 54,
+        "end_line": 56,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L54-L56"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-3",
+          "statement": "An order with a subtotal above 5,000 gets 10% off; orders of 5,000 or less get no big-order discount.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.loyalty_discount",
+      "statement": "Loyalty members get an extra 5% off the subtotal on top of the big-order discount; no order gets more than 2,000 discount in total.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-10",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/CheckoutService.java",
+        "start_line": 60,
+        "end_line": 61,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L60-L61"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-10",
+          "statement": "Loyalty members get an extra 5% off the subtotal on top of the big-order discount; no order gets more than 2,000 discount in total.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.phone_valid_indian_mobile",
+      "statement": "Checkout is rejected with REJECTED_INVALID_PHONE unless the phone number is a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-7",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/PhoneValidator.java",
+        "start_line": 8,
+        "end_line": 8,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/PhoneValidator.java#L8"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-2",
+          "statement": "An order without a phone number is rejected with REJECTED_INVALID_PHONE.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "CHK-7",
+          "statement": "Checkout is rejected with REJECTED_INVALID_PHONE unless the phone number is a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.awaiting_approval_over_50000",
+      "statement": "An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of being charged and confirmed.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-6",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/CheckoutService.java",
+        "start_line": 35,
+        "end_line": 37,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L35-L37"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-6",
+          "statement": "An order whose total is over 50,000 gets the status AWAITING_APPROVAL instead of being charged and confirmed.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.confirmed_only_when_paid",
+      "statement": "Checkout calls POST /payments on payment-service; the order is CONFIRMED only when the returned status is PAID, and any other status is shown to the customer as is.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-11",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/CheckoutService.java",
+        "start_line": 45,
+        "end_line": 48,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutService.java#L45-L48"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-1",
+          "statement": "A valid order is CONFIRMED.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "CHK-11",
+          "statement": "Checkout calls POST /payments on payment-service; the order is CONFIRMED only when the returned status is PAID, and any other status is shown to the customer as is.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.confirmation_shows_discount_and_total",
+      "statement": "The order confirmation shows the discount and the final total to pay.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-4",
+      "status": "current",
+      "source": "baseline",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/CheckoutResult.java",
+        "start_line": 5,
+        "end_line": 5,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CheckoutResult.java#L5"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-4",
+          "statement": "The order confirmation shows the discount and the final total to pay.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.stock_reserved_at_add_to_cart",
+      "statement": "Adding a product to the cart reserves that stock for the customer for 15 minutes; if the stock is not free the item is not added (OUT_OF_STOCK). Stock is reserved at add to cart, not at payment.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-9",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/CartService.java",
+        "start_line": 27,
+        "end_line": 32,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CartService.java#L27-L32"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-9",
+          "statement": "Adding a product to the cart reserves that stock for the customer for 15 minutes; if the stock is not free the item is not added (OUT_OF_STOCK). Stock is reserved at add to cart, not at payment.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "checkout.reserved_stock_not_sold_twice",
+      "statement": "Stock reserved in one customer's cart cannot go into another customer's cart; a reservation not bought within 15 minutes is released.",
+      "service": "checkout-service",
+      "services": [
+        "checkout-service"
+      ],
+      "story_key": "CHK-9",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/checkout/StockService.java",
+        "start_line": 37,
+        "end_line": 44,
+        "commit": "cca7cb0831c24bcae6a77a0459bbc0ec90683bcb",
+        "url": "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/StockService.java#L37-L44"
+      },
+      "timeline": [
+        {
+          "story_key": "CHK-9",
+          "statement": "Stock reserved in one customer's cart cannot go into another customer's cart; a reservation not bought within 15 minutes is released.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "refund.reason_required",
+      "statement": "Every refund request has a reason (DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER), and OTHER needs a note; otherwise it is REJECTED_MISSING_REASON.",
+      "service": "refund-service",
+      "services": [
+        "refund-service"
+      ],
+      "story_key": "REF-6",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/refund/RefundService.java",
+        "start_line": 24,
+        "end_line": 29,
+        "commit": "35ac33907761afbb03d38d29d6d7466a32e92288",
+        "url": "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L24-L29"
+      },
+      "timeline": [
+        {
+          "story_key": "REF-6",
+          "statement": "Every refund request has a reason (DAMAGED, WRONG_ITEM, NOT_DELIVERED or OTHER), and OTHER needs a note; otherwise it is REJECTED_MISSING_REASON.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "refund.window_days",
+      "statement": "A refund can be requested up to 30 days after the order date (day 30 included); later requests are REJECTED_WINDOW_EXPIRED.",
+      "service": "refund-service",
+      "services": [
+        "refund-service"
+      ],
+      "story_key": "REF-5",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/refund/RefundService.java",
+        "start_line": 30,
+        "end_line": 33,
+        "commit": "35ac33907761afbb03d38d29d6d7466a32e92288",
+        "url": "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L30-L33"
+      },
+      "timeline": [
+        {
+          "story_key": "REF-2",
+          "statement": "A refund can be requested up to 15 days after the order date.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "REF-3",
+          "statement": "A refund can be requested up to 15 days after the order date, day 15 included.",
+          "status": "superseded"
+        },
+        {
+          "story_key": "REF-5",
+          "statement": "A refund can be requested up to 30 days after the order date (day 30 included); later requests are REJECTED_WINDOW_EXPIRED.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "refund.instant_under_2000",
+      "statement": "A refund under 2,000 that passes the reason and 30-day checks is approved at once (APPROVED_INSTANT), with no manager review.",
+      "service": "refund-service",
+      "services": [
+        "refund-service",
+        "payment-service"
+      ],
+      "story_key": "REF-8",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/refund/RefundService.java",
+        "start_line": 34,
+        "end_line": 36,
+        "commit": "35ac33907761afbb03d38d29d6d7466a32e92288",
+        "url": "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L34-L36"
+      },
+      "timeline": [
+        {
+          "story_key": "REF-8",
+          "statement": "A refund under 2,000 that passes the reason and 30-day checks is approved at once (APPROVED_INSTANT), with no manager review.",
+          "status": "current"
+        }
+      ]
+    },
+    {
+      "key": "refund.manager_review",
+      "statement": "A refund of 2,000 or more waits for a manager's review (PENDING_REVIEW).",
+      "service": "refund-service",
+      "services": [
+        "refund-service"
+      ],
+      "story_key": "REF-8",
+      "status": "current",
+      "source": "merged_pr",
+      "code_ref": {
+        "file": "src/main/java/com/shopflow/refund/RefundService.java",
+        "start_line": 37,
+        "end_line": 37,
+        "commit": "35ac33907761afbb03d38d29d6d7466a32e92288",
+        "url": "https://github.com/sudharsan-g/refund-service/blob/35ac33907761afbb03d38d29d6d7466a32e92288/src/main/java/com/shopflow/refund/RefundService.java#L37"
+      },
+      "timeline": [
+        {
+          "story_key": "REF-1",
+          "statement": "Every refund request waits for a manager's review (PENDING_REVIEW).",
+          "status": "superseded"
+        },
+        {
+          "story_key": "REF-8",
+          "statement": "A refund of 2,000 or more waits for a manager's review (PENDING_REVIEW).",
+          "status": "current"
+        }
+      ]
+    }
+  ]
+}

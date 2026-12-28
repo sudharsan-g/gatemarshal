@@ -1,0 +1,42 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ {
+    "by" : null,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/7",
+    "reason" : null,
+    "ruleKey" : null,
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "fixed",
+    "storyKey" : "REF-9",
+    "storySummary" : "Pay out instantly approved refunds at once",
+    "title" : "Every payout held for a manager",
+    "type" : null
+  } ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.refund_payout",
+    "services" : [ "payment-service", "refund-service" ],
+    "statement" : "A refund that refund-service approved instantly (under 2,000) is paid back to the customer's card at once; every other refund is paid out only after a manager approves it.",
+    "status" : "current",
+    "storyKey" : "REF-9"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 1,
+    "epic" : "REF-7",
+    "key" : "REF-9",
+    "pullRequestNumber" : 7,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/7",
+    "resolution" : "Fixed by developer, then merged",
+    "service" : "payment-service",
+    "sprint" : 7,
+    "status" : "Done",
+    "summary" : "Pay out instantly approved refunds at once",
+    "verdict" : "drift"
+  },
+  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nPart of REF-6. This story is built in payment-service.\nRules:\n- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.\n- Other refunds are paid out only after a manager approves them."
+}

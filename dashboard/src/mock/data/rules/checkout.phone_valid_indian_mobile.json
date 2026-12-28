@@ -1,0 +1,35 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 8,
+  "codeFile" : "src/main/java/com/shopflow/checkout/PhoneValidator.java",
+  "codeStartLine" : 8,
+  "codeUrl" : "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/PhoneValidator.java#L8",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "checkout.phone_valid_indian_mobile",
+    "services" : [ "checkout-service" ],
+    "statement" : "Checkout is rejected with REJECTED_INVALID_PHONE unless the phone number is a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+    "status" : "current",
+    "storyKey" : "CHK-7"
+  },
+  "snippet" : "    private static final Pattern MOBILE = Pattern.compile(\"^[6-9]\\\\d{9}$\");",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 2,
+    "statement" : "An order without a phone number is rejected with REJECTED_INVALID_PHONE.",
+    "status" : "superseded",
+    "storyKey" : "CHK-2",
+    "storySummary" : "Phone number is required at checkout"
+  }, {
+    "sprint" : 6,
+    "statement" : "Checkout is rejected with REJECTED_INVALID_PHONE unless the phone number is a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+    "status" : "current",
+    "storyKey" : "CHK-7",
+    "storySummary" : "Validate customer phone numbers at checkout"
+  } ]
+}

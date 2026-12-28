@@ -1,0 +1,68 @@
+{
+  "checkedCommit" : "4d867dbef0335d241ee8030ee88e91b3d6f4b0f4",
+  "drifts" : [ {
+    "by" : "@sganes14",
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/16",
+    "reason" : "checkout moves to the new response in CHK-16",
+    "ruleKey" : "contract.post_payments_returns_status",
+    "service" : "payment-service",
+    "sprint" : 8,
+    "status" : "accepted",
+    "storyKey" : "PAY-12",
+    "storySummary" : "Show payment details on the order confirmation page",
+    "title" : "Payment reply no longer a plain status, which breaks checkout",
+    "type" : "extra"
+  }, {
+    "by" : "@sganes14",
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/16",
+    "reason" : "support finds payments by order number for now",
+    "ruleKey" : "payment.transaction_id",
+    "service" : "payment-service",
+    "sprint" : 8,
+    "status" : "accepted",
+    "storyKey" : "PAY-12",
+    "storySummary" : "Show payment details on the order confirmation page",
+    "title" : "Transaction ID is made up from the order number",
+    "type" : "changed"
+  } ],
+  "mergedCommit" : "4b430ee81e30ff9f3d75997984a6b8489ab8ee7e",
+  "mergedOn" : "2026-12-28",
+  "releaseNote" : "The payment service will supply a transaction ID and the card's last 4 digits for the order confirmation page. Unresolved: checkout can no longer read the payment status from the new reply, so orders may fail at checkout even when the customer was charged. The transaction ID is also built from the order number, so it may not work as proof of payment.",
+  "rules" : [ {
+    "acceptedDrift" : true,
+    "key" : "contract.post_payments_returns_status",
+    "services" : [ "payment-service", "checkout-service" ],
+    "statement" : "POST /payments takes the order and returns a group of details (payment status, transaction ID and card's last 4 digits) instead of only the payment status as a plain value.",
+    "status" : "current",
+    "storyKey" : "PAY-12"
+  }, {
+    "acceptedDrift" : true,
+    "key" : "payment.transaction_id",
+    "services" : [ "payment-service" ],
+    "statement" : "A paid order's transaction ID is \"txn-\" plus the order number.",
+    "status" : "current",
+    "storyKey" : "PAY-12"
+  }, {
+    "acceptedDrift" : false,
+    "key" : "payment.card_last4_only",
+    "services" : [ "payment-service" ],
+    "statement" : "At most the last 4 digits of the card are returned for display, never the full number.",
+    "status" : "current",
+    "storyKey" : "PAY-12"
+  } ],
+  "story" : {
+    "checked" : true,
+    "drifts" : 2,
+    "epic" : null,
+    "key" : "PAY-12",
+    "pullRequestNumber" : 16,
+    "pullRequestUrl" : "https://github.com/sudharsan-g/payment-service/pull/16",
+    "resolution" : "Merged; 2 drifts accepted (accepted by @sganes14); recorded by GateMarshal",
+    "service" : "payment-service",
+    "sprint" : 8,
+    "status" : "Done",
+    "summary" : "Show payment details on the order confirmation page",
+    "verdict" : "drift"
+  },
+  "storyText" : "Owner: Arjun Mehta (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\n\nCustomers want proof of payment on the confirmation page.\n\nRules:\n\n- The confirmation page shows the transaction ID.\n- It shows the last 4 digits of the card, never the full number."
+}

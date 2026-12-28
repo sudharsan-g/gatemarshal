@@ -1,0 +1,37 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "checkout.total_is_subtotal_minus_discount",
+    "services" : [ "checkout-service" ],
+    "statement" : "The order total is the subtotal minus the discount.",
+    "status" : "current",
+    "storyKey" : "CHK-1"
+  }, {
+    "acceptedDrift" : false,
+    "key" : "checkout.confirmed_only_when_paid",
+    "services" : [ "checkout-service" ],
+    "statement" : "Checkout calls POST /payments on payment-service; the order is CONFIRMED only when the returned status is PAID, and any other status is shown to the customer as is.",
+    "status" : "current",
+    "storyKey" : "CHK-11"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "CHK-1",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "sprint" : 1,
+    "status" : "Done",
+    "summary" : "Price the cart and confirm the order",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Rohan Das (Developer, Checkout squad). Reporter: Ananya Rao (Product Owner).\nCustomers need to place an order and see what they pay.\nRules:\n- The total is the subtotal minus any discount.\n- A valid order is CONFIRMED."
+}

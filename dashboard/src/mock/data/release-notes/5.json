@@ -1,0 +1,22 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-4",
+    "summary" : "Show the discount and the total on the confirmation"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "storyKey" : "REF-3",
+    "summary" : "Refunds requested on day 15 were rejected"
+  } ],
+  "sprint" : 5
+}

@@ -1,0 +1,30 @@
+{
+  "checkedCommit" : null,
+  "drifts" : [ ],
+  "mergedCommit" : null,
+  "mergedOn" : null,
+  "releaseNote" : null,
+  "rules" : [ {
+    "acceptedDrift" : false,
+    "key" : "payment.charge_confirmed_order",
+    "services" : [ "payment-service" ],
+    "statement" : "A confirmed order is charged through the payment gateway; the payment is PAID when the charge goes through.",
+    "status" : "current",
+    "storyKey" : "PAY-1"
+  } ],
+  "story" : {
+    "checked" : false,
+    "drifts" : 0,
+    "epic" : null,
+    "key" : "PAY-1",
+    "pullRequestNumber" : null,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "sprint" : 1,
+    "status" : "Done",
+    "summary" : "Take card payments for confirmed orders",
+    "verdict" : null
+  },
+  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nAs a shop, we need to charge the customer's card when an order is confirmed.\nRules:\n- A confirmed order is charged through the payment gateway.\n- The payment status is PAID when the charge goes through, FAILED when it doesn't."
+}

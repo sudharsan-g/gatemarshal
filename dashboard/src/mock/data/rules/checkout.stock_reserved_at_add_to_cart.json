@@ -1,0 +1,29 @@
+{
+  "acceptedDrift" : null,
+  "codeEndLine" : 32,
+  "codeFile" : "src/main/java/com/shopflow/checkout/CartService.java",
+  "codeStartLine" : 27,
+  "codeUrl" : "https://github.com/sudharsan-g/checkout-service/blob/cca7cb0831c24bcae6a77a0459bbc0ec90683bcb/src/main/java/com/shopflow/checkout/CartService.java#L27-L32",
+  "confirmedBy" : null,
+  "confirmedOn" : null,
+  "droppedBy" : null,
+  "droppedReason" : null,
+  "extractedStatement" : null,
+  "rule" : {
+    "acceptedDrift" : false,
+    "key" : "checkout.stock_reserved_at_add_to_cart",
+    "services" : [ "checkout-service" ],
+    "statement" : "Adding a product to the cart reserves that stock for the customer for 15 minutes; if the stock is not free the item is not added (OUT_OF_STOCK). Stock is reserved at add to cart, not at payment.",
+    "status" : "current",
+    "storyKey" : "CHK-9"
+  },
+  "snippet" : "    public CartResult addItem(String customerId, AddToCartRequest item) {\n        Instant until = clock.instant().plus(RESERVATION_TIME);\n        if (!stock.reserve(customerId, item.sku(), item.quantity(), until)) {\n            return new CartResult(CartStatus.OUT_OF_STOCK, stock.activeReservations(customerId), null);\n        }\n        return new CartResult(CartStatus.ADDED, stock.activeReservations(customerId), until);",
+  "source" : "merged_pr",
+  "timeline" : [ {
+    "sprint" : 6,
+    "statement" : "Adding a product to the cart reserves that stock for the customer for 15 minutes; if the stock is not free the item is not added (OUT_OF_STOCK). Stock is reserved at add to cart, not at payment.",
+    "status" : "current",
+    "storyKey" : "CHK-9",
+    "storySummary" : "Reserve stock when a product is added to the cart"
+  } ]
+}

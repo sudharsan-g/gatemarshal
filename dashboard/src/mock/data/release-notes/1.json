@@ -1,0 +1,31 @@
+{
+  "notes" : [ {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "checkout-service",
+    "storyKey" : "CHK-1",
+    "summary" : "Price the cart and confirm the order"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "payment-service",
+    "storyKey" : "PAY-1",
+    "summary" : "Take card payments for confirmed orders"
+  }, {
+    "acceptedDrifts" : 0,
+    "note" : null,
+    "openDrifts" : 0,
+    "pullRequestUrl" : null,
+    "resolution" : "Merged",
+    "service" : "refund-service",
+    "storyKey" : "REF-1",
+    "summary" : "Customers can request a refund"
+  } ],
+  "sprint" : 1
+}
