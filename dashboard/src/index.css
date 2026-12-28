@@ -135,3 +135,22 @@ pre.code { background: var(--surface-2); border-radius: 8px; padding: 0.75rem 0.
 .drift-bg-accepted { background: var(--warning); }
 .drift-bg-fixed { background: var(--good); }
 @media (max-width: 1000px) { .graph-layout { grid-template-columns: 1fr; } .graph-panel { position: static; } }
+
+/* Lists and detail pages */
+.small { font-size: 0.85rem; }
+.count { margin-left: auto; font-size: 0.85rem; }
+.h-count { font-size: 0.85rem; font-weight: 400; margin-left: 0.4rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.drift-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.drift-head { display: flex; justify-content: space-between; gap: 1rem; align-items: start; margin-bottom: 0.25rem; }
+.rule-now { margin-bottom: 0.5rem; }
+.rule-statement { font-size: 1.1rem; margin-bottom: 0.4rem; }
+.rule-now p:last-child { margin-bottom: 0; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--hairline); }
+.timeline li { position: relative; padding: 0 0 1rem 0.75rem; }
+.timeline li::before { content: ''; position: absolute; left: calc(-1.25rem - 6px); top: 0.35rem; width: 10px; height: 10px; border-radius: 50%; background: var(--surface-1); border: 2px solid var(--axis); }
+.timeline li.is-current::before { background: var(--good); border-color: var(--good); }
+.timeline-head { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.timeline p { margin: 0.25rem 0 0; }
+.fixed-table { table-layout: fixed; }
+.fixed-table td { overflow-wrap: anywhere; }
