@@ -122,6 +122,7 @@ class RuleReviewTests {
         assertThat(ledger.get("rules/confirmation.card_last4_only.md"))
                 .contains("**Dropped** (from [[PAY-12]]) by @sganes14 on 2027-01-08: \"same as PAY-3's card rule\"");
         assertThat(ledger.get("services/payment-service.md")).doesNotContain("confirmation.card_last4_only");
+        assertThat(ledger.get("stories/2027/sprint-08/PAY-12.md")).contains("- [[confirmation.card_last4_only]] (dropped)");
     }
 
     @Test

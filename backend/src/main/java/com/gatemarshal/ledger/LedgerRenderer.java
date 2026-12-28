@@ -159,8 +159,9 @@ final class LedgerRenderer {
         }
         for (JsonNode key : story.path("rules")) {
             JsonNode rule = find(index.path("rules"), key.asString());
-            body.add("- [[" + key.asString() + "]]"
-                    + (rule != null && RuleMatcher.AWAITING.equals(text(rule, "status")) ? " (awaiting confirmation)" : ""));
+            String status = rule == null ? null : text(rule, "status");
+            body.add("- [[" + key.asString() + "]]" + (RuleMatcher.AWAITING.equals(status) ? " (awaiting confirmation)"
+                    : RuleReview.DROPPED.equals(status) ? " (dropped)" : ""));
         }
         body.add("");
         body.add("## Story");
