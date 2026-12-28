@@ -18,3 +18,8 @@ export function sprintLabel(sprint: number | null | undefined) {
 export function shortSha(sha: string | null | undefined) {
   return sha ? sha.slice(0, 7) : ''
 }
+
+/** "1 rule", "3 rules". */
+export function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`
+}

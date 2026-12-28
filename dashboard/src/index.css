@@ -116,3 +116,22 @@ button:disabled { opacity: 0.6; cursor: default; }
 .meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem; }
 .story-text { white-space: pre-wrap; background: var(--surface-2); border-radius: 8px; padding: 0.75rem 0.9rem; }
 pre.code { background: var(--surface-2); border-radius: 8px; padding: 0.75rem 0.9rem; overflow-x: auto; font-size: 0.85rem; }
+
+/* Graph */
+.graph-layout { display: grid; grid-template-columns: 1fr 280px; gap: 1rem; align-items: start; }
+.graph-card { padding: 0.5rem; }
+.graph-canvas { width: 100%; height: 680px; }
+.graph-panel { position: sticky; top: 1rem; min-height: 200px; }
+.panel-kind { color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; list-style: none; padding: 0.5rem 0.5rem 0.25rem; margin: 0; font-size: 0.82rem; color: var(--text-secondary); border-top: 1px solid var(--hairline); }
+.legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.lg { display: inline-block; width: 14px; height: 14px; }
+.lg-service { width: 22px; height: 12px; border-radius: 4px; background: var(--series-1); }
+.lg-story { border-radius: 50%; border: 3px solid var(--series-1); background: var(--surface-1); }
+.lg-rule { width: 11px; height: 11px; background: var(--series-7); transform: rotate(45deg); }
+.lg-rule-awaiting { width: 11px; height: 11px; border: 2px dashed var(--series-7); transform: rotate(45deg); }
+.lg-drift { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.drift-bg-open { background: var(--critical); }
+.drift-bg-accepted { background: var(--warning); }
+.drift-bg-fixed { background: var(--good); }
+@media (max-width: 1000px) { .graph-layout { grid-template-columns: 1fr; } .graph-panel { position: static; } }

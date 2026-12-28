@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { Layout } from './components/Layout'
+import { GraphPage } from './pages/GraphPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { NotFoundPage, Placeholder } from './pages/Placeholder'
 
@@ -9,7 +10,7 @@ export const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <OverviewPage /> },
-      { path: 'graph', element: <Placeholder title="Graph" /> },
+      { path: 'graph', element: <GraphPage /> },
       { path: 'stories', element: <Placeholder title="Stories" /> },
       { path: 'stories/:key', element: <Placeholder title="Story" /> },
       { path: 'drifts', element: <Placeholder title="Drift history" /> },
