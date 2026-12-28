@@ -154,3 +154,23 @@ pre.code { background: var(--surface-2); border-radius: 8px; padding: 0.75rem 0.
 .timeline p { margin: 0.25rem 0 0; }
 .fixed-table { table-layout: fixed; }
 .fixed-table td { overflow-wrap: anywhere; }
+
+/* Chart */
+.chart-wrap { position: relative; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .grid-line { stroke: var(--hairline); stroke-width: 1; }
+.chart .axis-line { stroke: var(--axis); stroke-width: 1; }
+.chart .tick { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .bar-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+.chart rect:focus { outline: none; }
+.chart rect:focus-visible { stroke: var(--text-primary); stroke-width: 1; }
+.chart-legend { border-top: none; padding-left: 40px; }
+.tooltip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.85rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); pointer-events: none; white-space: nowrap; z-index: 2; }
+.tooltip-title { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; margin-bottom: 0.2rem; }
+
+/* Release notes */
+.notes-card { margin-bottom: 1rem; }
+.notes-card h2 { margin-top: 0; }
+.notes { list-style: none; margin: 0; padding: 0; }
+.notes li { padding: 0.6rem 0; border-top: 1px solid var(--hairline); }
+.notes li p { margin-bottom: 0.25rem; }
