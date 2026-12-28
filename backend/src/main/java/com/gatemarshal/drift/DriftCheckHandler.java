@@ -199,6 +199,15 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                     previous.get().getAcceptances().size(), shortSha(previous.get().getHeadSha()));
         }
 
+        // Rules new to the ledger wait for a reviewer's confirm or drop before the merge (T30).
+        List<String> newRules = context == null ? List.of()
+                : com.gatemarshal.ledger.RuleMatcher.newRules(checked.getRules(), context.getLedgerIndex(), pr.getRepo().getName());
+        List<DriftCheckState.RuleDecision> decisions = AcceptCarryOver.carryDecisions(previous.orElse(null),
+                story.getStoryKey(), checked, newRules);
+        if (!newRules.isEmpty()) {
+            log.info("{}: {} new rules for the ledger {}, {} decided", where, newRules.size(), newRules, decisions.size());
+        }
+
         // The comment keeps this result and its check run, so a reviewer can accept drifts later (T23).
         DriftCheckState state = DriftCheckState.builder()
                 .headSha(pr.getHeadSha())
@@ -211,6 +220,8 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 .result(checked)
                 .acceptances(carried)
                 .fixedDrifts(AcceptCarryOver.fixed(previous.orElse(null), story.getStoryKey(), checked))
+                .newRules(newRules)
+                .ruleDecisions(decisions)
                 .build();
         CheckRunRequestDto completed = DriftReport.checkRun(state, pr.getRepo(), pr.getNumber());
         github.updateCheckRun(pr.getRepo(), checkRunId, completed);

@@ -154,6 +154,14 @@ public class LedgerWriter {
     /** What the reply adds about rules: new ones to confirm, and ones not recorded (T27). */
     static String notes(LedgerChangeDto change) {
         StringBuilder notes = new StringBuilder();
+        if (!change.getConfirmedRules().isEmpty()) {
+            notes.append("\n\nNew rules confirmed before the merge, now current: ")
+                    .append(String.join(", ", change.getConfirmedRules().stream().map(k -> "`" + k + "`").toList())).append('.');
+        }
+        if (!change.getDroppedRules().isEmpty()) {
+            notes.append("\n\nDropped before the merge: ")
+                    .append(String.join(", ", change.getDroppedRules().stream().map(k -> "`" + k + "`").toList())).append('.');
+        }
         if (!change.getAwaitingRules().isEmpty()) {
             notes.append("\n\nNew rules waiting for a tech lead to confirm them: ")
                     .append(String.join(", ", change.getAwaitingRules().stream().map(k -> "`" + k + "`").toList()))

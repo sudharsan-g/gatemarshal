@@ -18,6 +18,12 @@ public class LedgerChangeDto {
     /** New rules this merge added, waiting for the tech lead's confirmation (T27). */
     @Singular
     java.util.List<String> awaitingRules;
+    /** New rules a reviewer confirmed before the merge (T30). */
+    @Singular
+    java.util.List<String> confirmedRules;
+    /** New rules a reviewer dropped before the merge (T30). */
+    @Singular
+    java.util.List<String> droppedRules;
     /** Rules not recorded because their code wasn't found at the merged commit (T27). */
     @Singular
     java.util.List<String> unverifiedRules;

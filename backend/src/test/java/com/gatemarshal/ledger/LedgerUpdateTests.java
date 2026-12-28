@@ -284,6 +284,46 @@ class LedgerUpdateTests {
     }
 
     @Test
+    void theCheckFindsWhichRulesAreNew() {
+        assertThat(RuleMatcher.newRules(DriftResult.parse(PAY12_RESULT).getRules(), fixture("ledger.json"), "payment-service"))
+                .containsExactly("confirmation.transaction_id", "confirmation.card_last4_only");
+        assertThat(RuleMatcher.newRules(DriftResult.parse(PAY12_RESULT).getRules(), null, "payment-service")).isEmpty();
+    }
+
+    @Test
+    void rulesDecidedBeforeTheMergeAreRecordedAsDecided() {
+        DriftCheckState decided = pay12(true).toBuilder()
+                .newRule("confirmation.transaction_id").newRule("confirmation.card_last4_only")
+                .ruleDecision(DriftCheckState.RuleDecision.builder().key("confirmation.transaction_id")
+                        .statement("A paid order's transaction ID is txn- plus the order number.").by("sganes14").at("2027-01-06T09:00:00Z").build())
+                .ruleDecision(DriftCheckState.RuleDecision.builder().key("confirmation.card_last4_only").dropped(true)
+                        .reason("same as PAY-3's card masking").by("sganes14").at("2027-01-06T09:05:00Z").build())
+                .build();
+        LedgerChangeDto change = LedgerUpdate.apply(fixture("ledger.json"), facts(decided), LedgerUpdateTests::current);
+        JsonNode index = JSON.readTree(change.getFiles().get("ledger.json"));
+
+        JsonNode txn = LedgerRenderer.find(index.path("rules"), "confirmation.transaction_id");
+        assertThat(txn.path("status").asString()).isEqualTo("current");
+        assertThat(txn.path("statement").asString()).isEqualTo("A paid order's transaction ID is txn- plus the order number.");
+        assertThat(txn.path("extracted_statement").asString()).startsWith("A paid order gets a transaction ID");
+        assertThat(txn.path("confirmed").path("by").asString()).isEqualTo("@sganes14");
+        assertThat(txn.path("confirmed").path("on").asString()).isEqualTo("2027-01-06");
+        assertThat(txn.path("timeline").get(0).path("status").asString()).isEqualTo("current");
+        JsonNode card = LedgerRenderer.find(index.path("rules"), "confirmation.card_last4_only");
+        assertThat(card.path("status").asString()).isEqualTo("dropped");
+        assertThat(card.path("dropped").path("reason").asString()).isEqualTo("same as PAY-3's card masking");
+
+        assertThat(change.getAwaitingRules()).isEmpty();
+        assertThat(LedgerClient.parse(change.getFiles().get("ledger.json"), "payment-service")).extracting(LedgerRuleDto::getKey)
+                .contains("confirmation.transaction_id").doesNotContain("confirmation.card_last4_only");
+        assertThat(change.getFiles().get("rules/confirmation.transaction_id.md"))
+                .contains("- Confirmed by @sganes14 on 2027-01-06, reworded from: A paid order gets a transaction ID");
+        assertThat(change.getFiles().get("stories/2027/sprint-08/PAY-12.md")).contains("- [[confirmation.card_last4_only]] (dropped)");
+        assertThat(LedgerWriter.notes(change)).isEqualTo("\n\nNew rules confirmed before the merge, now current: "
+                + "`confirmation.transaction_id`.\n\nDropped before the merge: `confirmation.card_last4_only`.");
+    }
+
+    @Test
     void countsReadNaturally() {
         DriftCheckState none = DriftCheckState.builder().storyKey("PAY-13").headSha(HEAD)
                 .result(DriftResult.parse("{\"verdict\":\"no_drift\",\"drifts\":[],\"rules\":[]}")).build();

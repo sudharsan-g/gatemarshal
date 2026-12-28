@@ -129,8 +129,9 @@ public class ApprovalService {
         github.updateCheckRun(repo, accepted.getCheckRunId(), DriftReport.checkRun(accepted, repo, number));
 
         List<Integer> stillOpen = accepted.openDrifts();
-        String status = stillOpen.isEmpty()
+        String status = stillOpen.isEmpty() && accepted.pendingRules().isEmpty()
                 ? "Every drift is accepted, so the GateMarshal check passes."
+                : stillOpen.isEmpty() ? "Every drift is accepted. " + stillBlocking(accepted)
                 : (stillOpen.size() == 1 ? "1 drift is still open." : stillOpen.size() + " drifts are still open.")
                         + " The check stays red until each is fixed or accepted.";
         String noted = writeBack(state.getStoryKey(), accepting, repo, pr, who, command.getReason(), where);
@@ -139,12 +140,14 @@ public class ApprovalService {
         log.info("{}: drift {} '{}' accepted by {} ({} open)", where, drift, title, who, stillOpen.size());
     }
 
-    /** T30: confirm or drop the rules the merged PR added to the ledger. */
+    /**
+     * T30: confirm or drop new rules. Before the merge they are kept with the check, which stays red
+     * until every new rule is decided; after it (a rule left waiting) they change the ledger.
+     */
     private void reviewRules(PullRequestCommentEventDto e, AcceptCommand command, PullRequestDto pr, String where) {
         String who = e.getCommenter().getLogin();
         if (!pr.isMerged()) {
-            reply(e.getRepo(), pr.getNumber(), "@" + who + ", rules are confirmed after the merge: GateMarshal records the "
-                    + "PR's new rules in the ledger when it merges, lists them here, and then they can be confirmed or dropped.");
+            decideOnOpenPr(e.getRepo(), pr, command, who, where);
             return;
         }
         String url = "https://github.com/" + e.getRepo().getFullName() + "/pull/" + pr.getNumber();
@@ -154,6 +157,90 @@ public class ApprovalService {
                 .on(java.time.LocalDate.ofInstant(clock.instant(), clock.getZone())).build());
         reply(e.getRepo(), pr.getNumber(), answer);
         log.info("{}: {} {} by {}", where, command.getKind(), command.isAllRules() ? "all" : command.getRuleKeys(), who);
+    }
+
+    private void decideOnOpenPr(RepoRefDto repo, PullRequestDto pr, AcceptCommand command, String who, String where) {
+        int number = pr.getNumber();
+        boolean drop = command.getKind() == AcceptCommand.Kind.DROP;
+        String verb = drop ? "drop" : "confirm";
+        Optional<DriftCheckState> loaded = github.getGateMarshalComment(repo, number).flatMap(c -> codec.read(c.getBody()));
+        if (loaded.isEmpty()) {
+            reply(repo, number, "@" + who + ", GateMarshal has no result on this PR yet. Use **Re-run** on the GateMarshal check.");
+            return;
+        }
+        DriftCheckState state = loaded.get();
+        if (state.getHeadSha() == null || !state.getHeadSha().equals(pr.getHeadSha())) {
+            reply(repo, number, "@" + who + ", the GateMarshal result is for an older commit. Wait for the check on `"
+                    + shortSha(pr.getHeadSha()) + "`, then " + verb + ".");
+            return;
+        }
+        if (state.getNewRules().isEmpty()) {
+            reply(repo, number, "@" + who + ", this PR adds no new rules to the ledger, so there is nothing to " + verb + ".");
+            return;
+        }
+        String list = "New rules on this PR: " + String.join(", ", state.getNewRules().stream().map(k -> "`" + k + "`").toList()) + ".";
+        List<String> targets = command.isAllRules() ? state.pendingRules() : command.getRuleKeys();
+        if (targets.isEmpty()) {
+            reply(repo, number, command.isAllRules()
+                    ? "@" + who + ", every new rule on this PR is already confirmed or dropped."
+                    : "@" + who + ", say which rule: `/gatemarshal " + verb + " <rule key>`. " + list);
+            return;
+        }
+        for (String key : targets) {
+            if (!state.getNewRules().contains(key)) {
+                reply(repo, number, "@" + who + ", there is no new rule `" + key + "` on this PR. " + list);
+                return;
+            }
+        }
+        if (command.getStatement() != null && (targets.size() != 1 || command.getStatement().isBlank())) {
+            reply(repo, number, "@" + who + ", reword one rule at a time: `/gatemarshal confirm <rule key> as <rule in your words>`.");
+            return;
+        }
+        if (drop && !command.hasReason()) {
+            reply(repo, number, "@" + who + ", a reason is required to drop a rule: `/gatemarshal drop " + targets.get(0) + " <reason>`.");
+            return;
+        }
+
+        DriftCheckState.DriftCheckStateBuilder next = state.toBuilder().clearRuleDecisions();
+        state.getRuleDecisions().stream().filter(d -> !targets.contains(d.getKey())).forEach(next::ruleDecision);
+        for (String key : targets) {
+            next.ruleDecision(DriftCheckState.RuleDecision.builder().key(key).dropped(drop)
+                    .statement(drop ? null : command.getStatement()).reason(drop ? command.getReason() : null)
+                    .by(who).at(clock.instant().toString()).build());
+        }
+        DriftCheckState decided = next.build();
+        github.upsertPullRequestComment(repo, number, codec.commentBody(decided, repo, number));
+        github.updateCheckRun(repo, decided.getCheckRunId(), DriftReport.checkRun(decided, repo, number));
+
+        String what = targets.size() == 1 ? "Rule `" + targets.get(0) + "`" : targets.size() + " new rules";
+        String done = drop ? " dropped by @" + who + ": " + sentence(command.getReason()) + " It won't be recorded in the ledger."
+                : " confirmed by @" + who + (command.getStatement() == null ? "." : " as: " + sentence(command.getStatement()))
+                        + " " + (targets.size() == 1 ? "It goes" : "They go") + " into the ledger as current when this PR merges.";
+        reply(repo, number, what + done + "\n\n" + stillBlocking(decided));
+        log.info("{}: {} {} by {} before the merge ({} rules waiting)", where, verb, targets, who, decided.pendingRules().size());
+    }
+
+    private static String sentence(String text) {
+        return text.endsWith(".") || text.endsWith("!") || text.endsWith("?") ? text : text + ".";
+    }
+
+    /** What still keeps the check red, or that it passes. */
+    private static String stillBlocking(DriftCheckState state) {
+        List<String> left = new java.util.ArrayList<>();
+        int rules = state.pendingRules().size();
+        if (rules > 0) {
+            left.add(rules == 1 ? "1 new rule is still waiting" : rules + " new rules are still waiting");
+        }
+        int drifts = state.isAcceptable() ? state.openDrifts().size() : 0;
+        if (drifts > 0) {
+            left.add(drifts == 1 ? "1 drift is still open" : drifts + " drifts are still open");
+        }
+        if (!left.isEmpty()) {
+            return String.join(" and ", left) + ", so the check stays red.";
+        }
+        return DriftReport.conclusion(state.getResult(), DriftReport.context(state, null, 0)) == com.gatemarshal.github.dto.CheckRunConclusion.SUCCESS
+                ? "Nothing is left open, so the GateMarshal check passes."
+                : "Every new rule is decided.";
     }
 
     /**

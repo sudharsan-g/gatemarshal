@@ -23,13 +23,43 @@ import tools.jackson.databind.JsonNode;
  * terms, statement and code file agree enough; when unsure it stays new, and new rules wait for
  * the tech lead's confirmation, so a missed match is caught there.
  */
-final class RuleMatcher {
+public final class RuleMatcher {
 
     static final String CURRENT = "current";
     static final String AWAITING = "awaiting_confirmation";
     private static final Set<String> AREA_WORDS = Set.of("contract", "rule", "rules");
 
     private RuleMatcher() {
+    }
+
+    /**
+     * The PR's rules the ledger doesn't have yet (or still waits on), by Claude's key: a tech lead
+     * confirms or drops each before the PR can merge (T30). Empty without a ledger.
+     */
+    public static List<String> newRules(List<DriftResult.Rule> rules, String ledgerJson, String service) {
+        if (ledgerJson == null || rules.isEmpty()) {
+            return List.of();
+        }
+        JsonNode ledgerRules = tools.jackson.databind.json.JsonMapper.builder().build().readTree(ledgerJson).path("rules");
+        Map<String, String> aliases = aliases(rules, ledgerRules, service);
+        List<String> fresh = new java.util.ArrayList<>();
+        for (DriftResult.Rule rule : rules) {
+            String key = rule.getKey();
+            boolean addsOrChanges = DriftResult.Rule.ADDED.equals(rule.getStatus()) || DriftResult.Rule.CHANGED.equals(rule.getStatus());
+            if (key == null || !key.matches(LedgerUpdate.RULE_KEY) || !addsOrChanges || rule.getUnverifiedReason() != null) {
+                continue;
+            }
+            JsonNode known = null;
+            for (JsonNode candidate : ledgerRules) {
+                if (aliases.getOrDefault(key, key).equals(text(candidate, "key"))) {
+                    known = candidate;
+                }
+            }
+            if (known == null || AWAITING.equals(text(known, "status"))) {
+                fresh.add(key);
+            }
+        }
+        return fresh;
     }
 
     /** Claude's key to the ledger key it stands for, for each rule that matches one under another key. */

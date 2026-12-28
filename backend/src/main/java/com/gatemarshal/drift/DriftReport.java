@@ -2,6 +2,7 @@ package com.gatemarshal.drift;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import com.gatemarshal.github.dto.CheckRunActionDto;
 import com.gatemarshal.github.dto.CheckRunConclusion;
@@ -28,22 +29,27 @@ public final class DriftReport {
         };
     }
 
-    /** Like {@link #conclusion(DriftResult)}, but a drift check whose drifts are all accepted passes. */
+    /**
+     * Like {@link #conclusion(DriftResult)}, but a drift check whose drifts are all accepted passes,
+     * and a passing check fails while a new rule waits for a reviewer's confirm or drop (T30).
+     */
     public static CheckRunConclusion conclusion(DriftResult result, Context ctx) {
-        if (allAccepted(result, ctx)) {
-            return CheckRunConclusion.SUCCESS;
-        }
-        return conclusion(result);
+        CheckRunConclusion base = allAccepted(result, ctx) ? CheckRunConclusion.SUCCESS : conclusion(result);
+        return base == CheckRunConclusion.SUCCESS && !ctx.pendingRules().isEmpty() ? CheckRunConclusion.FAILURE : base;
     }
 
-    /** Like {@link #title(DriftResult, String)}, plus how many drifts are accepted. */
+    /** Like {@link #title(DriftResult, String)}, plus how many drifts are accepted and new rules wait. */
     public static String title(DriftResult result, Context ctx) {
         String title = title(result, ctx.getStoryKey());
         int accepted = acceptedCount(result, ctx);
-        if (accepted == 0) {
-            return title;
+        if (accepted > 0) {
+            title += accepted == result.getDrifts().size() ? ", all accepted" : ", " + accepted + " accepted";
         }
-        return title + (accepted == result.getDrifts().size() ? ", all accepted" : ", " + accepted + " accepted");
+        int pending = ctx.pendingRules().size();
+        if (pending > 0 && conclusion(result) != CheckRunConclusion.NEUTRAL) {
+            title += pending == 1 ? ", 1 new rule to confirm" : ", " + pending + " new rules to confirm";
+        }
+        return title;
     }
 
     public static String title(DriftResult result, String storyKey) {
@@ -90,6 +96,15 @@ public final class DriftReport {
         }
         if (hasOpenDrifts(result, ctx)) {
             summary.append("\n\n").append(HOW_TO_ACCEPT);
+        }
+        if (!ctx.getNewRules().isEmpty()) {
+            summary.append("\n\n**New rules for the ledger:**\n");
+            for (DriftResult.Rule rule : ctx.getNewRules()) {
+                summary.append("- `").append(rule.getKey()).append("`: ").append(decisionLabel(ctx, rule)).append('\n');
+            }
+            if (!ctx.pendingRules().isEmpty()) {
+                summary.append('\n').append(HOW_TO_CONFIRM);
+            }
         }
         summary.append("\n\n_Result from ").append(ctx.getCheckerDescription()).append("._");
 
@@ -180,6 +195,25 @@ public final class DriftReport {
             md.append("</details>\n");
         }
 
+        if (!ctx.getNewRules().isEmpty()) {
+            md.append("\n### New rules for the ledger\n\n");
+            md.append("The ledger doesn't have these rules yet. Each needs a reviewer's confirm or drop before the PR can merge; ")
+                    .append("they are recorded when it merges.\n\n");
+            for (DriftResult.Rule rule : ctx.getNewRules()) {
+                Optional<DriftCheckState.RuleDecision> d = ctx.decisionOf(rule.getKey());
+                String statement = d.map(DriftCheckState.RuleDecision::getStatement).orElse(null);
+                md.append("- `").append(rule.getKey()).append("`: ").append(statement == null ? nullToEmpty(rule.getStatement()) : statement);
+                DriftResult.CodeRef code = rule.getCodeRef();
+                if (code != null) {
+                    md.append(" ([").append(location(code)).append("](").append(link(ctx, code)).append("))");
+                }
+                md.append("\n  ").append(decisionLabel(ctx, rule)).append('\n');
+            }
+            if (!ctx.pendingRules().isEmpty()) {
+                md.append('\n').append(HOW_TO_CONFIRM).append('\n');
+            }
+        }
+
         if (result.getReleaseNote() != null) {
             md.append("\n**Release note:** ").append(result.getReleaseNote()).append('\n');
         }
@@ -248,6 +282,17 @@ public final class DriftReport {
             + "`/gatemarshal accept <drift number> <reason>`. The PR author can't accept their own drifts; "
             + "otherwise fix the code and push.";
 
+    static final String HOW_TO_CONFIRM = "**To confirm new rules**, a reviewer listed in `.gatemarshal.yml` comments "
+            + "`/gatemarshal confirm all`, `/gatemarshal confirm <rule key>` (add `as <rule in your words>` to reword it) "
+            + "or `/gatemarshal drop <rule key> <reason>`.";
+
+    private static String decisionLabel(Context ctx, DriftResult.Rule rule) {
+        return ctx.decisionOf(rule.getKey()).map(d -> d.isDropped()
+                ? "❌ dropped by @" + d.getBy() + ": " + nullToEmpty(d.getReason())
+                : "✅ confirmed by @" + d.getBy() + (d.getStatement() == null ? "" : ", reworded"))
+                .orElse("⏳ waiting for a confirm or drop");
+    }
+
     static final CheckRunActionDto ACCEPT_BUTTON = CheckRunActionDto.builder()
             .label("Accept drift").description("Shows how to accept, with a reason").identifier("accept").build();
 
@@ -277,7 +322,9 @@ public final class DriftReport {
     public static Context context(DriftCheckState state, RepoRefDto repo, int pullRequestNumber) {
         return Context.builder().repo(repo).pullRequestNumber(pullRequestNumber).headSha(state.getHeadSha())
                 .storyKey(state.getStoryKey()).checkerDescription(state.getCheckerDescription())
-                .ambiguousNote(state.getAmbiguousNote()).acceptances(state.getAcceptances()).build();
+                .ambiguousNote(state.getAmbiguousNote()).acceptances(state.getAcceptances())
+                .newRules(state.getNewRules().stream().flatMap(k -> state.rule(k).stream()).toList())
+                .ruleDecisions(state.getRuleDecisions()).build();
     }
 
     /** The check run for a stored check, with its acceptances. */
@@ -321,8 +368,22 @@ public final class DriftReport {
         @lombok.Singular
         java.util.List<DriftCheckState.Acceptance> acceptances;
 
+        /** The PR's rules that are new to the ledger (T30). */
+        @lombok.Singular
+        java.util.List<DriftResult.Rule> newRules;
+        @lombok.Singular
+        java.util.List<DriftCheckState.RuleDecision> ruleDecisions;
+
         public java.util.Optional<DriftCheckState.Acceptance> acceptanceOf(int driftNumber) {
             return acceptances.stream().filter(a -> a.getDrift() == driftNumber).findFirst();
+        }
+
+        public java.util.Optional<DriftCheckState.RuleDecision> decisionOf(String ruleKey) {
+            return ruleDecisions.stream().filter(d -> d.getKey().equals(ruleKey)).findFirst();
+        }
+
+        public java.util.List<String> pendingRules() {
+            return newRules.stream().map(DriftResult.Rule::getKey).filter(k -> decisionOf(k).isEmpty()).toList();
         }
     }
 

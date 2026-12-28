@@ -58,8 +58,11 @@ public class ContextBuilder {
      *     rules for a big service
      */
     public DriftContextDto build(RepoRefDto repo, int number, String headSha, String storyText) {
-        return build(repo.getFullName() + "#" + number, repo, github.listPullRequestFiles(repo, number), headSha,
+        DriftContextDto context = build(repo.getFullName() + "#" + number, repo, github.listPullRequestFiles(repo, number), headSha,
                 ledger.currentRules(repo.getName(), repo.getInstallationId()), storyText);
+        // The whole ledger too, to tell which of the PR's rules are new (T30).
+        Optional<String> index = ledger.index(repo.getInstallationId());
+        return context.toBuilder().ledgerIndex(index == null ? null : index.orElse(null)).build();
     }
 
     /**

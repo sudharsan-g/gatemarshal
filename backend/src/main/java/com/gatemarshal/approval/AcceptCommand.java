@@ -105,7 +105,7 @@ public class AcceptCommand {
     /** The commands, for replies to unknown or incomplete commands. */
     public static String usage() {
         return "- `/gatemarshal accept <drift number> <reason>`: accept a drift (reviewers only, a reason is required)\n"
-                + "- `/gatemarshal confirm <rule key>` (or `confirm all`): after the merge, confirm new rules so drift checks use them\n"
+                + "- `/gatemarshal confirm <rule key>` (or `confirm all`): confirm a rule new to the ledger; each new rule needs a confirm or drop before the merge\n"
                 + "- `/gatemarshal confirm <rule key> as <rule in your words>`: confirm a rule, reworded\n"
                 + "- `/gatemarshal drop <rule key> <reason>`: drop a rule GateMarshal got wrong\n"
                 + "- `/gatemarshal help`: show this list";

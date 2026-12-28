@@ -148,4 +148,41 @@ public final class AcceptCarryOver {
                 .map(w -> w.endsWith("s") && w.length() > 4 ? w.substring(0, w.length() - 1) : w)
                 .collect(Collectors.toSet());
     }
+
+    /**
+     * Confirms and drops of new rules from the previous check that still apply (T30): the same key,
+     * or, since Claude may rename a rule between pushes, a new rule in the same file saying much
+     * the same. A rule reworded by the reviewer keeps their wording.
+     */
+    public static List<DriftCheckState.RuleDecision> carryDecisions(DriftCheckState previous, String storyKey,
+            DriftResult current, List<String> newRules) {
+        List<DriftCheckState.RuleDecision> carried = new ArrayList<>();
+        if (previous == null || !java.util.Objects.equals(previous.getStoryKey(), storyKey)) {
+            return carried;
+        }
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        for (DriftCheckState.RuleDecision d : previous.getRuleDecisions()) {
+            String to = newRules.contains(d.getKey()) && !taken.contains(d.getKey()) ? d.getKey() : null;
+            DriftResult.Rule before = previous.rule(d.getKey()).orElse(null);
+            if (to == null && before != null) {
+                for (DriftResult.Rule r : current.getRules()) {
+                    if (newRules.contains(r.getKey()) && !taken.contains(r.getKey()) && sameFile(before, r)
+                            && wordOverlap(before.getStatement(), r.getStatement()) >= 0.5) {
+                        to = r.getKey();
+                        break;
+                    }
+                }
+            }
+            if (to != null) {
+                taken.add(to);
+                carried.add(d.toBuilder().key(to).build());
+            }
+        }
+        return carried;
+    }
+
+    private static boolean sameFile(DriftResult.Rule a, DriftResult.Rule b) {
+        return a.getCodeRef() != null && b.getCodeRef() != null && a.getCodeRef().getFile() != null
+                && a.getCodeRef().getFile().equals(b.getCodeRef().getFile());
+    }
 }

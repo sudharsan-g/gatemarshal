@@ -90,6 +90,11 @@ public class LedgerClient {
         return rules;
     }
 
+    /** The whole ledger.json, or empty when there is no ledger or it cannot be read. */
+    public Optional<String> index(long installationId) {
+        return readIndex(installationId);
+    }
+
     private Optional<String> readIndex(long installationId) {
         if (!isConfigured()) {
             return Optional.empty();

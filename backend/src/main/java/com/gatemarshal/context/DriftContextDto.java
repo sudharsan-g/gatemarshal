@@ -9,7 +9,7 @@ import lombok.Value;
 
 /** What the context builder (T17) gathered for one PR: the parts of the prompt that come from GitHub and the ledger. */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class DriftContextDto {
     /** Unified diff of the business files, within budget. */
     String diff;
@@ -29,6 +29,8 @@ public class DriftContextDto {
     /** Plain head-commit content of each fetched file, by path: the guardrail (T19) checks code refs against it. */
     @Singular
     Map<String, String> fileContents;
+    /** The whole ledger.json the rules came from, to tell which of the PR's rules are new (T30); null without a ledger. */
+    String ledgerIndex;
     int ledgerRulesSent;
     int ledgerRulesTotal;
     /** True when a diff or file was cut to fit the budget. */

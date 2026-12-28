@@ -158,9 +158,9 @@ class ApprovalServiceTests {
     }
 
     @Test
-    void rulesAreConfirmedOnlyAfterTheMerge() {
+    void anOpenPrWithoutNewRulesHasNothingToConfirm() {
         comment("tech-lead", "/gatemarshal confirm all");
-        assertThat(lastReply()).contains("rules are confirmed after the merge");
+        assertThat(lastReply()).isEqualTo("@tech-lead, this PR adds no new rules to the ledger, so there is nothing to confirm.");
         verify(ledger, never()).reviewRules(any(), anyInt(), any());
     }
 
@@ -185,6 +185,57 @@ class ApprovalServiceTests {
         comment("sudharsan-g", "/gatemarshal confirm all");
         assertThat(lastReply()).contains("you opened this PR");
         verify(ledger, never()).reviewRules(any(), anyInt(), any());
+    }
+
+    private void withNewRule() {
+        stored = codec.commentBody(Pay12Fixture.state().toBuilder().newRule("confirmation.transaction_id").build(), Pay12Fixture.REPO, PR);
+    }
+
+    private CheckRunRequestDto lastRun(int times) {
+        ArgumentCaptor<CheckRunRequestDto> run = ArgumentCaptor.forClass(CheckRunRequestDto.class);
+        verify(github, org.mockito.Mockito.times(times)).updateCheckRun(eq(Pay12Fixture.REPO), eq(9001L), run.capture());
+        return run.getValue();
+    }
+
+    @Test
+    void acceptedDriftsDoNotPassWhileANewRuleWaits() {
+        withNewRule();
+        comment("tech-lead", "/gatemarshal accept 1 checkout moves to the new field in CHK-16");
+        comment("tech-lead", "/gatemarshal accept 2 support finds payments by order number for now");
+        assertThat(lastRun(2).getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
+        assertThat(lastRun(2).getTitle()).isEqualTo("2 drifts from PAY-12, all accepted, 1 new rule to confirm");
+        assertThat(lastReply()).contains("Every drift is accepted. 1 new rule is still waiting, so the check stays red.");
+        assertThat(stored).contains("### New rules for the ledger").contains("⏳ waiting for a confirm or drop");
+
+        comment("tech-lead", "/gatemarshal confirm confirmation.transaction_id as A paid order's transaction ID is txn- plus the order number.");
+        assertThat(lastRun(3).getConclusion()).isEqualTo(CheckRunConclusion.SUCCESS);
+        assertThat(lastRun(3).getTitle()).isEqualTo("2 drifts from PAY-12, all accepted");
+        assertThat(lastReply()).isEqualTo("Rule `confirmation.transaction_id` confirmed by @tech-lead as: A paid order's transaction ID "
+                + "is txn- plus the order number. It goes into the ledger as current when this PR merges.\n\n"
+                + "Nothing is left open, so the GateMarshal check passes.");
+        var decision = state().decisionOf("confirmation.transaction_id").orElseThrow();
+        assertThat(decision.getStatement()).isEqualTo("A paid order's transaction ID is txn- plus the order number.");
+        assertThat(decision.getAt()).isEqualTo("2027-01-07T10:00:00Z");
+        assertThat(stored).contains("- `confirmation.transaction_id`: A paid order's transaction ID is txn- plus the order number.")
+                .contains("✅ confirmed by @tech-lead, reworded");
+        verify(ledger, never()).reviewRules(any(), anyInt(), any());
+    }
+
+    @Test
+    void aDropBeforeTheMergeNeedsAReasonAndAKnownRule() {
+        withNewRule();
+        comment("tech-lead", "/gatemarshal drop confirmation.transaction_id");
+        assertThat(lastReply()).isEqualTo("@tech-lead, a reason is required to drop a rule: "
+                + "`/gatemarshal drop confirmation.transaction_id <reason>`.");
+        comment("tech-lead", "/gatemarshal drop payment.typo not a rule");
+        assertThat(lastReply()).isEqualTo("@tech-lead, there is no new rule `payment.typo` on this PR. "
+                + "New rules on this PR: `confirmation.transaction_id`.");
+        comment("tech-lead", "/gatemarshal drop confirmation.transaction_id the ID format is not a business rule");
+        assertThat(lastReply()).startsWith("Rule `confirmation.transaction_id` dropped by @tech-lead: the ID format is not a business rule. "
+                + "It won't be recorded in the ledger.\n\n2 drifts are still open, so the check stays red.");
+        assertThat(stored).contains("❌ dropped by @tech-lead: the ID format is not a business rule");
+        comment("tech-lead", "/gatemarshal confirm all");
+        assertThat(lastReply()).isEqualTo("@tech-lead, every new rule on this PR is already confirmed or dropped.");
     }
 
     @Test

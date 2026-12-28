@@ -43,6 +43,41 @@ public class DriftCheckState {
     @Singular
     List<String> fixedDrifts;
 
+    /** Keys (Claude's) of this PR's rules that are new to the ledger: each needs a confirm or a drop (T30). */
+    @Singular
+    List<String> newRules;
+    @Singular
+    List<RuleDecision> ruleDecisions;
+
+    /** A reviewer's confirm or drop of one new rule, applied to the ledger when the PR merges (T30). */
+    @Value
+    @Builder(toBuilder = true)
+    public static class RuleDecision {
+        String key;
+        boolean dropped;
+        /** For a confirm: the reviewer's wording, or null to keep the extracted one. */
+        String statement;
+        /** For a drop: why. */
+        String reason;
+        String by;
+        /** ISO-8601 time of the decision. */
+        String at;
+    }
+
+    public Optional<RuleDecision> decisionOf(String ruleKey) {
+        return ruleDecisions.stream().filter(d -> d.getKey().equals(ruleKey)).findFirst();
+    }
+
+    /** New rules nobody has confirmed or dropped yet, in order. */
+    public List<String> pendingRules() {
+        return newRules.stream().filter(k -> decisionOf(k).isEmpty()).toList();
+    }
+
+    /** The result's rule with this key. */
+    public Optional<DriftResult.Rule> rule(String ruleKey) {
+        return result.getRules().stream().filter(r -> ruleKey.equals(r.getKey())).findFirst();
+    }
+
     /** One accepted drift. {@code drift} is its number in the comment, from 1. */
     @Value
     @Builder(toBuilder = true)
@@ -102,6 +137,13 @@ public class DriftCheckState {
         node.set("result", result.getRoot());
         ArrayNode fixed = node.putArray("fixed");
         fixedDrifts.forEach(fixed::add);
+        ArrayNode fresh = node.putArray("new_rules");
+        newRules.forEach(fresh::add);
+        ArrayNode decided = node.putArray("rule_decisions");
+        for (RuleDecision d : ruleDecisions) {
+            decided.addObject().put("key", d.getKey()).put("dropped", d.isDropped()).put("statement", d.getStatement())
+                    .put("reason", d.getReason()).put("by", d.getBy()).put("at", d.getAt());
+        }
         ArrayNode accepted = node.putArray("accepted");
         for (Acceptance a : acceptances) {
             accepted.addObject().put("drift", a.getDrift()).put("title", a.getTitle()).put("by", a.getBy())
@@ -138,6 +180,14 @@ public class DriftCheckState {
                     .result(new DriftResult(node.path("result")));
             for (JsonNode f : node.path("fixed")) {
                 state.fixedDrift(f.asString());
+            }
+            for (JsonNode k : node.path("new_rules")) {
+                state.newRule(k.asString());
+            }
+            for (JsonNode d : node.path("rule_decisions")) {
+                state.ruleDecision(RuleDecision.builder().key(d.path("key").asString(null)).dropped(d.path("dropped").asBoolean(false))
+                        .statement(d.path("statement").asString(null)).reason(d.path("reason").asString(null))
+                        .by(d.path("by").asString(null)).at(d.path("at").asString(null)).build());
             }
             for (JsonNode a : node.path("accepted")) {
                 state.acceptance(Acceptance.builder().drift(a.path("drift").asInt()).title(a.path("title").asString(null))

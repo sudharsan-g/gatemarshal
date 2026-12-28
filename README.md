@@ -116,7 +116,9 @@ PR with the commit's link. The commit updates:
 
 ### Confirming new rules
 
-After the merge, a reviewer from `.gatemarshal.yml` (not the PR's author) comments on the merged PR:
+A rule the ledger doesn't have yet must be confirmed or dropped **before the PR can merge**: until
+then the GateMarshal check stays red, even with every drift accepted. The check and the PR comment
+list the new rules. A reviewer from `.gatemarshal.yml` (not the PR's author) comments on the PR:
 
 ```
 /gatemarshal confirm all
@@ -125,10 +127,13 @@ After the merge, a reviewer from `.gatemarshal.yml` (not the PR's author) commen
 /gatemarshal drop confirmation.card_last4_only same rule as PAY-3's card masking
 ```
 
-A confirmed rule becomes current, so the next drift check of every service it binds uses it; `as`
-rewords it and the rule node keeps what was extracted. A dropped rule needs a reason and leaves the
-ledger's live rules. Each command is one ledger commit (`PAY-12: rule … confirmed by @lead`),
-linked in the reply. A rule can only be confirmed on the PR it came from.
+Accepting a drift and confirming a rule are separate: an accept says this PR may differ from the
+story, a confirm says the behaviour is a business rule from now on. Decisions carry over to new
+pushes (also when Claude renames the rule). When the PR merges, a confirmed rule goes into the ledger
+as current (with `as`, in the reviewer's words; the extracted wording is kept), and a dropped one as
+dropped with the reason. A rule still waiting at the merge (a PR merged into another branch, or past
+the check) is recorded as *awaiting confirmation*; the same commands on the merged PR then change the
+ledger directly, one commit each.
 - **The story node**: the story text from Jira, the rules, and the check: drifts fixed before the
   merge, drifts accepted (who, why, on which commit), drifts still open, and the release note.
 - **The service node**: head commit, current rules, story history, accepted drifts.

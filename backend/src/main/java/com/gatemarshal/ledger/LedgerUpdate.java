@@ -31,7 +31,7 @@ import tools.jackson.databind.node.ObjectNode;
 public final class LedgerUpdate {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final String RULE_KEY = "[a-z0-9_]+(\\.[a-z0-9_]+)+";
+    static final String RULE_KEY = "[a-z0-9_]+(\\.[a-z0-9_]+)+";
 
     private LedgerUpdate() {
     }
@@ -60,6 +60,8 @@ public final class LedgerUpdate {
         Map<String, String> snippets = new LinkedHashMap<>();
         Set<String> storyRules = new LinkedHashSet<>();
         List<String> awaiting = new ArrayList<>();
+        List<String> confirmed = new ArrayList<>();
+        List<String> dropped = new ArrayList<>();
         List<String> unverified = new ArrayList<>();
         for (DriftResult.Rule r : result.getRules()) {
             String ruleKey = r.getKey() == null ? null : aliases.getOrDefault(r.getKey(), r.getKey());
@@ -73,19 +75,35 @@ public final class LedgerUpdate {
             ObjectNode rule = (ObjectNode) find(rules, ruleKey);
             switch (r.getStatus()) {
                 case DriftResult.Rule.ADDED, DriftResult.Rule.CHANGED -> {
-                    if (rule == null) {
-                        // New to the ledger: it waits for the tech lead before checks rely on it (T27, T30).
+                    DriftCheckState.RuleDecision decision = state.decisionOf(r.getKey()).orElse(null);
+                    boolean fresh = rule == null || RuleMatcher.AWAITING.equals(text(rule, "status"));
+                    if (fresh && rule == null) {
                         rule = rules.addObject();
                         rule.put("key", ruleKey).put("statement", r.getStatement()).put("service", f.getService());
                         rule.putArray("services").add(f.getService());
-                        rule.put("story_key", key).put("status", RuleMatcher.AWAITING).put("source", "merged_pr");
+                        rule.put("story_key", key).put("source", "merged_pr");
                         rule.putArray("timeline");
+                    }
+                    if (fresh && decision == null) {
+                        // New to the ledger and not decided before the merge: it waits for the tech lead (T27, T30).
                         timeline(rule, key, r.getStatement(), RuleMatcher.AWAITING);
+                        rule.put("statement", r.getStatement()).put("story_key", key).put("status", RuleMatcher.AWAITING);
                         awaiting.add(ruleKey);
-                    } else if (RuleMatcher.AWAITING.equals(text(rule, "status"))) {
-                        timeline(rule, key, r.getStatement(), RuleMatcher.AWAITING);
-                        rule.put("statement", r.getStatement()).put("story_key", key);
-                        awaiting.add(ruleKey);
+                    } else if (fresh) {
+                        // Confirmed or dropped by a reviewer before the merge (T30).
+                        String statement = decision.getStatement() == null ? r.getStatement() : decision.getStatement();
+                        String status = decision.isDropped() ? RuleReview.DROPPED : "current";
+                        timeline(rule, key, statement, status);
+                        rule.put("statement", statement).put("story_key", key).put("status", status);
+                        if (decision.getStatement() != null) {
+                            rule.put("extracted_statement", r.getStatement());
+                        }
+                        ObjectNode by = rule.putObject(decision.isDropped() ? "dropped" : "confirmed")
+                                .put("by", "@" + decision.getBy()).put("on", decision.getAt().substring(0, 10));
+                        if (decision.isDropped()) {
+                            by.put("reason", decision.getReason());
+                        }
+                        (decision.isDropped() ? dropped : confirmed).add(ruleKey);
                     } else if (!same(r.getStatement(), text(rule, "statement")) || !"current".equals(text(rule, "status"))) {
                         timeline(rule, key, r.getStatement(), "current");
                         rule.put("statement", r.getStatement()).put("story_key", key).put("status", "current")
@@ -209,7 +227,7 @@ public final class LedgerUpdate {
         // Files
         LedgerChangeDto.LedgerChangeDtoBuilder change = LedgerChangeDto.builder();
         change.file(node, LedgerRenderer.story(index, story, f.getStoryDescription()));
-        change.awaitingRules(awaiting).unverifiedRules(unverified);
+        change.awaitingRules(awaiting).unverifiedRules(unverified).confirmedRules(confirmed).droppedRules(dropped);
         Set<String> touched = new LinkedHashSet<>(storyRules);
         touched.addAll(acceptedRules);
         for (String ruleKey : touched) {

@@ -8,6 +8,19 @@ import org.junit.jupiter.api.Test;
 
 class AcceptCarryOverTests {
 
+    @Test
+    void aConfirmFollowsTheRuleWhenClaudeRenamesIt() {
+        DriftCheckState before = Pay12Fixture.state().toBuilder().newRule("confirmation.transaction_id")
+                .ruleDecision(DriftCheckState.RuleDecision.builder().key("confirmation.transaction_id").by("tech-lead")
+                        .at("2027-01-06T09:00:00Z").build()).build();
+        DriftResult renamed = DriftResult.parse(Pay12Fixture.JSON.replace("\"key\":\"confirmation.transaction_id\"",
+                "\"key\":\"payment.confirmation_transaction_id\""));
+        var carried = AcceptCarryOver.carryDecisions(before, "PAY-12", renamed, List.of("payment.confirmation_transaction_id"));
+        assertThat(carried).extracting(DriftCheckState.RuleDecision::getKey).containsExactly("payment.confirmation_transaction_id");
+        assertThat(AcceptCarryOver.carryDecisions(before, "PAY-13", renamed, List.of("payment.confirmation_transaction_id"))).isEmpty();
+        assertThat(AcceptCarryOver.carryDecisions(before, "PAY-12", renamed, List.of())).isEmpty();
+    }
+
     /** As Claude reported PAY-12 on payment-service#11. */
     private static final String CONTRACT = """
             {"type":"extra","rule_key":"contract.post_payments_returns_status","title":"Payment response changed in a way that breaks checkout",
