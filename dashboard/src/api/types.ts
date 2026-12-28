@@ -142,3 +142,15 @@ export type ReleaseNote = {
 }
 
 export type ReleaseNotes = { sprint: number; notes: ReleaseNote[] }
+
+export type Citation = { kind: 'story' | 'rule' | 'trends'; ref: string; label: string | null }
+
+export type AskAnswer = {
+  question: string
+  answer: string
+  answered: boolean
+  citations: Citation[]
+  sourcesConsidered: number
+  engine: string
+  note: string | null
+}

@@ -47,6 +47,23 @@ Dashboard on http://localhost:5173 (calls to `/api` are forwarded to the backend
 cd dashboard && npm install && npm run dev
 ```
 
+The dashboard reads the ledger through the backend (`LEDGER_REPO` and the GitHub App settings).
+When the backend is down or has no ledger, it shows the sample data in `dashboard/src/mock/data`
+and says so in a banner; `VITE_MOCK=1 npm run dev` always uses the samples. Pages: Overview, Graph,
+Stories, Drift history, Rules, Trends, Release notes and Ask.
+
+Ask the graph picks the ledger entries that match a question and has Claude answer from those
+only, citing each fact; citations to entries Claude wasn't shown are dropped. It uses
+`GATEMARSHAL_ASK_ENGINE` (by default the drift engine): `claude-code`, `claude`, or `samples`, which
+lists the closest entries without a model. `GATEMARSHAL_ASK_EFFORT` defaults to `medium`. Ask needs
+the backend, so it doesn't work on sample data.
+
+The sample data is written from a ledger folder by a test:
+
+```bash
+cd backend && ./mvnw test -Dtest=DashboardSamples -Dledger.dir=<ledger folder> -Dsamples.dir=../dashboard/src/mock/data -Dsurefire.failIfNoSpecifiedTests=false
+```
+
 Checks run by CI on every push and pull request:
 
 ```bash

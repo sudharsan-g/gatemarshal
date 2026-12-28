@@ -1,5 +1,5 @@
 import type {
-  Drift, Graph, Overview, ReleaseNotes, RuleDetail, RuleSummary, StoryDetail, StorySummary, Trend,
+  AskAnswer, Drift, Graph, Overview, ReleaseNotes, RuleDetail, RuleSummary, StoryDetail, StorySummary, Trend,
 } from './types'
 
 // The sample data (dashboard/src/mock/data, written by the backend's DashboardSamples) is used when
@@ -62,7 +62,28 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T
 }
 
+/** Ask needs the backend (it runs Claude), so there is no sample to fall back to. */
+async function ask(question: string): Promise<AskAnswer> {
+  const offline = new ApiError(503, 'Ask needs the GateMarshal backend, which isn\'t reachable. Start it and try again.')
+  if (forceMock) throw offline
+  let res: Response
+  try {
+    res = await fetch('/api/dashboard/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ question }),
+    })
+  } catch {
+    throw offline
+  }
+  if (res.status === 502 || res.status === 504) throw offline
+  const body = (await res.json().catch(() => null)) as (AskAnswer & { message?: string }) | null
+  if (!res.ok || !body) throw new ApiError(res.status, body?.message || `Ask failed (${res.status}).`)
+  return body
+}
+
 export const api = {
+  ask,
   overview: () => get<Overview>('overview'),
   graph: () => get<Graph>('graph'),
   stories: () => get<StorySummary[]>('stories'),

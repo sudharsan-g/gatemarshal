@@ -5,10 +5,14 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.gatemarshal.dashboard.AskDtos.AskAnswerDto;
+import com.gatemarshal.dashboard.AskDtos.AskRequestDto;
 import com.gatemarshal.dashboard.DashboardDtos.DriftDto;
 import com.gatemarshal.dashboard.DashboardDtos.GraphDto;
 import com.gatemarshal.dashboard.DashboardDtos.OverviewDto;
@@ -25,9 +29,21 @@ import com.gatemarshal.dashboard.DashboardDtos.TrendDto;
 public class DashboardController {
 
     private final DashboardService ledger;
+    private final AskService ask;
 
-    public DashboardController(DashboardService ledger) {
+    public DashboardController(DashboardService ledger, AskService ask) {
         this.ledger = ledger;
+        this.ask = ask;
+    }
+
+    /** Ask the graph (T36): an answer from the ledger, with citations. */
+    @PostMapping("/ask")
+    public AskAnswerDto ask(@RequestBody AskRequestDto request) {
+        try {
+            return ask.ask(request.getQuestion());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     @GetMapping("/overview")

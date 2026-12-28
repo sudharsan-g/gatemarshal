@@ -93,7 +93,7 @@ public class ClaudeClient {
                         .cacheControl(BetaCacheControlEphemeral.builder().build())
                         .build()))
                 .outputConfig(BetaOutputConfig.builder()
-                        .effort(effort)
+                        .effort(request.getEffort() == null ? effort : BetaOutputConfig.Effort.of(request.getEffort()))
                         .format(BetaJsonOutputFormat.builder().schema(schema(request)).build())
                         .build())
                 .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)

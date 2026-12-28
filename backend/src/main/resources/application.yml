@@ -42,6 +42,12 @@ gatemarshal:
     engine: ${GATEMARSHAL_DRIFT_ENGINE:samples}
     # Sample outputs, picked by story key. Relative paths are tried from the working folder and one level up.
     samples-dir: ${GATEMARSHAL_SAMPLES_DIR:prompts/samples}
+  ask:
+    # Who answers the dashboard's Ask (T36): claude, claude-code or samples (no model: lists the
+    # closest ledger entries). Follows the drift engine unless set.
+    engine: ${GATEMARSHAL_ASK_ENGINE:${GATEMARSHAL_DRIFT_ENGINE:samples}}
+    # Ask answers from a dozen entries, so medium is plenty and keeps it quick.
+    effort: ${GATEMARSHAL_ASK_EFFORT:medium}
   tracker:
     # Story key prefixes GateMarshal accepts, e.g. PAY,CHK,REF. Empty = any KEY-123 except known non-story prefixes.
     project-keys: ${TRACKER_PROJECT_KEYS:}

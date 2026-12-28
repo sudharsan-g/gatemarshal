@@ -16,4 +16,6 @@ public class ClaudeRequestDto {
     String cachedUserPrefix;
     String user;
     JsonNode schema;
+    /** low ... max; null for the configured effort. */
+    String effort;
 }

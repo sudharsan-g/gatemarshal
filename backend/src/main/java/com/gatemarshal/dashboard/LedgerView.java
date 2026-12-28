@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.TreeSet;
 import java.util.function.Function;
 
+import com.gatemarshal.dashboard.AskDtos.AskSourceDto;
 import com.gatemarshal.dashboard.DashboardDtos.DriftDto;
 import com.gatemarshal.dashboard.DashboardDtos.GraphDto;
 import com.gatemarshal.dashboard.DashboardDtos.GraphEdgeDto;
@@ -262,6 +263,119 @@ public final class LedgerView {
                 .checked(s.path("checked_by_gatemarshal").asBoolean(false)).verdict(text(s, "verdict"))
                 .drifts(driftsOf(s).size()).pullRequestUrl(text(pr, "url"))
                 .pullRequestNumber(pr.path("number").isNumber() ? pr.path("number").asInt() : null).build();
+    }
+
+    /**
+     * The ledger as entries Ask can retrieve and cite (T36): each story, rule and drift, and the
+     * trends table. Read from ledger.json only; story text is added later for the stories picked.
+     */
+    public List<AskSourceDto> askSources() {
+        List<AskSourceDto> out = new ArrayList<>();
+        for (JsonNode s : index.path("stories")) {
+            String key = text(s, "key");
+            StringBuilder t = new StringBuilder("Story ").append(key).append(": ").append(text(s, "summary"))
+                    .append("\nService: ").append(text(s, "service")).append(". Sprint ").append(sprintOf(s))
+                    .append(". Epic: ").append(text(s, "epic")).append(". Jira status: ").append(text(s, "status")).append('.');
+            if (s.path("checked_by_gatemarshal").asBoolean(false)) {
+                t.append("\nGateMarshal checked its pull request");
+                if (s.path("pull_request").path("number").isNumber()) {
+                    t.append(" #").append(s.path("pull_request").path("number").asInt());
+                }
+                t.append("; verdict: ").append(text(s, "verdict")).append('.');
+            } else {
+                t.append("\nMerged before GateMarshal was installed.");
+            }
+            appendIf(t, "Resolution", text(s, "resolution"));
+            appendIf(t, "Release note", text(s, "release_note"));
+            List<String> rules = new ArrayList<>();
+            s.path("rules").forEach(r -> rules.add(r.asString()));
+            if (!rules.isEmpty()) {
+                t.append("\nRules it set or changed: ").append(String.join(", ", rules)).append('.');
+            }
+            List<DriftDto> drifts = driftsOf(s);
+            for (DriftDto d : drifts) {
+                t.append("\nDrift (").append(d.getStatus()).append("): ").append(d.getTitle());
+            }
+            out.add(AskSourceDto.builder().id("story:" + key).kind("story").ref(key).label(key + " " + text(s, "summary"))
+                    .service(text(s, "service")).text(t.toString()).build());
+            for (int i = 0; i < drifts.size(); i++) {
+                DriftDto d = drifts.get(i);
+                StringBuilder dt = new StringBuilder("Drift on story ").append(key).append(" (").append(text(s, "summary"))
+                        .append("), sprint ").append(d.getSprint()).append(", ").append(d.getService()).append(": ")
+                        .append(d.getTitle()).append(".\nType: ").append(d.getType()).append(". Outcome: ")
+                        .append(switch (d.getStatus()) {
+                            case "fixed" -> "fixed before the merge";
+                            case "accepted" -> "accepted";
+                            default -> "still open when merged";
+                        }).append('.');
+                appendIf(dt, "Rule", d.getRuleKey());
+                if (d.getBy() != null) {
+                    dt.append("\nAccepted by ").append(d.getBy()).append(d.getReason() == null ? "." : ": \"" + d.getReason() + "\"");
+                }
+                out.add(AskSourceDto.builder().id("drift:" + key + ":" + i).kind("drift").ref(key).label(key + ": " + d.getTitle())
+                        .service(d.getService()).text(dt.toString()).build());
+            }
+        }
+        for (JsonNode r : index.path("rules")) {
+            String key = text(r, "key");
+            List<String> services = new ArrayList<>();
+            r.path("services").forEach(x -> services.add(x.asString()));
+            StringBuilder t = new StringBuilder("Rule ").append(key).append(": ").append(text(r, "statement"))
+                    .append("\nStatus: ").append(text(r, "status")).append(". Services: ").append(String.join(", ", services))
+                    .append(". Set by story ").append(text(r, "story_key")).append(". Source: ").append(text(r, "source")).append('.');
+            JsonNode code = r.path("code_ref");
+            if (code.isObject()) {
+                t.append("\nIn the code: ").append(text(code, "file"));
+                if (code.path("start_line").isNumber()) {
+                    t.append(" line ").append(code.path("start_line").asInt());
+                }
+                t.append('.');
+            }
+            for (JsonNode h : r.path("timeline")) {
+                JsonNode story = find(index.path("stories"), text(h, "story_key"));
+                t.append("\nHistory: ").append(text(h, "story_key"));
+                if (story != null) {
+                    t.append(" (sprint ").append(sprintOf(story)).append(')');
+                }
+                t.append(", ").append(text(h, "status")).append(": ").append(text(h, "statement"));
+            }
+            JsonNode accepted = r.path("accepted_drift");
+            if (accepted.isObject()) {
+                t.append("\nAccepted drift on ").append(text(accepted, "story_key")).append(": ").append(text(accepted, "what"))
+                        .append(" Accepted by ").append(text(accepted, "by")).append(": \"").append(text(accepted, "reason")).append('"');
+            }
+            if (r.path("confirmed").isObject()) {
+                t.append("\nConfirmed by ").append(text(r.path("confirmed"), "by")).append(" on ").append(text(r.path("confirmed"), "on")).append('.');
+            }
+            if (r.path("dropped").isObject()) {
+                t.append("\nDropped by ").append(text(r.path("dropped"), "by")).append(": ").append(text(r.path("dropped"), "reason"));
+            }
+            out.add(AskSourceDto.builder().id("rule:" + key).kind("rule").ref(key).label(key)
+                    .service(services.isEmpty() ? text(r, "service") : services.get(0)).text(t.toString()).build());
+        }
+        StringBuilder t = new StringBuilder("Trends: drifts GateMarshal caught per service per sprint (checked PRs, drifts, fixed, accepted, open, needed clarification).");
+        for (TrendDto row : trends()) {
+            t.append("\nSprint ").append(row.getSprint()).append(", ").append(row.getService()).append(": ").append(row.getChecked())
+                    .append(" checked, ").append(row.getDrifts()).append(" drifts, ").append(row.getFixed()).append(" fixed, ")
+                    .append(row.getAccepted()).append(" accepted, ").append(row.getOpen()).append(" open, ")
+                    .append(row.getClarifications()).append(" clarifications");
+        }
+        t.append("\nGateMarshal was installed in sprint ").append(index.path("baseline").path("sprint").asInt())
+                .append("; stories merged before then were not checked.");
+        out.add(AskSourceDto.builder().id("trends").kind("trends").ref("trends").label("Trends").text(t.toString()).build());
+        return out;
+    }
+
+    /** The story's text from its node, for the stories Ask picked. */
+    public Optional<String> storyText(String key) {
+        JsonNode s = find(index.path("stories"), key);
+        return s == null ? Optional.empty() : nodes.apply(text(s, "node")).map(LedgerRenderer::storyTextOf);
+    }
+
+    private static void appendIf(StringBuilder t, String label, String value) {
+        if (value != null && !value.isBlank()) {
+            t.append("\n").append(label).append(": ").append(value);
+        }
     }
 
     private static RuleSummaryDto ruleSummary(JsonNode r) {

@@ -90,20 +90,28 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
         throw new ClaudeException("Claude Code gave no usable answer after " + ClaudeDriftChecker.ATTEMPTS + " attempts: " + lastProblem);
     }
 
-    /** Runs claude -p once and returns the answer JSON (structured output, else the result text). */
+    /** Runs claude -p once with the drift check prompt and returns the answer JSON. */
     String run(String label, String user) {
+        return ask(label, prompt.getSystem(), prompt.getSchema(), user, effort);
+    }
+
+    /**
+     * Runs claude -p once with the given system prompt and schema, no tools, and returns the answer
+     * JSON (structured output, else the result text). Also used by the dashboard's Ask.
+     */
+    public String ask(String label, String system, JsonNode schema, String user, String askEffort) {
         Path dir = null;
         try {
             dir = Files.createTempDirectory("gatemarshal-claude-");
             Path systemFile = dir.resolve("system.md");
-            Files.writeString(systemFile, prompt.getSystem(), StandardCharsets.UTF_8);
+            Files.writeString(systemFile, system, StandardCharsets.UTF_8);
 
             List<String> args = new ArrayList<>(List.of(command, "-p",
                     "--output-format", "json",
-                    "--json-schema", argument(JSON.writeValueAsString(prompt.getSchema())),
+                    "--json-schema", argument(JSON.writeValueAsString(schema)),
                     "--system-prompt-file", systemFile.toString(),
                     "--model", model,
-                    "--effort", effort,
+                    "--effort", askEffort == null ? effort : askEffort,
                     "--tools", "",
                     "--strict-mcp-config",
                     "--no-session-persistence"));

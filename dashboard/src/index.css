@@ -174,3 +174,16 @@ pre.code { background: var(--surface-2); border-radius: 8px; padding: 0.75rem 0.
 .notes { list-style: none; margin: 0; padding: 0; }
 .notes li { padding: 0.6rem 0; border-top: 1px solid var(--hairline); }
 .notes li p { margin-bottom: 0.25rem; }
+
+/* Ask */
+.ask-form textarea { width: 100%; resize: vertical; font-size: 1rem; }
+.ask-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; gap: 1rem; }
+.examples { margin: 1rem 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.example { text-align: left; }
+.example:hover { background: var(--surface-2); }
+.turns { display: grid; gap: 1rem; margin-top: 1rem; }
+.turn-q { font-weight: 600; margin-bottom: 0.5rem; }
+.turn-a { white-space: pre-wrap; margin-bottom: 0.75rem; }
+.cite { font-size: 0.82em; background: var(--surface-2); border-radius: 4px; padding: 0 0.3rem; }
+.sources ul { list-style: none; padding: 0; margin: 0.25rem 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; }
+.turn-meta { margin: 0; }
