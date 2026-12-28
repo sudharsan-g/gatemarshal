@@ -208,6 +208,15 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             log.info("{}: {} new rules for the ledger {}, {} decided", where, newRules.size(), newRules, decisions.size());
         }
 
+        // A drift on a rule an earlier story set names that story (T28).
+        List<DriftCheckState.LedgerOrigin> origins = context == null ? List.of()
+                : com.gatemarshal.ledger.RuleMatcher.origins(checked.getDrifts(), context.getLedgerIndex(), story.getStoryKey(),
+                        pr.getRepo().getName());
+        if (!origins.isEmpty()) {
+            log.info("{}: drifts on earlier ledger rules {}", where,
+                    origins.stream().map(o -> o.getRuleKey() + " (" + o.getStoryKey() + ")").toList());
+        }
+
         // The comment keeps this result and its check run, so a reviewer can accept drifts later (T23).
         DriftCheckState state = DriftCheckState.builder()
                 .headSha(pr.getHeadSha())
@@ -222,6 +231,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 .fixedDrifts(AcceptCarryOver.fixed(previous.orElse(null), story.getStoryKey(), checked))
                 .newRules(newRules)
                 .ruleDecisions(decisions)
+                .ledgerOrigins(origins)
                 .build();
         CheckRunRequestDto completed = DriftReport.checkRun(state, pr.getRepo(), pr.getNumber());
         github.updateCheckRun(pr.getRepo(), checkRunId, completed);

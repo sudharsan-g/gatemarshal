@@ -78,7 +78,7 @@ class EvalRunnerTests {
                    "snippet":"public PaymentResult pay(@RequestBody Order order) {"},"explanation":"x","confidence":"high"}],
                  "release_note":"r"}""".formatted(file))));
         LedgerClient ledger = new LedgerClient(github, "sudharsan-g/gatemarshal-ledger", "main");
-        EvalRunner runner = new EvalRunner(github, tracker, ledger, new ContextBuilder(github, ledger, 120000, 200000, 40000, 40), claude);
+        EvalRunner runner = new EvalRunner(github, tracker, ledger, new ContextBuilder(github, ledger, 120000, 200000, 40000, 40, 40000), claude);
 
         EvalRunDto run = runner.run(cases, Set.of());
 

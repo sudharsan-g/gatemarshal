@@ -61,4 +61,24 @@ class LedgerRuleSelectorTests {
         assertThat(LedgerRuleSelector.terms("The refunds must be approved for orders over 5,000"))
                 .containsExactlyInAnyOrder("refund", "approved", "order", "over");
     }
+
+    @Test
+    void theLedgerBlockStaysWithinItsBudgetKeepingTheMostRelatedRules() {
+        List<LedgerRuleDto> all = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            all.add(rule("checkout.filler_" + i, "Something about receipts and printing number " + i + ".", "CHK-" + i, null));
+        }
+        LedgerRuleDto inFile = rule("checkout.discount_cap", "Discounts never exceed 2,000.", "CHK-10", "src/Discount.java");
+        LedgerRuleDto contract = LedgerRuleDto.builder().key("checkout.payment_status_response").statement("Plain status string.")
+                .service("checkout-service").boundService("checkout-service").boundService("payment-service").storyKey("CHK-11").build();
+        all.add(3, contract);
+        all.add(20, inFile);
+        int budget = LedgerRuleSelector.size(inFile) + LedgerRuleSelector.size(contract) + LedgerRuleSelector.size(all.get(0)) + 10;
+
+        List<LedgerRuleDto> sent = LedgerRuleSelector.select(all, List.of("src/Discount.java"), "receipts", 5, budget);
+
+        assertThat(sent).contains(inFile, contract).hasSize(3);
+        assertThat(sent.indexOf(contract)).isLessThan(sent.indexOf(inFile));
+        assertThat(LedgerRuleSelector.select(all, List.of(), "receipts", 5, Integer.MAX_VALUE)).hasSize(31);
+    }
 }

@@ -49,6 +49,24 @@ public class DriftCheckState {
     @Singular
     List<RuleDecision> ruleDecisions;
 
+    /** For drifts on a rule the ledger already holds: the story that set that rule (T28). */
+    @Singular
+    List<LedgerOrigin> ledgerOrigins;
+
+    /** A current ledger rule a drift breaks, and the earlier story that set it (T28). */
+    @Value
+    @Builder(toBuilder = true)
+    public static class LedgerOrigin {
+        String ruleKey;
+        String storyKey;
+        Integer sprint;
+        String statement;
+    }
+
+    public Optional<LedgerOrigin> originOf(String ruleKey) {
+        return ruleKey == null ? Optional.empty() : ledgerOrigins.stream().filter(o -> ruleKey.equals(o.getRuleKey())).findFirst();
+    }
+
     /** A reviewer's confirm or drop of one new rule, applied to the ledger when the PR merges (T30). */
     @Value
     @Builder(toBuilder = true)
@@ -144,6 +162,14 @@ public class DriftCheckState {
             decided.addObject().put("key", d.getKey()).put("dropped", d.isDropped()).put("statement", d.getStatement())
                     .put("reason", d.getReason()).put("by", d.getBy()).put("at", d.getAt());
         }
+        ArrayNode origins = node.putArray("ledger_origins");
+        for (LedgerOrigin o : ledgerOrigins) {
+            ObjectNode on = origins.addObject().put("rule_key", o.getRuleKey()).put("story_key", o.getStoryKey())
+                    .put("statement", o.getStatement());
+            if (o.getSprint() != null) {
+                on.put("sprint", o.getSprint());
+            }
+        }
         ArrayNode accepted = node.putArray("accepted");
         for (Acceptance a : acceptances) {
             accepted.addObject().put("drift", a.getDrift()).put("title", a.getTitle()).put("by", a.getBy())
@@ -188,6 +214,12 @@ public class DriftCheckState {
                 state.ruleDecision(RuleDecision.builder().key(d.path("key").asString(null)).dropped(d.path("dropped").asBoolean(false))
                         .statement(d.path("statement").asString(null)).reason(d.path("reason").asString(null))
                         .by(d.path("by").asString(null)).at(d.path("at").asString(null)).build());
+            }
+            for (JsonNode o : node.path("ledger_origins")) {
+                state.ledgerOrigin(LedgerOrigin.builder().ruleKey(o.path("rule_key").asString(null))
+                        .storyKey(o.path("story_key").asString(null))
+                        .sprint(o.path("sprint").isNumber() ? o.path("sprint").asInt() : null)
+                        .statement(o.path("statement").asString(null)).build());
             }
             for (JsonNode a : node.path("accepted")) {
                 state.acceptance(Acceptance.builder().drift(a.path("drift").asInt()).title(a.path("title").asString(null))

@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.gatemarshal.drift.AcceptCarryOver;
+import com.gatemarshal.drift.DriftCheckState;
 import com.gatemarshal.drift.DriftResult;
 
 import tools.jackson.databind.JsonNode;
@@ -60,6 +61,74 @@ public final class RuleMatcher {
             }
         }
         return fresh;
+    }
+
+    /**
+     * For each drift on a rule the ledger already holds as current, the earlier story that set it
+     * (T28): "this PR undoes PAY-6's rule", even when the PR's own story is met. A rule this PR's
+     * story set itself is not an earlier rule. Empty without a ledger.
+     */
+    public static List<DriftCheckState.LedgerOrigin> origins(List<DriftResult.Drift> drifts, String ledgerJson, String storyKey,
+            String service) {
+        if (ledgerJson == null || drifts.isEmpty()) {
+            return List.of();
+        }
+        JsonNode index = tools.jackson.databind.json.JsonMapper.builder().build().readTree(ledgerJson);
+        List<DriftCheckState.LedgerOrigin> out = new java.util.ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (DriftResult.Drift drift : drifts) {
+            String key = drift.getRuleKey();
+            if (key == null || !seen.add(key)) {
+                continue;
+            }
+            JsonNode rule = ledgerRuleFor(key, index.path("rules"), service);
+            String setBy = rule == null ? null : text(rule, "story_key");
+            if (setBy == null || setBy.equals(storyKey)) {
+                continue;
+            }
+            Integer sprint = null;
+            for (JsonNode story : index.path("stories")) {
+                if (setBy.equals(text(story, "key")) && story.path("sprint").isNumber()) {
+                    sprint = story.path("sprint").asInt();
+                }
+            }
+            // ruleKey stays Claude's key, which the drift carries; the statement is the ledger's.
+            out.add(DriftCheckState.LedgerOrigin.builder().ruleKey(key).storyKey(setBy).sprint(sprint)
+                    .statement(text(rule, "statement")).build());
+        }
+        return out;
+    }
+
+    /**
+     * The current ledger rule a drift's key names: the same key, or else the one rule of this
+     * service whose key terms contain the drift key's terms or are contained in them
+     * ({@code payment.manager_approval} is {@code payment.manager_approval_over_50000}). Null when
+     * none or more than one could be meant.
+     */
+    static JsonNode ledgerRuleFor(String key, JsonNode ledgerRules, String service) {
+        for (JsonNode rule : ledgerRules) {
+            if (key.equals(text(rule, "key"))) {
+                return CURRENT.equals(text(rule, "status")) ? rule : null;
+            }
+        }
+        Set<String> terms = keyTerms(key, service);
+        if (terms.size() < 2) {
+            return null;
+        }
+        JsonNode found = null;
+        for (JsonNode rule : ledgerRules) {
+            if (!CURRENT.equals(text(rule, "status")) || service == null || !binds(rule, service)) {
+                continue;
+            }
+            Set<String> other = keyTerms(text(rule, "key"), service);
+            if (other.size() >= 2 && (other.containsAll(terms) || terms.containsAll(other))) {
+                if (found != null) {
+                    return null;
+                }
+                found = rule;
+            }
+        }
+        return found;
     }
 
     /** Claude's key to the ledger key it stands for, for each rule that matches one under another key. */

@@ -85,6 +85,19 @@ scripts/webhook-relay.sh
 
 Webhooks arrive at `POST /api/github/webhook`; requests without a valid `X-Hub-Signature-256` are rejected.
 
+## Earlier rules in the drift check
+
+Each check sends Claude the ledger's current rules for the PR's service: all of them for a small
+service (up to `GATEMARSHAL_CONTEXT_SMALL_SERVICE_RULES`, 40), otherwise those in a changed file,
+those shared with another service, and those sharing words with the story. Never by story key, so
+a rule an earlier story set is always in view. The block is capped at
+`GATEMARSHAL_CONTEXT_MAX_LEDGER_CHARS` (40,000 characters, about 10k tokens), most related rules
+first, and sent in ledger order so the prompt cache can reuse it.
+
+Meeting the PR's own story doesn't excuse breaking an earlier rule: removing or weakening one the
+story doesn't ask to change is a drift. The check and the PR comment then name the story that set
+the rule and quote it, e.g. "breaks PAY-8's ledger rule `payment.manager_approval`".
+
 ## Accepting a drift
 
 A drift blocks the merge until the code is fixed or a reviewer accepts it. Reviewers are GitHub logins

@@ -39,18 +39,21 @@ public class ContextBuilder {
     private final int maxFilesChars;
     private final int maxFileChars;
     private final int smallServiceRules;
+    private final int maxLedgerChars;
 
     public ContextBuilder(GitHubClient github, LedgerClient ledger,
             @Value("${gatemarshal.context.max-diff-chars:120000}") int maxDiffChars,
             @Value("${gatemarshal.context.max-files-chars:200000}") int maxFilesChars,
             @Value("${gatemarshal.context.max-file-chars:40000}") int maxFileChars,
-            @Value("${gatemarshal.context.small-service-rules:40}") int smallServiceRules) {
+            @Value("${gatemarshal.context.small-service-rules:40}") int smallServiceRules,
+            @Value("${gatemarshal.context.max-ledger-chars:40000}") int maxLedgerChars) {
         this.github = github;
         this.ledger = ledger;
         this.maxDiffChars = maxDiffChars;
         this.maxFilesChars = maxFilesChars;
         this.maxFileChars = maxFileChars;
         this.smallServiceRules = smallServiceRules;
+        this.maxLedgerChars = maxLedgerChars;
     }
 
     /**
@@ -126,7 +129,7 @@ public class ContextBuilder {
         }
 
         List<LedgerRuleDto> chosen = LedgerRuleSelector.select(all, new TreeSet<>(context.build().getIncludedFiles()),
-                storyText, smallServiceRules);
+                storyText, smallServiceRules, maxLedgerChars);
 
         DriftContextDto built = context
                 .diff(diff.toString())

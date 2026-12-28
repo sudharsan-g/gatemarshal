@@ -40,7 +40,7 @@ class ContextBuilderTests {
     }
 
     private ContextBuilder builder(int maxDiff, int maxFiles, int maxFile) {
-        return new ContextBuilder(github, ledger, maxDiff, maxFiles, maxFile, 40);
+        return new ContextBuilder(github, ledger, maxDiff, maxFiles, maxFile, 40, 40000);
     }
 
     private static PullRequestFileDto file(String name, String status, String patch) {

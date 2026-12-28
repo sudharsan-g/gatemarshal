@@ -66,6 +66,13 @@ Three kinds:
 Only report on what this PR changes or should have changed. Old gaps in code the PR does not touch
 are out of scope.
 
+**Earlier rules still hold.** Each rule in `<ledger_rules>` was set by an earlier story (its
+`story_key`) and is what production follows today. Meeting this PR's own story does not excuse
+breaking one: if the PR removes, weakens or bypasses a ledger rule and the story does not ask for
+that change, report an `extra` drift with that rule's `key` as `rule_key`, and say in the
+explanation which story set the rule. The ledger rule is not a story quote: leave `story_quote`
+empty unless this story itself speaks to it.
+
 **Evidence.** Every match and drift must rest on evidence you can point to:
 
 - `story_quote` is copied exactly from the story description, acceptance criteria or comments.

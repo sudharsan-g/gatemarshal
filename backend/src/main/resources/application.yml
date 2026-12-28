@@ -73,3 +73,6 @@ gatemarshal:
     max-file-chars: ${GATEMARSHAL_CONTEXT_MAX_FILE_CHARS:40000}
     # A service with up to this many ledger rules sends all of them; above it, only related ones.
     small-service-rules: ${GATEMARSHAL_CONTEXT_SMALL_SERVICE_RULES:40}
+    # Most ledger text one check sends (about 10k tokens); past it, rules in changed files and
+    # shared between services go first (T28).
+    max-ledger-chars: ${GATEMARSHAL_CONTEXT_MAX_LEDGER_CHARS:40000}
