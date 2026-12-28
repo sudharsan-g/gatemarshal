@@ -54,6 +54,18 @@ public class ApprovalService {
     }
 
     public void onCommand(PullRequestCommentEventDto e) {
+        List<String> commands = AcceptCommand.split(e.getBody());
+        if (commands.size() <= 1) {
+            onOneCommand(e);
+            return;
+        }
+        // Several /gatemarshal lines in one comment: each runs on its own, in order, with its own reply.
+        for (String command : commands) {
+            onOneCommand(e.toBuilder().body(command).build());
+        }
+    }
+
+    private void onOneCommand(PullRequestCommentEventDto e) {
         RepoRefDto repo = e.getRepo();
         int number = e.getPullRequestNumber();
         String who = e.getCommenter().getLogin();

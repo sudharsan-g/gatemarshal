@@ -56,6 +56,13 @@ class AcceptCommandTests {
     }
 
     @Test
+    void aCommentIsSplitIntoItsCommands() {
+        assertThat(AcceptCommand.split("/gatemarshal accept 1 a\n/gatemarshal confirm x.y as two\nlines\n\n/GATEMARSHAL help"))
+                .containsExactly("/gatemarshal accept 1 a", "/gatemarshal confirm x.y as two\nlines\n", "/GATEMARSHAL help");
+        assertThat(AcceptCommand.split("/gatemarshal accept 2 a reason\nover two lines")).containsExactly("/gatemarshal accept 2 a reason\nover two lines");
+    }
+
+    @Test
     void helpAndBareCommandShowHelp() {
         assertThat(AcceptCommand.parse("/gatemarshal help").getKind()).isEqualTo(AcceptCommand.Kind.HELP);
         assertThat(AcceptCommand.parse("/gatemarshal").getKind()).isEqualTo(AcceptCommand.Kind.HELP);

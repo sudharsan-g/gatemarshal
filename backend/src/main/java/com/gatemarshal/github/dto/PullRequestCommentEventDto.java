@@ -5,7 +5,7 @@ import lombok.Value;
 
 /** A new comment on a pull request ({@code issue_comment} on an issue that is a PR). */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class PullRequestCommentEventDto {
 
     String deliveryId;

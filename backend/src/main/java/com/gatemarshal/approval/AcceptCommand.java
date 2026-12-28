@@ -94,6 +94,29 @@ public class AcceptCommand {
         }
     }
 
+    /**
+     * The commands in one comment: each line that starts with /gatemarshal begins one, and the lines
+     * after it, up to the next, belong to it. Lets a reviewer accept and confirm in one comment.
+     */
+    public static java.util.List<String> split(String body) {
+        java.util.List<String> commands = new java.util.ArrayList<>();
+        StringBuilder current = null;
+        for (String line : (body == null ? "" : body).split("\\R")) {
+            if (line.strip().toLowerCase(Locale.ROOT).startsWith(PREFIX)) {
+                if (current != null) {
+                    commands.add(current.toString());
+                }
+                current = new StringBuilder(line.strip());
+            } else if (current != null) {
+                current.append('\n').append(line);
+            }
+        }
+        if (current != null) {
+            commands.add(current.toString());
+        }
+        return commands;
+    }
+
     public boolean hasReason() {
         return reason != null && !reason.isBlank();
     }

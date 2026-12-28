@@ -114,6 +114,19 @@ class ApprovalServiceTests {
     }
 
     @Test
+    void eachCommandLineInOneCommentRunsOnItsOwn() {
+        withNewRule();
+        comment("tech-lead", "/gatemarshal accept 1 checkout moves to the new response in CHK-16\n"
+                + "/gatemarshal accept 2 support finds payments by order number for now\r\n"
+                + "/gatemarshal confirm all");
+        assertThat(state().acceptanceOf(1).orElseThrow().getReason()).isEqualTo("checkout moves to the new response in CHK-16");
+        assertThat(state().acceptanceOf(2).orElseThrow().getReason()).isEqualTo("support finds payments by order number for now");
+        assertThat(state().pendingRules()).isEmpty();
+        assertThat(replies).hasSize(3);
+        assertThat(lastReply()).contains("Nothing is left open, so the GateMarshal check passes.");
+    }
+
+    @Test
     void anAcceptIsNotedOnTheStory() {
         comment("tech-lead", "/gatemarshal accept 2 support finds payments by order number for now");
         ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
