@@ -32,7 +32,6 @@ public class WebhookEventMapper {
                         .build())
                 .labels(payload.getPullRequestLabels())
                 .changedLabel(payload.getChangedLabelName())
-                .editedFields(payload.getEditedFields())
                 .sender(toSender(payload))
                 .build();
     }

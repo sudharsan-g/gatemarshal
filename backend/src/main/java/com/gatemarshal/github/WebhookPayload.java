@@ -98,13 +98,6 @@ public class WebhookPayload {
         return List.copyOf(names);
     }
 
-    /** What an {@code edited} event changed: "title", "body" and/or "base"; empty for other actions (T42). */
-    public List<String> getEditedFields() {
-        List<String> fields = new ArrayList<>();
-        root.path("changes").propertyNames().forEach(fields::add);
-        return List.copyOf(fields);
-    }
-
     /** The label a {@code labeled} or {@code unlabeled} event added or removed; null for other actions. */
     public String getChangedLabelName() {
         return text(root.path("label"), "name");

@@ -126,16 +126,6 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             return;
         }
 
-        if ("edited".equals(pr.getAction()) && !pr.getEditedFields().contains("base")) {
-            // A title or description edit that keeps the story and the commit needs no new check (T42).
-            Optional<DriftCheckState> previous = previousState(pr);
-            if (previous.isPresent() && pr.getHeadSha() != null && pr.getHeadSha().equals(previous.get().getHeadSha())
-                    && story.isFound() && story.getStoryKey().equals(previous.get().getStoryKey())) {
-                log.info("{}: edited ({}), but still {} at {}: not checked again", where,
-                        String.join(", ", pr.getEditedFields()), story.getStoryKey(), shortSha(pr.getHeadSha()));
-                return;
-            }
-        }
         // One check per commit at a time: events that arrive together (opened and edited, a
         // redelivery) would otherwise ask Claude twice and race for the comment (T42).
         String running = where + "@" + pr.getHeadSha() + "@" + (story.isFound() ? story.getStoryKey() : "");

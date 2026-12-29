@@ -392,34 +392,13 @@ class DriftCheckHandlerTests {
 
     // ---- T42: robustness ----
 
-    private com.gatemarshal.github.dto.IssueCommentDto commentFromFirstCheck() {
-        ArgumentCaptor<String> first = ArgumentCaptor.forClass(String.class);
-        verify(github).upsertPullRequestComment(eq(REPO), eq(3), first.capture());
-        return com.gatemarshal.github.dto.IssueCommentDto.builder().id(5).body(first.getValue()).build();
-    }
-
     @Test
-    void aTitleEditThatKeepsTheStoryIsNotCheckedAgain() {
+    void aTitleEditIsCheckedAgainWithTheCurrentStory() {
         handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
-        com.gatemarshal.github.dto.IssueCommentDto comment = commentFromFirstCheck();
-        when(github.getGateMarshalComment(REPO, 3)).thenReturn(Optional.of(comment));
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts (typo fixed)").action("edited").build());
 
-        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts (typo fixed)").action("edited")
-                .editedField("title").build());
-
-        verify(github, times(1)).createCheckRun(eq(REPO), any());
-    }
-
-    @Test
-    void anEditToAnotherStoryOrBaseIsCheckedAgain() {
-        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
-        com.gatemarshal.github.dto.IssueCommentDto comment = commentFromFirstCheck();
-        when(github.getGateMarshalComment(REPO, 3)).thenReturn(Optional.of(comment));
-
-        handler.onPullRequestUpdated(pr("PAY-4: Retry declined payments").action("edited").editedField("title").build());
-        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").action("edited").editedField("base").build());
-
-        verify(github, times(3)).createCheckRun(eq(REPO), any());
+        // The story may have changed in Jira since, so an edit is a fresh check, not skipped.
+        verify(github, times(2)).createCheckRun(eq(REPO), any());
     }
 
     @Test

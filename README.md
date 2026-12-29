@@ -188,8 +188,9 @@ GateMarshal never blocks a merge because of its own trouble (T42):
 - **Large PRs:** the diff and files are cut to the size budget (see above). The check and the PR
   comment then say which files Claude did not see in full, so drifts there may be missed.
 - **Duplicate events:** a delivery GitHub sends twice is handled once. Events that arrive together for the
-  same commit and story (opened then edited) start one check, not two. A title or description
-  edit that keeps the story key and the commit is not checked again; changing the story key or base branch is.
+  same commit and story (opened then edited) start one check, not two. Every PR edit, push and
+  re-run is still checked, reading the story, epic and siblings fresh from Jira, so after a story
+  changes in Jira, **Re-run** brings the check up to date.
 - **A newer push while Claude is answering:** the older check run still gets its result, but the PR
   comment is left to the newer check, so it never shows a stale result.
 - **Re-run:** both **Re-run** on the GateMarshal check and **Re-run all checks** start a new check.
