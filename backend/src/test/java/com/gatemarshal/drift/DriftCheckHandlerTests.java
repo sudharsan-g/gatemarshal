@@ -51,6 +51,7 @@ class DriftCheckHandlerTests {
     private DriftCheckHandler handler;
     private com.gatemarshal.approval.ApprovalService approvals;
     private com.gatemarshal.ledger.LedgerWriter ledgerWriter;
+    private final com.gatemarshal.audit.AuditLog audit = com.gatemarshal.audit.AuditLog.inMemory(java.time.Clock.systemUTC());
 
     @BeforeEach
     void setUp() {
@@ -66,7 +67,7 @@ class DriftCheckHandlerTests {
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         handler = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
                 new SampleDriftChecker("prompts/samples"), new BaseBranchPolicy("demo/without-gatemarshal"), tracker, contextBuilder,
-                new DriftStateCodec("test-secret"), approvals, ledgerWriter);
+                new DriftStateCodec("test-secret"), approvals, ledgerWriter, audit, new com.gatemarshal.claude.DriftPrompt("prompts"));
     }
 
     private static PullRequestEventDto.PullRequestEventDtoBuilder pr(String title) {
@@ -114,6 +115,28 @@ class DriftCheckHandlerTests {
         assertThat(state.getCheckRunId()).isEqualTo(777);
         assertThat(state.getStoryKey()).isEqualTo("PAY-9");
         assertThat(state.openDrifts()).containsExactly(1);
+
+        // T41: the check is in the audit log.
+        assertThat(audit.recent(null, null, null, 10)).singleElement().satisfies(e -> {
+            assertThat(e.getType()).isEqualTo(com.gatemarshal.audit.AuditEventType.CHECK);
+            assertThat(e.getRepo()).isEqualTo("sudharsan-g/payment-service");
+            assertThat(e.getPullRequest()).isEqualTo(3);
+            assertThat(e.getStoryKey()).isEqualTo("PAY-9");
+            assertThat(e.getHeadSha()).isEqualTo(SHA);
+            assertThat(e.getOutcome()).isEqualTo("drift");
+            assertThat(e.getSummary()).startsWith("1 drift from PAY-9");
+            assertThat(e.getAt()).isNotNull();
+            // The run keeps the prompt as sent and the result posted.
+            com.gatemarshal.audit.CheckRunRecordDto run = audit.findRun(e.getRunId()).orElseThrow();
+            assertThat(run.getSystem()).startsWith("You are GateMarshal's drift checker.");
+            assertThat(run.getUser()).startsWith("<ledger_rules>").contains("<story key=\"PAY-9\">",
+                    "<title>PAY-9: Back off on gateway timeouts</title>");
+            assertThat(run.getVerdict()).isEqualTo("drift");
+            assertThat(run.getAnswer()).isNotNull();
+            assertThat(run.getEngine()).isNotBlank();
+        });
+        assertThat(audit.runs("sudharsan-g/payment-service", 3, 10)).singleElement()
+                .satisfies(run -> assertThat(run.getUser()).isNull());
     }
 
     @Test
@@ -193,6 +216,12 @@ class DriftCheckHandlerTests {
         assertThat(done.getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
         assertThat(done.getTitle()).isEqualTo("GateMarshal could not read PAY-9");
         assertThat(done.getSummary()).contains("HTTP 401");
+        assertThat(audit.recent(null, null, null, 10)).singleElement().satisfies(e -> {
+            assertThat(e.getType()).isEqualTo(com.gatemarshal.audit.AuditEventType.CHECK_FAILED);
+            assertThat(e.getRunId()).isNull();
+            assertThat(e.getStoryKey()).isEqualTo("PAY-9");
+            assertThat(e.getReason()).contains("HTTP 401");
+        });
     }
 
     @Test
@@ -201,7 +230,7 @@ class DriftCheckHandlerTests {
         when(failing.check(any())).thenThrow(new ClaudeException("Claude gave no usable answer after 2 attempts: stop reason refusal"));
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                failing, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter);
+                failing, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter, audit, new com.gatemarshal.claude.DriftPrompt("prompts"));
 
         withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 
@@ -221,7 +250,7 @@ class DriftCheckHandlerTests {
                 .diff("the diff").changedFiles("the files").ledgerRules("[]").build());
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter);
+                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter, audit, new com.gatemarshal.claude.DriftPrompt("prompts"));
 
         withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 
@@ -249,7 +278,7 @@ class DriftCheckHandlerTests {
                 .fileContent(file, "class PaymentService {\n    static final int MAX_ATTEMPTS = 3;\n}\n").build());
         StoryIdExtractor storyIds = new StoryIdExtractor("PAY,CHK,REF");
         DriftCheckHandler withClaude = new DriftCheckHandler(github, credentials, storyIds, new StoryPolicy(true, storyIds),
-                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter);
+                claude, new BaseBranchPolicy(""), tracker, contextBuilder, new DriftStateCodec("test-secret"), approvals, ledgerWriter, audit, new com.gatemarshal.claude.DriftPrompt("prompts"));
 
         withClaude.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
 

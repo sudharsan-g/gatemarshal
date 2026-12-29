@@ -1,5 +1,5 @@
 import type {
-  AskAnswer, Drift, Graph, Overview, ReleaseNotes, RuleDetail, RuleSummary, StoryDetail, StorySummary, Trend,
+  AskAnswer, AuditEvent, CheckRun, Drift, Graph, Overview, ReleaseNotes, RuleDetail, RuleSummary, StoryDetail, StorySummary, Trend,
 } from './types'
 
 // The sample data (dashboard/src/mock/data, written by the backend's DashboardSamples) is used when
@@ -93,4 +93,7 @@ export const api = {
   drifts: () => get<Drift[]>('drifts'),
   trends: () => get<Trend[]>('trends'),
   releaseNotes: (sprint: number) => get<ReleaseNotes>(`release-notes/${sprint}`),
+  audit: () => get<AuditEvent[]>('audit'),
+  runs: () => get<CheckRun[]>('audit/runs'),
+  run: (id: string) => get<CheckRun>(`audit/runs/${encodeURIComponent(id)}`),
 }

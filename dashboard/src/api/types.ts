@@ -154,3 +154,39 @@ export type AskAnswer = {
   engine: string
   note: string | null
 }
+
+// Audit log (backend audit/AuditEventDto.java, CheckRunRecordDto.java), T41.
+
+export type AuditEventType =
+  | 'check' | 'check_failed' | 'rerun' | 'accept' | 'approval_refused' | 'rule_confirmed' | 'rule_dropped' | 'ledger'
+
+export type AuditEvent = {
+  at: string
+  type: AuditEventType
+  repo: string | null
+  pullRequest: number | null
+  storyKey: string | null
+  headSha: string | null
+  actor: string | null
+  outcome: string | null
+  summary: string | null
+  reason: string | null
+  runId: string | null
+}
+
+export type CheckRun = {
+  id: string
+  at: string
+  repo: string | null
+  pullRequest: number | null
+  storyKey: string | null
+  headSha: string | null
+  engine: string | null
+  verdict: string | null
+  error: string | null
+  /** Only on a single run, not in the list. */
+  system: string | null
+  user: string | null
+  answer: unknown
+  posted: unknown
+}

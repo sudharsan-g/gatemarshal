@@ -10,6 +10,7 @@ const NAV = [
   { to: '/rules', label: 'Rules' },
   { to: '/trends', label: 'Trends' },
   { to: '/release-notes', label: 'Release notes' },
+  { to: '/audit', label: 'Audit log' },
   { to: '/ask', label: 'Ask' },
 ]
 

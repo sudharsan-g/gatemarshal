@@ -187,3 +187,8 @@ pre.code { background: var(--surface-2); border-radius: 8px; padding: 0.75rem 0.
 .cite { font-size: 0.82em; background: var(--surface-2); border-radius: 4px; padding: 0 0.3rem; }
 .sources ul { list-style: none; padding: 0; margin: 0.25rem 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; }
 .turn-meta { margin: 0; }
+
+/* Audit log check runs (T41) */
+.run-block { margin: 0.75rem 0; }
+.run-block > summary { cursor: pointer; font-weight: 600; padding: 0.25rem 0; }
+.run-text { max-height: 32rem; overflow: auto; white-space: pre-wrap; word-break: break-word; }

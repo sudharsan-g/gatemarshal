@@ -5,6 +5,11 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import com.gatemarshal.audit.AuditEventDto;
+import com.gatemarshal.audit.AuditEventType;
+import com.gatemarshal.audit.AuditLog;
+import com.gatemarshal.audit.CheckRunRecordDto;
+import com.gatemarshal.claude.DriftPrompt;
 import com.gatemarshal.approval.ApprovalService;
 import com.gatemarshal.ledger.LedgerWriter;
 import com.gatemarshal.github.api.GitHubAppJwtFactory;
@@ -53,11 +58,13 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final DriftStateCodec stateCodec;
     private final ApprovalService approvals;
     private final LedgerWriter ledgerWriter;
+    private final AuditLog audit;
+    private final DriftPrompt prompt;
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
             StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker,
             ContextBuilder contextBuilder, DriftStateCodec stateCodec, ApprovalService approvals,
-            LedgerWriter ledgerWriter) {
+            LedgerWriter ledgerWriter, AuditLog audit, DriftPrompt prompt) {
         this.github = github;
         this.appCredentials = appCredentials;
         this.storyIds = storyIds;
@@ -69,6 +76,34 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         this.stateCodec = stateCodec;
         this.approvals = approvals;
         this.ledgerWriter = ledgerWriter;
+        this.audit = audit;
+        this.prompt = prompt;
+    }
+
+    /**
+     * Saves the run with the prompt as Claude got it (T41) and returns its id. Saving never fails
+     * the check: a problem building the prompt text leaves it out.
+     */
+    private String saveRun(PullRequestEventDto pr, String storyKey, DriftCheckRequestDto request, DriftResult answer,
+            DriftResult posted, String error) {
+        String system = null;
+        String user = null;
+        try {
+            system = prompt.getSystem();
+            user = prompt.user(request);
+        } catch (RuntimeException e) {
+            log.warn("Could not rebuild the prompt for the audit log: {}", e.getMessage());
+        }
+        return audit.saveRun(CheckRunRecordDto.builder().repo(pr.getRepo().getFullName()).pullRequest(pr.getNumber())
+                .storyKey(storyKey).headSha(pr.getHeadSha()).engine(checker.getDescription()).system(system).user(user)
+                .answer(answer == null ? null : answer.getRoot()).posted(posted == null ? null : posted.getRoot())
+                .error(error).build());
+    }
+
+    /** An audit event for this PR, to fill in and record (T41). */
+    private static AuditEventDto.AuditEventDtoBuilder event(AuditEventType type, PullRequestEventDto pr, String storyKey) {
+        return AuditEventDto.builder().type(type).repo(pr.getRepo().getFullName()).pullRequest(pr.getNumber())
+                .storyKey(storyKey).headSha(pr.getHeadSha());
     }
 
     @Override
@@ -111,6 +146,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 CheckRunRequestDto noStory = storyPolicy.noStoryCheck(pr).toBuilder().name(null).headSha(null).build();
                 github.updateCheckRun(pr.getRepo(), check.getId(), noStory);
                 log.info("{}: no story key, posted {} '{}'", where, noStory.getConclusion().apiValue(), noStory.getTitle());
+                audit.record(event(AuditEventType.CHECK, pr, null).outcome(DriftResult.NO_STORY).summary(noStory.getTitle()).build());
                 return;
             }
             StoryDto tracked = null;
@@ -121,6 +157,8 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                     github.updateCheckRun(pr.getRepo(), check.getId(), notFound);
                     log.info("{}: story {} not found in {}, posted failure '{}'", where, story.getStoryKey(),
                             tracker.getDescription(), notFound.getTitle());
+                    audit.record(event(AuditEventType.CHECK, pr, story.getStoryKey()).outcome("story_not_found")
+                            .summary(notFound.getTitle()).build());
                     return;
                 }
                 tracked = found.get();
@@ -132,21 +170,21 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             runDriftCheck(pr, story, tracked, check.getId());
         } catch (TrackerException e) {
             log.error("Could not read story {} for {}: {}", story.getStoryKey(), where, e.getMessage());
-            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not read " + story.getStoryKey(),
+            completeAsCouldNotCheck(pr, story.getStoryKey(), check.getId(), "GateMarshal could not read " + story.getStoryKey(),
                     "GateMarshal could not read story " + story.getStoryKey() + " from " + tracker.getDescription()
                             + " (" + (e.getStatus() == 0 ? "no answer" : "HTTP " + e.getStatus()) + ").");
         } catch (ClaudeSignInException e) {
             log.error("Claude could not check {}: {}", where, e.getMessage());
-            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not sign in to Claude",
+            completeAsCouldNotCheck(pr, story.getStoryKey(), check.getId(), "GateMarshal could not sign in to Claude",
                     "The Claude Code sign-in on the GateMarshal machine has expired, so " + story.getStoryKey()
                             + " was not checked. Sign in again with `claude` and `/login`.");
         } catch (ClaudeException e) {
             log.error("Claude could not check {}: {}", where, e.getMessage());
-            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not get an answer from Claude",
+            completeAsCouldNotCheck(pr, story.getStoryKey(), check.getId(), "GateMarshal could not get an answer from Claude",
                     "Claude did not return a usable drift check for " + story.getStoryKey() + ".");
         } catch (RuntimeException e) {
             log.error("Drift check on {} failed", where, e);
-            completeAsCouldNotCheck(pr, check.getId(), "GateMarshal could not finish the check",
+            completeAsCouldNotCheck(pr, story.getStoryKey(), check.getId(), "GateMarshal could not finish the check",
                     "Something went wrong while checking this PR (" + e.getClass().getSimpleName() + ").");
         }
     }
@@ -157,7 +195,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         if (checker.needsContext()) {
             context = contextBuilder.build(pr.getRepo(), pr.getNumber(), pr.getHeadSha(), storyText(pr, tracked));
         }
-        Optional<DriftResult> result = checker.check(DriftCheckRequestDto.builder()
+        DriftCheckRequestDto request = DriftCheckRequestDto.builder()
                 .repo(pr.getRepo())
                 .pullRequestNumber(pr.getNumber())
                 .title(pr.getTitle())
@@ -170,7 +208,15 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 .diff(context == null ? null : context.getDiff())
                 .changedFiles(context == null ? null : context.getChangedFiles())
                 .ledgerRules(context == null ? null : context.getLedgerRules())
-                .build());
+                .build();
+        Optional<DriftResult> result;
+        try {
+            result = checker.check(request);
+        } catch (RuntimeException e) {
+            // The prompt of a failed run is kept too, so the team can see what Claude was asked (T41).
+            saveRun(pr, story.getStoryKey(), request, null, null, e.getClass().getSimpleName() + ": " + e.getMessage());
+            throw e;
+        }
 
         if (result.isEmpty()) {
             github.updateCheckRun(pr.getRepo(), checkRunId, CheckRunRequestDto.builder()
@@ -242,6 +288,9 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         github.upsertPullRequestComment(pr.getRepo(), pr.getNumber(), stateCodec.commentBody(state, pr.getRepo(), pr.getNumber()));
         log.info("{}: {} against {}, posted {} '{}' and the PR comment", where, checked.getVerdict(),
                 story.getStoryKey(), completed.getConclusion().apiValue(), completed.getTitle());
+        String runId = saveRun(pr, story.getStoryKey(), request, result.get(), checked, null);
+        audit.record(event(AuditEventType.CHECK, pr, story.getStoryKey()).outcome(checked.getVerdict()).runId(runId)
+                .summary(completed.getTitle() + " (" + checker.getDescription() + ")").build());
     }
 
     /** What the guardrail checks Claude's quotes and code against: the story, the ledger rules sent, the head commit. */
@@ -286,7 +335,8 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         return text.toString();
     }
 
-    private void completeAsCouldNotCheck(PullRequestEventDto pr, long checkRunId, String title, String reason) {
+    private void completeAsCouldNotCheck(PullRequestEventDto pr, String storyKey, long checkRunId, String title, String reason) {
+        audit.record(event(AuditEventType.CHECK_FAILED, pr, storyKey).outcome("neutral").summary(title).reason(reason).build());
         try {
             github.updateCheckRun(pr.getRepo(), checkRunId, CheckRunRequestDto.builder()
                     .status(CheckRunStatus.COMPLETED)
@@ -314,6 +364,9 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         }
         PullRequestDto now = github.getPullRequest(e.getRepo(), e.getPullRequestNumbers().get(0));
         log.info("Re-run requested by {} for {}#{}", e.getSender().getLogin(), e.getRepo().getFullName(), now.getNumber());
+        audit.record(AuditEventDto.builder().type(AuditEventType.RERUN).repo(e.getRepo().getFullName())
+                .pullRequest(now.getNumber()).headSha(now.getHeadSha()).actor(e.getSender().getLogin())
+                .summary("Re-run requested").build());
         onPullRequestUpdated(PullRequestEventDto.builder()
                 .deliveryId(e.getDeliveryId())
                 .action("rerequested")

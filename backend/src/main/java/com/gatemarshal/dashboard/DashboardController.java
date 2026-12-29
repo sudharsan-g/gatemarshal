@@ -8,9 +8,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.gatemarshal.audit.AuditEventDto;
+import com.gatemarshal.audit.AuditEventType;
+import com.gatemarshal.audit.AuditLog;
+import com.gatemarshal.audit.CheckRunRecordDto;
 import com.gatemarshal.dashboard.AskDtos.AskAnswerDto;
 import com.gatemarshal.dashboard.AskDtos.AskRequestDto;
 import com.gatemarshal.dashboard.DashboardDtos.DriftDto;
@@ -30,10 +35,42 @@ public class DashboardController {
 
     private final DashboardService ledger;
     private final AskService ask;
+    private final AuditLog audit;
 
-    public DashboardController(DashboardService ledger, AskService ask) {
+    public DashboardController(DashboardService ledger, AskService ask, AuditLog audit) {
         this.ledger = ledger;
         this.ask = ask;
+        this.audit = audit;
+    }
+
+    /**
+     * The audit log (T41), newest first: every check, approval, refused approval, rule decision and
+     * ledger record. Filter by repo (owner/name), PR number and event type.
+     */
+    @GetMapping("/audit")
+    public List<AuditEventDto> audit(@RequestParam(required = false) String repo,
+            @RequestParam(name = "pr", required = false) Integer pullRequest,
+            @RequestParam(required = false) String type, @RequestParam(defaultValue = "200") int limit) {
+        AuditEventType wanted;
+        try {
+            wanted = type == null || type.isBlank() ? null : AuditEventType.fromApiValue(type);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown audit event type " + type);
+        }
+        return audit.recent(repo == null || repo.isBlank() ? null : repo, pullRequest, wanted, limit);
+    }
+
+    /** The saved check runs of a repo and PR, newest first, without their prompts (T41). */
+    @GetMapping("/audit/runs")
+    public List<CheckRunRecordDto> runs(@RequestParam(required = false) String repo,
+            @RequestParam(name = "pr", required = false) Integer pullRequest, @RequestParam(defaultValue = "100") int limit) {
+        return audit.runs(repo == null || repo.isBlank() ? null : repo, pullRequest, limit);
+    }
+
+    /** One check run: the prompt sent to Claude, its answer and the result posted (T41). */
+    @GetMapping("/audit/runs/{id}")
+    public CheckRunRecordDto run(@PathVariable String id) {
+        return audit.findRun(id).orElseThrow(() -> notFound("check run " + id));
     }
 
     /** Ask the graph (T36): an answer from the ledger, with citations. */

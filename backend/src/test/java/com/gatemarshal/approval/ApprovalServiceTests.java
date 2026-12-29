@@ -44,6 +44,7 @@ class ApprovalServiceTests {
     private com.gatemarshal.ledger.LedgerWriter ledger;
     private DriftStateCodec codec;
     private ApprovalService approvals;
+    private final com.gatemarshal.audit.AuditLog audit = com.gatemarshal.audit.AuditLog.inMemory(java.time.Clock.systemUTC());
     private final List<String> replies = new ArrayList<>();
     /** GateMarshal's comment as GitHub holds it; upserts replace it. */
     private String stored;
@@ -57,7 +58,7 @@ class ApprovalServiceTests {
         when(tracker.getDescription()).thenReturn("Jira (https://example.atlassian.net)");
         ledger = mock(com.gatemarshal.ledger.LedgerWriter.class);
         approvals = new ApprovalService(github, new ReviewerConfigLoader(github), codec, tracker, ledger,
-                Clock.fixed(Instant.parse("2027-01-07T10:00:00Z"), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse("2027-01-07T10:00:00Z"), ZoneOffset.UTC), audit);
         when(github.getPullRequest(Pay12Fixture.REPO, PR)).thenReturn(PullRequestDto.builder()
                 .number(PR).headSha(Pay12Fixture.SHA).baseRef("main").authorLogin("sudharsan-g").labels(List.of())
                 .htmlUrl("https://github.com/sudharsan-g/payment-service/pull/11").build());
@@ -111,6 +112,17 @@ class ApprovalServiceTests {
         assertThat(second.getValue().getConclusion()).isEqualTo(CheckRunConclusion.SUCCESS);
         assertThat(second.getValue().getTitle()).isEqualTo("2 drifts from PAY-12, all accepted");
         assertThat(lastReply()).contains("Every drift is accepted, so the GateMarshal check passes.");
+
+        // T41: both accepts are in the audit log, newest first, with who and why.
+        assertThat(audit.recent(null, null, null, 10)).extracting(e -> e.getType(), e -> e.getActor(), e -> e.getReason())
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(com.gatemarshal.audit.AuditEventType.ACCEPT, "tech-lead",
+                                "checkout moves to the new field in CHK-16"),
+                        org.assertj.core.groups.Tuple.tuple(com.gatemarshal.audit.AuditEventType.ACCEPT, "tech-lead",
+                                "support finds payments by order number for now"));
+        assertThat(audit.recent(null, null, null, 10).get(1).getSummary())
+                .isEqualTo("Drift 2 accepted: Transaction ID is made from the order number");
+        assertThat(audit.recent(null, null, null, 10).get(1).getStoryKey()).isEqualTo("PAY-12");
     }
 
     @Test
@@ -247,6 +259,12 @@ class ApprovalServiceTests {
         assertThat(lastReply()).startsWith("Rule `confirmation.transaction_id` dropped by @tech-lead: the ID format is not a business rule. "
                 + "It won't be recorded in the ledger.\n\n2 drifts are still open, so the check stays red.");
         assertThat(stored).contains("❌ dropped by @tech-lead: the ID format is not a business rule");
+        assertThat(audit.recent(null, null, com.gatemarshal.audit.AuditEventType.RULE_DROPPED, 10)).singleElement()
+                .satisfies(e -> {
+                    assertThat(e.getSummary()).isEqualTo("confirmation.transaction_id dropped before the merge");
+                    assertThat(e.getReason()).isEqualTo("the ID format is not a business rule");
+                    assertThat(e.getActor()).isEqualTo("tech-lead");
+                });
         comment("tech-lead", "/gatemarshal confirm all");
         assertThat(lastReply()).isEqualTo("@tech-lead, every new rule on this PR is already confirmed or dropped.");
     }
@@ -256,6 +274,13 @@ class ApprovalServiceTests {
         comment("sudharsan-g", "/gatemarshal accept 2 looks fine to me");
         assertThat(lastReply()).contains("you opened this PR").contains("@tech-lead");
         verify(github, never()).updateCheckRun(any(), anyLong(), any());
+        // T41: the refused approval is kept, with GateMarshal's reason.
+        assertThat(audit.recent(null, null, null, 10)).singleElement().satisfies(e -> {
+            assertThat(e.getType()).isEqualTo(com.gatemarshal.audit.AuditEventType.APPROVAL_REFUSED);
+            assertThat(e.getActor()).isEqualTo("sudharsan-g");
+            assertThat(e.getSummary()).isEqualTo("/gatemarshal accept refused");
+            assertThat(e.getReason()).contains("you opened this PR");
+        });
     }
 
     @Test

@@ -9,6 +9,8 @@ import { RulePage } from './pages/RulePage'
 import { LatestReleaseNotes, ReleaseNotesPage } from './pages/ReleaseNotesPage'
 import { TrendsPage } from './pages/TrendsPage'
 import { AskPage } from './pages/AskPage'
+import { AuditPage } from './pages/AuditPage'
+import { CheckRunPage } from './pages/CheckRunPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
@@ -27,6 +29,8 @@ export const router = createBrowserRouter([
       { path: 'trends', element: <TrendsPage /> },
       { path: 'release-notes', element: <LatestReleaseNotes /> },
       { path: 'release-notes/:sprint', element: <ReleaseNotesPage /> },
+      { path: 'audit', element: <AuditPage /> },
+      { path: 'audit/runs/:id', element: <CheckRunPage /> },
       { path: 'ask', element: <AskPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

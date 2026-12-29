@@ -48,6 +48,11 @@ gatemarshal:
     engine: ${GATEMARSHAL_ASK_ENGINE:${GATEMARSHAL_DRIFT_ENGINE:samples}}
     # Ask answers from a dozen entries, so medium is plenty and keeps it quick.
     effort: ${GATEMARSHAL_ASK_EFFORT:medium}
+  audit:
+    # The audit log (T41): one JSON line per check, accept, refused approval, rule decision and
+    # ledger record. Each check's prompt and Claude's answer go in runs/ next to it. Relative to the
+    # folder the backend runs in; empty keeps events in memory only.
+    file: ${GATEMARSHAL_AUDIT_FILE:audit/audit.jsonl}
   tracker:
     # Story key prefixes GateMarshal accepts, e.g. PAY,CHK,REF. Empty = any KEY-123 except known non-story prefixes.
     project-keys: ${TRACKER_PROJECT_KEYS:}

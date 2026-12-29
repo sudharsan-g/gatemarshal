@@ -3,6 +3,10 @@
 *.pem
 *.private-key.pem
 
+# Audit log and saved check runs (T41): they hold diffs and PR text, so they stay on the machine
+/audit/
+/backend/audit/
+
 # Java
 backend/target/
 *.class

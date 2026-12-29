@@ -177,6 +177,32 @@ Only the PR's last check counts, so a merge of a commit GateMarshal didn't check
 (the PR reply says so). PRs without a story are not recorded. A redelivered webhook doesn't record
 twice. The files keep the format `scripts/seed_ledger.py` seeded, so the history shows only what changed.
 
+## Audit log
+
+GateMarshal writes an audit log as it works, in `backend/audit/audit.jsonl`
+(`GATEMARSHAL_AUDIT_FILE`): one JSON line per event, only ever appended.
+
+| Event | When |
+|---|---|
+| `check` | A drift check finished: verdict, story and commit |
+| `check_failed` | A check ended neutral because Jira or Claude could not be reached |
+| `rerun` | Someone pressed Re-run |
+| `accept` | A reviewer accepted a drift, with the reason |
+| `approval_refused` | An accept, confirm or drop from the PR author, a bot or AI agent, or someone not in `.gatemarshal.yml`, with GateMarshal's answer |
+| `rule_confirmed`, `rule_dropped` | A reviewer decided a new rule, before or after the merge |
+| `ledger` | A merge was recorded in the ledger, or why it was not |
+
+Every check run, failed ones too, is also saved in `backend/audit/runs/` with the prompt exactly as
+sent (system prompt and the whole user message: ledger rules, story, epic, PR, diff and files),
+Claude's answer as it came back and the result posted after the evidence check. So each push of a
+PR has its prompt and answer on record.
+
+The dashboard's **Audit log** page lists the events with filters; a check links to its
+**Check run** page, which shows the prompt, the answer and every run of the same PR. The API is
+`GET /api/dashboard/audit` (`repo`, `pr`, `type`, `limit`), `GET /api/dashboard/audit/runs`
+(`repo`, `pr`) and `GET /api/dashboard/audit/runs/{id}`. The log stays on the GateMarshal machine
+and is git-ignored: it holds diffs and PR text.
+
 ## Working agreement
 
 - Branch per task, named after its plan ID: `t12-webhook-endpoint`. Open a pull request to `main`; CI must be green.

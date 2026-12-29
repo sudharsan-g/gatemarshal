@@ -1,0 +1,66 @@
+[
+  {
+    "id": "20261229T151000000Z-payment-service-18-1e9d2b5",
+    "at": "2026-12-29T15:10:00Z",
+    "repo": "sudharsan-g/payment-service",
+    "pullRequest": 18,
+    "storyKey": "REF-12",
+    "headSha": "1e9d2b5b173c7e1022d7ac594b278727a369ea7c",
+    "engine": "Claude via Claude Code (claude-opus-5-6)",
+    "verdict": "drift",
+    "error": null,
+    "system": null,
+    "user": null,
+    "answer": null,
+    "posted": {
+      "schema_version": "0",
+      "verdict": "drift",
+      "summary": "Instantly approved refunds under 2,000 are now held for a manager instead of being paid at once; REF-12 only asks to record who approved each payout.",
+      "story": {
+        "key": "REF-12",
+        "title": "Record who approved each refund payout"
+      },
+      "drifts": [
+        {
+          "type": "extra",
+          "title": "Instantly approved refunds now wait for a manager",
+          "rule_key": "payment.refund_payout",
+          "confidence": "high",
+          "explanation": "The PR removes the instant payout path... It breaks the production rule set by REF-9 and the same rule in epic REF-7, and conflicts with REF-8."
+        }
+      ],
+      "release_note": "Finance can look up who approved each released refund payout."
+    }
+  },
+  {
+    "id": "20261229T120500000Z-payment-service-17-7ff2d01",
+    "at": "2026-12-29T12:05:00Z",
+    "repo": "sudharsan-g/payment-service",
+    "pullRequest": 17,
+    "storyKey": "PAY-13",
+    "headSha": "7ff2d014ef8f756e43e3a7062a78ab77cb9770e4",
+    "engine": "Claude via Claude Code (claude-opus-5-6)",
+    "verdict": "drift",
+    "error": null,
+    "system": null,
+    "user": null,
+    "answer": null,
+    "posted": {
+      "schema_version": "0",
+      "verdict": "drift",
+      "summary": "Orders over 50,000 are now charged without a manager's approval; PAY-13 only asks to record when a payment was charged.",
+      "story": {
+        "key": "PAY-13",
+        "title": "Record when a payment was charged"
+      },
+      "drifts": [
+        {
+          "type": "extra",
+          "title": "Manager approval removed for orders over 50,000",
+          "rule_key": "payment.manager_approval_over_50000",
+          "confidence": "high"
+        }
+      ]
+    }
+  }
+]

@@ -7,6 +7,9 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.gatemarshal.audit.AuditEventDto;
+import com.gatemarshal.audit.AuditEventType;
+import com.gatemarshal.audit.AuditLog;
 import com.gatemarshal.drift.DriftCheckState;
 import com.gatemarshal.drift.DriftReport;
 import com.gatemarshal.drift.DriftResult;
@@ -42,15 +45,23 @@ public class ApprovalService {
     private final TrackerClient tracker;
     private final LedgerWriter ledger;
     private final Clock clock;
+    private final AuditLog audit;
 
     public ApprovalService(GitHubClient github, ReviewerConfigLoader reviewers, DriftStateCodec codec,
-            TrackerClient tracker, LedgerWriter ledger, Clock clock) {
+            TrackerClient tracker, LedgerWriter ledger, Clock clock, AuditLog audit) {
         this.github = github;
         this.reviewers = reviewers;
         this.codec = codec;
         this.tracker = tracker;
         this.ledger = ledger;
         this.clock = clock;
+        this.audit = audit;
+    }
+
+    /** An audit event for this PR, to fill in and record (T41). */
+    private static AuditEventDto.AuditEventDtoBuilder event(AuditEventType type, RepoRefDto repo, PullRequestDto pr, String who) {
+        return AuditEventDto.builder().type(type).repo(repo.getFullName()).pullRequest(pr.getNumber())
+                .headSha(pr.getHeadSha()).actor(who);
     }
 
     public void onCommand(PullRequestCommentEventDto e) {
@@ -93,6 +104,9 @@ public class ApprovalService {
         if (refused.isPresent()) {
             reply(repo, number, refused.get());
             log.info("{}: accept by {} refused", where, who);
+            audit.record(event(AuditEventType.APPROVAL_REFUSED, repo, pr, who).outcome("refused")
+                    .summary("/gatemarshal " + command.getKind().name().toLowerCase(java.util.Locale.ROOT) + " refused")
+                    .reason(refused.get()).build());
             return;
         }
         if (command.getKind() == AcceptCommand.Kind.CONFIRM || command.getKind() == AcceptCommand.Kind.DROP) {
@@ -150,6 +164,9 @@ public class ApprovalService {
         reply(repo, number, "Drift " + drift + " (" + title + ") accepted by @" + who + ": " + command.getReason()
                 + "\n\n" + status + noted);
         log.info("{}: drift {} '{}' accepted by {} ({} open)", where, drift, title, who, stillOpen.size());
+        audit.record(event(AuditEventType.ACCEPT, repo, pr, who).storyKey(state.getStoryKey())
+                .outcome(stillOpen.isEmpty() ? "all accepted" : stillOpen.size() + " open")
+                .summary("Drift " + drift + " accepted: " + title).reason(command.getReason()).build());
     }
 
     /**
@@ -169,6 +186,11 @@ public class ApprovalService {
                 .on(java.time.LocalDate.ofInstant(clock.instant(), clock.getZone())).build());
         reply(e.getRepo(), pr.getNumber(), answer);
         log.info("{}: {} {} by {}", where, command.getKind(), command.isAllRules() ? "all" : command.getRuleKeys(), who);
+        boolean drop = command.getKind() == AcceptCommand.Kind.DROP;
+        audit.record(event(drop ? AuditEventType.RULE_DROPPED : AuditEventType.RULE_CONFIRMED, e.getRepo(), pr, who)
+                .outcome("after merge").summary((command.isAllRules() ? "All rules" : String.join(", ", command.getRuleKeys()))
+                        + (drop ? " dropped" : " confirmed") + " in the ledger")
+                .reason(drop ? command.getReason() : command.getStatement()).build());
     }
 
     private void decideOnOpenPr(RepoRefDto repo, PullRequestDto pr, AcceptCommand command, String who, String where) {
@@ -230,6 +252,10 @@ public class ApprovalService {
                         + " " + (targets.size() == 1 ? "It goes" : "They go") + " into the ledger as current when this PR merges.";
         reply(repo, number, what + done + "\n\n" + stillBlocking(decided));
         log.info("{}: {} {} by {} before the merge ({} rules waiting)", where, verb, targets, who, decided.pendingRules().size());
+        audit.record(event(drop ? AuditEventType.RULE_DROPPED : AuditEventType.RULE_CONFIRMED, repo, pr, who)
+                .storyKey(state.getStoryKey()).outcome(decided.pendingRules().size() + " waiting")
+                .summary(String.join(", ", targets) + (drop ? " dropped" : " confirmed") + " before the merge")
+                .reason(drop ? command.getReason() : command.getStatement()).build());
     }
 
     private static String sentence(String text) {
@@ -300,6 +326,8 @@ public class ApprovalService {
         if (refused.isPresent()) {
             reply(repo, number, refused.get());
             log.info("{}#{}: Accept button by {} refused", repo.getFullName(), number, sender.getLogin());
+            audit.record(event(AuditEventType.APPROVAL_REFUSED, repo, pr, sender.getLogin()).outcome("refused")
+                    .summary("Accept button refused").reason(refused.get()).build());
             return;
         }
         Optional<DriftCheckState> loaded = loadState(repo, pr, sender.getLogin());

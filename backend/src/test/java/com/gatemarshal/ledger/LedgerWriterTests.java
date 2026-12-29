@@ -46,6 +46,7 @@ class LedgerWriterTests {
     private TrackerClient tracker;
     private DriftStateCodec codec;
     private LedgerWriter writer;
+    private com.gatemarshal.audit.AuditLog audit;
 
     private static String fixture(String path) {
         try (InputStream in = LedgerWriterTests.class.getResourceAsStream("/ledger/" + path)) {
@@ -60,8 +61,9 @@ class LedgerWriterTests {
         github = mock(GitHubClient.class);
         tracker = mock(TrackerClient.class);
         codec = new DriftStateCodec("secret");
+        audit = com.gatemarshal.audit.AuditLog.inMemory(Clock.systemUTC());
         writer = new LedgerWriter(github, codec, tracker, Clock.fixed(Instant.parse("2027-01-07T10:00:00Z"), ZoneOffset.UTC),
-                "sudharsan-g/gatemarshal-ledger", "main", "main");
+                "sudharsan-g/gatemarshal-ledger", "main", "main", audit);
         DriftCheckState accepted = Pay12Fixture.state().toBuilder().acceptance(DriftCheckState.Acceptance.builder().drift(2)
                 .title("t").by("sganes14").reason("support finds payments by order number for now").at("t").build()).build();
         storeComment(accepted);
@@ -100,6 +102,13 @@ class LedgerWriterTests {
                 + "\n\nNew rules waiting for a tech lead to confirm them: `confirmation.transaction_id`. Drift checks use them once "
                 + "confirmed: a reviewer comments `/gatemarshal confirm all`, `/gatemarshal confirm <rule key>` (add "
                 + "`as <rule in your words>` to reword it) or `/gatemarshal drop <rule key> <reason>`.");
+        assertThat(audit.recent(null, null, null, 10)).singleElement().satisfies(e -> {
+            assertThat(e.getType()).isEqualTo(com.gatemarshal.audit.AuditEventType.LEDGER);
+            assertThat(e.getOutcome()).isEqualTo("recorded");
+            assertThat(e.getStoryKey()).isEqualTo("PAY-12");
+            assertThat(e.getSummary()).isEqualTo("PAY-12: merged PR #11 (1 drift accepted, 1 open at merge) "
+                    + "(https://github.com/sudharsan-g/gatemarshal-ledger/commit/2222222abc)");
+        });
     }
 
     @Test
@@ -125,6 +134,8 @@ class LedgerWriterTests {
         verify(github, never()).commitFiles(any(), anyString(), anyString(), anyMap(), anyString());
         verify(github).postPullRequestComment(eq(Pay12Fixture.REPO), eq(11), eq("GateMarshal didn't record this merge in the "
                 + "ledger: its last check was for `4d867db`, but `bbbbbbb` was merged."));
+        assertThat(audit.recent(null, null, null, 10)).singleElement()
+                .extracting(e -> e.getOutcome()).isEqualTo("not recorded");
     }
 
     @Test

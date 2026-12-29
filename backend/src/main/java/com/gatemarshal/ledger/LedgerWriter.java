@@ -9,6 +9,9 @@ import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import com.gatemarshal.audit.AuditEventDto;
+import com.gatemarshal.audit.AuditEventType;
+import com.gatemarshal.audit.AuditLog;
 import com.gatemarshal.drift.DriftCheckState;
 import com.gatemarshal.drift.DriftResult;
 import com.gatemarshal.drift.DriftStateCodec;
@@ -41,10 +44,11 @@ public class LedgerWriter {
     private final String ledgerRepo;
     private final String branch;
     private final String mergedInto;
+    private final AuditLog audit;
 
     public LedgerWriter(GitHubClient github, DriftStateCodec codec, TrackerClient tracker, Clock clock,
             @Value("${gatemarshal.ledger.repo:}") String ledgerRepo, @Value("${gatemarshal.ledger.branch:main}") String branch,
-            @Value("${gatemarshal.ledger.record-merges-into:main}") String mergedInto) {
+            @Value("${gatemarshal.ledger.record-merges-into:main}") String mergedInto, AuditLog audit) {
         this.github = github;
         this.codec = codec;
         this.tracker = tracker;
@@ -52,6 +56,12 @@ public class LedgerWriter {
         this.ledgerRepo = ledgerRepo == null ? "" : ledgerRepo.strip();
         this.branch = branch;
         this.mergedInto = mergedInto;
+        this.audit = audit;
+    }
+
+    private void audit(PullRequestEventDto e, String storyKey, String outcome, String summary) {
+        audit.record(AuditEventDto.builder().type(AuditEventType.LEDGER).repo(e.getRepo().getFullName())
+                .pullRequest(e.getNumber()).storyKey(storyKey).headSha(e.getHeadSha()).outcome(outcome).summary(summary).build());
     }
 
     public void onMerged(PullRequestEventDto e) {
@@ -76,6 +86,8 @@ public class LedgerWriter {
                     + "its last check was for `" + shortSha(state.getHeadSha()) + "`, but `" + shortSha(e.getHeadSha())
                     + "` was merged.");
             log.warn("{}: merged {} but the last check was for {}: not recorded", where, e.getHeadSha(), state.getHeadSha());
+            audit(e, state.getStoryKey(), "not recorded", "Merged " + shortSha(e.getHeadSha()) + ", but the last check was for "
+                    + shortSha(state.getHeadSha()));
             return;
         }
 
@@ -83,9 +95,11 @@ public class LedgerWriter {
         commit(repo, where, (index, read) -> {
             LedgerChangeDto change = LedgerUpdate.apply(index, facts, read);
             return change.isAlreadyRecorded() ? null : change;
-        }).ifPresentOrElse(done -> github.postPullRequestComment(repo, e.getNumber(),
-                "Recorded in the ledger: [" + done.change.getMessage() + "](" + done.url + ")" + notes(done.change)),
-                () -> log.info("{}: already in the ledger", where));
+        }).ifPresentOrElse(done -> {
+            github.postPullRequestComment(repo, e.getNumber(),
+                    "Recorded in the ledger: [" + done.change.getMessage() + "](" + done.url + ")" + notes(done.change));
+            audit(e, state.getStoryKey(), "recorded", done.change.getMessage() + " (" + done.url + ")");
+        }, () -> log.info("{}: already in the ledger", where));
     }
 
     /**
