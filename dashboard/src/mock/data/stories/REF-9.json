@@ -38,5 +38,5 @@
     "summary" : "Pay out instantly approved refunds at once",
     "verdict" : "drift"
   },
-  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nPart of REF-6. This story is built in payment-service.\nRules:\n- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.\n- Other refunds are paid out only after a manager approves them."
+  "storyText" : "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).\nPart of REF-7. This story is built in payment-service.\nRules:\n- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.\n- Other refunds are paid out only after a manager approves them."
 }

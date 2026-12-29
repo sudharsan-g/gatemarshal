@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 
 import com.gatemarshal.drift.DriftCheckRequestDto;
 import com.gatemarshal.tracker.StoryDto;
+import com.gatemarshal.tracker.StorySummaryDto;
 
 import lombok.Getter;
 import tools.jackson.databind.JsonNode;
@@ -31,6 +32,9 @@ public class DriftPrompt {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String LEDGER_END = "</ledger_rules>";
+    /** At most this many sibling stories, and this much of each description, go in the prompt (T29). */
+    static final int MAX_SIBLINGS = 12;
+    static final int MAX_SIBLING_CHARS = 1500;
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-z_]+)}}");
 
     @Getter
@@ -82,6 +86,7 @@ public class DriftPrompt {
         values.put("story_title", story == null ? null : story.getSummary());
         values.put("story_description", story == null ? null : story.getDescription());
         values.put("story_comments", story == null ? null : story.getPlan());
+        values.put("epic", epic(story));
         values.put("ledger_rules", request.getLedgerRules() == null ? "[]" : request.getLedgerRules());
         values.put("repo", request.getRepo() == null ? null : request.getRepo().getFullName());
         values.put("pr_number", String.valueOf(request.getPullRequestNumber()));
@@ -92,6 +97,43 @@ public class DriftPrompt {
         values.put("diff", request.getDiff());
         values.put("changed_files", request.getChangedFiles());
         return fill(userTemplate, values);
+    }
+
+    /**
+     * The epic the story belongs to and its other stories (T29), or an empty {@code <epic/>} when
+     * the story has none. Shipped siblings come first; each description is cut to a fixed length.
+     */
+    static String epic(StoryDto story) {
+        if (story == null || story.getEpicKey() == null) {
+            return "<epic/>";
+        }
+        StringBuilder out = new StringBuilder();
+        out.append("<epic key=\"").append(story.getEpicKey()).append("\">\n")
+                .append("<title>").append(nullToEmpty(story.getEpicSummary())).append("</title>\n")
+                .append("<description>\n").append(nullToEmpty(story.getEpicDescription()).strip()).append("\n</description>\n");
+        List<StorySummaryDto> siblings = new java.util.ArrayList<>(story.getSiblings());
+        siblings.sort(java.util.Comparator.comparing((StorySummaryDto s) -> !"done".equals(s.getStatusCategory())));
+        for (StorySummaryDto sibling : siblings.subList(0, Math.min(MAX_SIBLINGS, siblings.size()))) {
+            String text = nullToEmpty(sibling.getDescription()).strip();
+            if (text.length() > MAX_SIBLING_CHARS) {
+                text = text.substring(0, MAX_SIBLING_CHARS) + " ...";
+            }
+            out.append("<sibling key=\"").append(sibling.getKey())
+                    .append("\" status=\"").append(nullToEmpty(sibling.getStatus()))
+                    .append("\" shipped=\"").append("done".equals(sibling.getStatusCategory()) ? "yes" : "no")
+                    .append("\" service=\"").append(nullToEmpty(sibling.getService())).append("\">\n")
+                    .append("<title>").append(nullToEmpty(sibling.getSummary())).append("</title>\n")
+                    .append("<description>\n").append(text).append("\n</description>\n")
+                    .append("</sibling>\n");
+        }
+        if (siblings.size() > MAX_SIBLINGS) {
+            out.append("<!-- ").append(siblings.size() - MAX_SIBLINGS).append(" more stories in this epic left out -->\n");
+        }
+        return out.append("</epic>").toString();
+    }
+
+    private static String nullToEmpty(String s) {
+        return s == null ? "" : s;
     }
 
     /** Replaces each {{name}} in one pass, so text inside a value is never treated as a placeholder. */

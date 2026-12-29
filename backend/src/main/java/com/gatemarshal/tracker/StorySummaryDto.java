@@ -14,4 +14,6 @@ public class StorySummaryDto {
     String statusCategory;
     /** The service label on the story, e.g. "refund-service"; null when it has none. */
     String service;
+    /** The description as plain text; null when it has none (T29). */
+    String description;
 }

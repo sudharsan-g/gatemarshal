@@ -25,7 +25,9 @@ public class StoryDto {
     /** The epic the story belongs to (its parent, or a linked epic in another project); null when none. */
     String epicKey;
     String epicSummary;
-    /** Other stories of the same epic, in any project. */
+    /** The epic's description as plain text: the rules every story of the epic must keep (T29). */
+    String epicDescription;
+    /** Other stories of the same epic, in any project, with their descriptions. */
     @Singular
     List<StorySummaryDto> siblings;
     String sprintName;

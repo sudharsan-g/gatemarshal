@@ -29,6 +29,7 @@ same service reuse it (T17).
 | `{{story_title}}` | Story title |
 | `{{story_description}}` | Story description and acceptance criteria, as written |
 | `{{story_comments}}` | Ideation and refinement comments on the story, oldest first, each `author (date): text` |
+| `{{epic}}` | The epic the story belongs to: its description, then its other stories (`<sibling>`, with status, `shipped="yes"` when done, service and description), shipped first, at most 12, each cut at 1,500 characters. `<epic/>` when the story has none (T29) |
 | `{{ledger_rules}}` | JSON array of the service's current rules from the ledger (`key`, `statement`, `story_key`, `file`), `[]` if none. All rules of a small service; for a big one, those in a changed file or sharing key terms with the story (T17) |
 | `{{repo}}` | `owner/name` |
 | `{{pr_number}}` | PR number |
@@ -72,6 +73,17 @@ breaking one: if the PR removes, weakens or bypasses a ledger rule and the story
 that change, report an `extra` drift with that rule's `key` as `rule_key`, and say in the
 explanation which story set the rule. The ledger rule is not a story quote: leave `story_quote`
 empty unless this story itself speaks to it.
+
+**Split stories.** When the story is part of an epic, `<epic>` holds the epic and its other stories
+(siblings). The epic's rules bind every story in it, and a sibling with `shipped="yes"` is already
+in production. This PR must fit with them: if what it does contradicts a rule of the epic or of a
+sibling (for example a sibling approves small refunds instantly and this PR holds every one for a
+manager), report it as a drift, even when this story's own text is silent on it, and say in the
+explanation which story or epic the PR conflicts with and what each side assumes. Use `changed`
+when this story also covers the rule, `extra` otherwise; when the conflicting rule is in
+`<ledger_rules>`, give its `key` as `rule_key`. A sibling that has not shipped is a plan, not a
+rule: flag a clear conflict with it, but do not report work it leaves to this story as missing
+unless this story asks for it.
 
 **Evidence.** Every match and drift must rest on evidence you can point to:
 
@@ -166,6 +178,8 @@ review comment explains the intent but does not change what the story asks.
 </comments>
 </story>
 
+{{epic}}
+
 <pull_request repo="{{repo}}" number="{{pr_number}}" base="{{base_ref}}" head_sha="{{head_sha}}">
 <title>{{pr_title}}</title>
 <description>
@@ -179,4 +193,4 @@ review comment explains the intent but does not change what the story asks.
 </changed_files>
 </pull_request>
 
-Check this pull request against the story and the ledger rules, and return the drift-check result.
+Check this pull request against the story, its epic and sibling stories, and the ledger rules, and return the drift-check result.

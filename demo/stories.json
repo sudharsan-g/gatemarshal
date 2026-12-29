@@ -436,7 +436,7 @@
         "- Until then the payment status is AWAITING_APPROVAL.",
         "- Orders of 50,000 or less are charged as before."
       ],
-      "plan": "Plan: add ApprovalService with APPROVAL_THRESHOLD = 50,000, a managerApproved flag on Order, and an AWAITING_APPROVAL payment status. PaymentService checks approval before charging. Checkout shows the status (CHK-5).",
+      "plan": "Plan: add ApprovalService with APPROVAL_THRESHOLD = 50,000, a managerApproved flag on Order, and an AWAITING_APPROVAL payment status. PaymentService checks approval before charging. Checkout shows the status (CHK-6).",
       "epic": "PAY-6",
       "branch": "story/payment-approval-threshold",
       "code": "Branch ready: story/payment-approval-threshold",
@@ -635,9 +635,9 @@
         "- A refund under 2,000 is approved automatically, with no manager approval.",
         "- An instantly approved refund is paid back to the customer's card at once.",
         "- Refunds of 2,000 or more still go to a manager for review.",
-        "The work is split: REF-7 decides in refund-service, REF-8 pays out in payment-service."
+        "The work is split: REF-8 decides in refund-service, REF-9 pays out in payment-service."
       ],
-      "plan": "Plan: split into two stories, one per service. refund-service marks small refunds APPROVED_INSTANT (REF-7); payment-service releases the payout for them without waiting (REF-8).",
+      "plan": "Plan: split into two stories, one per service. refund-service marks small refunds APPROVED_INSTANT (REF-8); payment-service releases the payout for them without waiting (REF-9).",
       "code": "—",
       "expected": "Epic",
       "resolution": "—",
@@ -678,7 +678,7 @@
       "summary": "Approve refunds under 2,000 instantly",
       "description": [
         "Owner: Sneha Pillai (Developer, Refunds squad). Reporter: Ananya Rao (Product Owner).",
-        "Part of REF-6.",
+        "Part of REF-7.",
         "Rules:",
         "- A refund under 2,000 that passes the reason and 30-day checks is approved at once with APPROVED_INSTANT.",
         "- Refunds of 2,000 or more stay PENDING_REVIEW for a manager."
@@ -702,7 +702,7 @@
       "summary": "Pay out instantly approved refunds at once",
       "description": [
         "Owner: Priya Nair (Developer, Payments squad). Reporter: Ananya Rao (Product Owner).",
-        "Part of REF-6. This story is built in payment-service.",
+        "Part of REF-7. This story is built in payment-service.",
         "Rules:",
         "- A refund approved instantly by refund-service is paid back to the card at once, with no manager approval.",
         "- Other refunds are paid out only after a manager approves them."

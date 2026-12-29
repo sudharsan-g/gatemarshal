@@ -128,7 +128,17 @@ public class JiraClient implements TrackerClient {
                 .sprintState(issue.getSprintState())
                 .url(baseUrl + "/browse/" + issue.getKey());
         if (epicKey != null) {
-            story.siblings(findSiblings(epicKey, issue.getKey()));
+            List<StorySummaryDto> family = findSiblings(epicKey, issue.getKey());
+            for (StorySummaryDto member : family) {
+                if (member.getKey().equals(epicKey)) {
+                    story.epicDescription(member.getDescription());
+                    if (epicSummary == null) {
+                        story.epicSummary(member.getSummary());
+                    }
+                } else {
+                    story.sibling(member);
+                }
+            }
         }
         return Optional.of(story.build());
     }
@@ -147,14 +157,17 @@ public class JiraClient implements TrackerClient {
         return null;
     }
 
-    /** Stories of the epic in any project: labelled epic-KEY, or children of the epic. */
+    /**
+     * The epic itself and its other stories in any project (labelled epic-KEY, or children of the
+     * epic), with descriptions; the caller tells the epic apart by its key.
+     */
     List<StorySummaryDto> findSiblings(String epicKey, String exceptKey) {
         ObjectNode query = JSON.createObjectNode();
-        query.put("jql", "(labels = \"epic-" + epicKey + "\" OR parent = " + epicKey + ") AND key != " + exceptKey
-                + " AND key != " + epicKey + " ORDER BY key");
+        query.put("jql", "(labels = \"epic-" + epicKey + "\" OR parent = " + epicKey + " OR key = " + epicKey
+                + ") AND key != " + exceptKey + " ORDER BY key");
         query.put("maxResults", MAX_SIBLINGS);
         ArrayNode fields = query.putArray("fields");
-        fields.add("summary").add("issuetype").add("status").add("labels");
+        fields.add("summary").add("issuetype").add("status").add("labels").add("description");
         JsonNode found = JSON.readTree(call(HttpMethod.POST, URI.create("/rest/api/3/search/jql"), query));
         List<StorySummaryDto> siblings = new ArrayList<>();
         for (JsonNode node : found.path("issues")) {
@@ -166,6 +179,7 @@ public class JiraClient implements TrackerClient {
                     .status(sibling.getStatus())
                     .statusCategory(sibling.getStatusCategory())
                     .service(sibling.getService())
+                    .description(sibling.getDescription())
                     .build());
         }
         return siblings;

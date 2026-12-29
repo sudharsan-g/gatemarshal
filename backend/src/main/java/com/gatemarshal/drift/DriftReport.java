@@ -75,8 +75,8 @@ public final class DriftReport {
             if (code != null) {
                 summary.append(" ([").append(location(code)).append("](").append(link(ctx, code)).append("))");
             }
-            ctx.originOf(drift.getRuleKey()).ifPresent(o -> summary.append(" · breaks ").append(o.getStoryKey())
-                    .append("'s ledger rule `").append(o.getRuleKey()).append('`'));
+            ctx.originOf(drift.getRuleKey()).ifPresent(o -> summary.append(o.getEpicKey() == null ? " · breaks " : " · conflicts with sibling ")
+                    .append(o.getStoryKey()).append("'s ledger rule `").append(o.getRuleKey()).append('`'));
             ctx.acceptanceOf(number++).ifPresent(a -> summary.append(" · accepted by @").append(a.getBy())
                     .append(earlierCommit(a, ctx)));
             summary.append('\n');
@@ -156,6 +156,7 @@ public final class DriftReport {
                 }
                 ctx.originOf(drift.getRuleKey()).ifPresent(o -> md.append("**Ledger rule:** `").append(o.getRuleKey())
                         .append("`, set by ").append(o.getStoryKey())
+                        .append(o.getEpicKey() == null ? "" : " (a sibling story in epic " + o.getEpicKey() + ")")
                         .append(o.getSprint() == null ? "" : " in sprint " + o.getSprint()).append(" and still current:\n")
                         .append(quote(nullToEmpty(o.getStatement()))).append('\n'));
                 appendCode(md, ctx, drift.getCodeRef(), "Code does");

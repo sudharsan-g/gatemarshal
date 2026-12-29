@@ -61,6 +61,20 @@ public class DriftCheckState {
         String storyKey;
         Integer sprint;
         String statement;
+        /** The epic when the story that set the rule is a sibling of the PR's story; else null (T29). */
+        String epicKey;
+
+        /** The same origins, each marked with the epic when its story is a sibling of {@code story}. */
+        public static List<LedgerOrigin> markSiblings(List<LedgerOrigin> origins, com.gatemarshal.tracker.StoryDto story) {
+            if (story == null || story.getEpicKey() == null) {
+                return origins;
+            }
+            java.util.Set<String> siblings = new java.util.HashSet<>();
+            story.getSiblings().forEach(s -> siblings.add(s.getKey()));
+            return origins.stream()
+                    .map(o -> siblings.contains(o.getStoryKey()) ? o.toBuilder().epicKey(story.getEpicKey()).build() : o)
+                    .toList();
+        }
     }
 
     public Optional<LedgerOrigin> originOf(String ruleKey) {
@@ -169,6 +183,9 @@ public class DriftCheckState {
             if (o.getSprint() != null) {
                 on.put("sprint", o.getSprint());
             }
+            if (o.getEpicKey() != null) {
+                on.put("epic_key", o.getEpicKey());
+            }
         }
         ArrayNode accepted = node.putArray("accepted");
         for (Acceptance a : acceptances) {
@@ -219,7 +236,8 @@ public class DriftCheckState {
                 state.ledgerOrigin(LedgerOrigin.builder().ruleKey(o.path("rule_key").asString(null))
                         .storyKey(o.path("story_key").asString(null))
                         .sprint(o.path("sprint").isNumber() ? o.path("sprint").asInt() : null)
-                        .statement(o.path("statement").asString(null)).build());
+                        .statement(o.path("statement").asString(null))
+                        .epicKey(o.path("epic_key").asString(null)).build());
             }
             for (JsonNode a : node.path("accepted")) {
                 state.acceptance(Acceptance.builder().drift(a.path("drift").asInt()).title(a.path("title").asString(null))

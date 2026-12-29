@@ -98,6 +98,11 @@ Meeting the PR's own story doesn't excuse breaking an earlier rule: removing or 
 story doesn't ask to change is a drift. The check and the PR comment then name the story that set
 the rule and quote it, e.g. "breaks PAY-8's ledger rule `payment.manager_approval`".
 
+A story split across services is checked as part of its epic: the check also sends the epic's
+description and its other stories (status, service and description; shipped ones first, at most
+12). A PR that contradicts the epic or a sibling story is a drift that names the sibling; when the
+broken rule is in the ledger, the comment says "set by REF-8 (a sibling story in epic REF-7)".
+
 ## Accepting a drift
 
 A drift blocks the merge until the code is fixed or a reviewer accepts it. Reviewers are GitHub logins

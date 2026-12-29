@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gatemarshal.github.dto.CheckRunRequestDto;
 import com.gatemarshal.ledger.RuleMatcher;
+import com.gatemarshal.tracker.StoryDto;
+import com.gatemarshal.tracker.StorySummaryDto;
 
 /**
  * A drift on a rule an earlier story set names that story (T28, scenario S02): the "faster
@@ -77,5 +79,29 @@ class LedgerOriginTests {
         DriftCheckState read = codec.read(comment).orElseThrow();
         assertThat(read.getLedgerOrigins()).containsExactlyElementsOf(state.getLedgerOrigins());
         assertThat(DriftReport.checkRun(read, Pay12Fixture.REPO, 10).getSummary()).contains("breaks PAY-8's ledger rule");
+    }
+
+    @Test
+    void aRuleASiblingSetIsMarkedWithTheEpic() throws IOException {
+        List<DriftCheckState.LedgerOrigin> origins = RuleMatcher.origins(fasterCheckout().getDrifts(), ledger(), "PAY-10",
+                "payment-service");
+        StoryDto sibling = StoryDto.builder().key("PAY-10").epicKey("PAY-6")
+                .sibling(StorySummaryDto.builder().key("PAY-8").build()).build();
+        StoryDto unrelated = StoryDto.builder().key("PAY-10").epicKey("PAY-5")
+                .sibling(StorySummaryDto.builder().key("PAY-7").build()).build();
+
+        List<DriftCheckState.LedgerOrigin> marked = DriftCheckState.LedgerOrigin.markSiblings(origins, sibling);
+        assertThat(marked).singleElement().extracting(DriftCheckState.LedgerOrigin::getEpicKey).isEqualTo("PAY-6");
+        assertThat(DriftCheckState.LedgerOrigin.markSiblings(origins, unrelated)).singleElement()
+                .extracting(DriftCheckState.LedgerOrigin::getEpicKey).isNull();
+        assertThat(DriftCheckState.LedgerOrigin.markSiblings(origins, null)).isSameAs(origins);
+
+        DriftCheckState state = Pay12Fixture.state().toBuilder().storyKey("PAY-10").result(fasterCheckout())
+                .clearNewRules().clearRuleDecisions().clearAcceptances().ledgerOrigins(marked).build();
+        assertThat(DriftReport.checkRun(state, Pay12Fixture.REPO, 10).getSummary())
+                .contains("conflicts with sibling PAY-8's ledger rule `payment.manager_approval`");
+        String comment = codec.commentBody(state, Pay12Fixture.REPO, 10);
+        assertThat(comment).contains("set by PAY-8 (a sibling story in epic PAY-6) in sprint 6 and still current:");
+        assertThat(codec.read(comment).orElseThrow().getLedgerOrigins()).containsExactlyElementsOf(marked);
     }
 }

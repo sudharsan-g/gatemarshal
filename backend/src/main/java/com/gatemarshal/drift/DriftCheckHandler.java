@@ -212,6 +212,8 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         List<DriftCheckState.LedgerOrigin> origins = context == null ? List.of()
                 : com.gatemarshal.ledger.RuleMatcher.origins(checked.getDrifts(), context.getLedgerIndex(), story.getStoryKey(),
                         pr.getRepo().getName());
+        // A rule set by another story of the same epic is a sibling's (T29).
+        origins = DriftCheckState.LedgerOrigin.markSiblings(origins, tracked);
         if (!origins.isEmpty()) {
             log.info("{}: drifts on earlier ledger rules {}", where,
                     origins.stream().map(o -> o.getRuleKey() + " (" + o.getStoryKey() + ")").toList());

@@ -77,12 +77,17 @@ class JiraClientTests {
         server.expect(requestTo(JIRA + "/rest/api/3/search/jql"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(jsonPath("$.jql").value(
-                        "(labels = \"epic-CHK-8\" OR parent = CHK-8) AND key != CHK-14 AND key != CHK-8 ORDER BY key"))
+                        "(labels = \"epic-CHK-8\" OR parent = CHK-8 OR key = CHK-8) AND key != CHK-14 ORDER BY key"))
+                .andExpect(jsonPath("$.fields[4]").value("description"))
                 .andRespond(withSuccess("""
-                        {"issues":[{"key":"CHK-9","fields":{"summary":"Reserve stock when a product is added to the cart",
+                        {"issues":[{"key":"CHK-8","fields":{"summary":"Cart and order flow",
+                          "issuetype":{"name":"Epic"},"status":{"name":"In Progress","statusCategory":{"key":"indeterminate"}},
+                          "description":%s,"labels":["checkout-service","epic-CHK-8"]}},
+                          {"key":"CHK-9","fields":{"summary":"Reserve stock when a product is added to the cart",
                           "issuetype":{"name":"Story"},"status":{"name":"Done","statusCategory":{"key":"done"}},
-                          "labels":["checkout-service","epic-CHK-8"]}}]}
-                        """, MediaType.APPLICATION_JSON));
+                          "description":%s,"labels":["checkout-service","epic-CHK-8"]}}]}
+                        """.formatted(paragraphDoc("A cart never sells stock it does not have."),
+                                paragraphDoc("Adding a product reserves one unit for 15 minutes.")), MediaType.APPLICATION_JSON));
 
         StoryDto story = jira.findStory("CHK-14").orElseThrow();
 
@@ -96,8 +101,10 @@ class JiraClientTests {
         assertThat(story.getSprintName()).isEqualTo("Sprint 8");
         assertThat(story.getSprintState()).isEqualTo("active");
         assertThat(story.getUrl()).isEqualTo(JIRA + "/browse/CHK-14");
+        assertThat(story.getEpicDescription()).isEqualTo("A cart never sells stock it does not have.");
         assertThat(story.getSiblings()).singleElement().satisfies(s -> {
             assertThat(s.getKey()).isEqualTo("CHK-9");
+            assertThat(s.getDescription()).isEqualTo("Adding a product reserves one unit for 15 minutes.");
             assertThat(s.getService()).isEqualTo("checkout-service");
             assertThat(s.getStatusCategory()).isEqualTo("done");
         });
