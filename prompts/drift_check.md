@@ -85,6 +85,12 @@ when this story also covers the rule, `extra` otherwise; when the conflicting ru
 rule: flag a clear conflict with it, but do not report work it leaves to this story as missing
 unless this story asks for it.
 
+Report a conflict on the side that breaks the epic. When this PR does what its story and the epic
+ask, and a sibling's plan would not work with it (this PR lets guests order, a sibling plans
+refunds to an account guests do not have), the drift is the sibling's: it is found on the
+sibling's PR, so leave it out here. Report it here when this PR's own change breaks a rule of the
+epic or of a sibling (the refunds PR that leaves guests with nowhere to receive their money).
+
 **Work through it the same way every time.** Two checks of the same pull request should give the
 same findings, so before you decide the verdict, go through these in order and note each one as a
 match, a drift or not touched by this PR: every rule in the story and its acceptance criteria;
