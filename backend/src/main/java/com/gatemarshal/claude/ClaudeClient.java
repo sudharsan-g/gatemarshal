@@ -108,6 +108,10 @@ public class ClaudeClient {
             throw new ClaudeException("Claude API returned HTTP " + e.statusCode() + " for " + request.getLabel()
                     + ": " + e.getMessage(), e);
         } catch (AnthropicException e) {
+            if (isTimeout(e)) {
+                throw new ClaudeTimeoutException("Claude did not answer " + request.getLabel() + " within "
+                        + timeout.toSeconds() + " s", timeout.toSeconds());
+            }
             throw new ClaudeException("Could not reach Claude for " + request.getLabel() + ": " + e.getMessage(), e);
         }
         BetaMessage message = accumulator.message();
@@ -158,5 +162,16 @@ public class ClaudeClient {
             }
         }
         return c;
+    }
+
+    /** True when the request ran out of time, rather than failing (T42). */
+    static boolean isTimeout(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.io.InterruptedIOException || t instanceof java.net.http.HttpTimeoutException
+                    || t instanceof java.util.concurrent.TimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 }

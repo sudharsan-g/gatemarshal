@@ -95,6 +95,19 @@ class ContextBuilderTests {
         assertThat(context.getIncludedFiles()).containsExactly("src/main/java/A.java");
         assertThat(context.getDiff()).contains("1 more changed files not shown: src/main/java/B.java");
         assertThat(context.isTrimmed()).isTrue();
+        // T42: the reviewer is told which file Claude did not see.
+        assertThat(context.getNotFullyChecked()).containsExactly("src/main/java/B.java");
+        assertThat(context.reviewerNote()).startsWith("Large PR: Claude did not see all the changes in 1 file (src/main/java/B.java)");
+    }
+
+    @Test
+    void aSmallPrNeedsNoNote() {
+        when(github.listPullRequestFiles(REPO, 4)).thenReturn(List.of(file("src/main/java/A.java", "modified", "@@ -1 +1 @@\n+x")));
+        when(github.getFileContent(any(), anyString(), anyString())).thenReturn(Optional.of("x\n"));
+
+        DriftContextDto context = builder(120_000, 200_000, 40_000).build(REPO, 4, "abc", "");
+
+        assertThat(context.reviewerNote()).isNull();
     }
 
     @Test

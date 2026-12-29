@@ -105,8 +105,22 @@ class WebhookDispatcherTests {
         verify(handler).onRecheckRequested(any());
     }
 
+    @Test
+    void rerunAllChecksTriggersRecheck() {
+        WebhookRoute route = route("check_suite", "check_suite_rerequested.json");
+        route.getWork().run();
+        org.mockito.ArgumentCaptor<com.gatemarshal.github.dto.CheckRunActionEventDto> run =
+                org.mockito.ArgumentCaptor.forClass(com.gatemarshal.github.dto.CheckRunActionEventDto.class);
+        verify(handler).onRecheckRequested(run.capture());
+        assertThat(run.getValue().getHeadSha()).isEqualTo("abc123");
+        assertThat(run.getValue().getPullRequestNumbers()).containsExactly(7);
+        assertThat(run.getValue().getSender().getLogin()).isEqualTo("tech-lead");
+    }
+
     @ParameterizedTest
     @CsvSource({
+        "check_suite,   check_suite_other_app.json",
+        "check_suite,   check_suite_completed.json",
         "pull_request,  pull_request_closed_unmerged.json",
         "pull_request,  pull_request_labeled.json",
         "issue_comment, issue_comment_command_bot.json",

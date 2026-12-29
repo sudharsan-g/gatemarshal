@@ -35,6 +35,24 @@ public class DriftContextDto {
     int ledgerRulesTotal;
     /** True when a diff or file was cut to fit the budget. */
     boolean trimmed;
+    /** Business files whose changes Claude did not see in full: left out of the diff, or their diff cut (T42). */
+    @Singular("notFullyChecked")
+    List<String> notFullyChecked;
+
+    /**
+     * A line for the reviewer when part of a big PR was not checked, or null when Claude saw every
+     * business change (T42).
+     */
+    public String reviewerNote() {
+        if (notFullyChecked == null || notFullyChecked.isEmpty()) {
+            return null;
+        }
+        int n = notFullyChecked.size();
+        List<String> shown = notFullyChecked.subList(0, Math.min(5, n));
+        return "Large PR: Claude did not see all the changes in " + (n == 1 ? "1 file" : n + " files") + " ("
+                + String.join(", ", shown) + (n > shown.size() ? ", ..." : "") + "), so drifts there may be missed. "
+                + "Smaller PRs get a full check.";
+    }
 
     /** One line for the log. */
     public String getSummary() {

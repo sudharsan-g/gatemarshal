@@ -116,4 +116,11 @@ class ClaudeClientTests {
         assertThat(none.isConfigured()).isFalse();
         assertThatThrownBy(() -> none.send(request())).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void timeoutsAreToldApartFromOtherFailures() {
+        assertThat(ClaudeClient.isTimeout(new RuntimeException("stream", new java.net.SocketTimeoutException("read timed out")))).isTrue();
+        assertThat(ClaudeClient.isTimeout(new RuntimeException(new java.net.http.HttpTimeoutException("request timed out")))).isTrue();
+        assertThat(ClaudeClient.isTimeout(new RuntimeException(new java.net.ConnectException("refused")))).isFalse();
+    }
 }

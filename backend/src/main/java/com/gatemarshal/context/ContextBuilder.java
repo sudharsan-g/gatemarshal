@@ -94,9 +94,13 @@ public class ContextBuilder {
             if (fileDiff.length() > maxFileChars) {
                 fileDiff = fileDiff.substring(0, maxFileChars) + "\n... (diff of this file cut at " + maxFileChars + " characters)\n";
                 trimmed = true;
+                context.notFullyChecked(file.getFilename());
             }
             if (diff.length() + fileDiff.length() > maxDiffChars) {
                 notShown.add(file.getFilename());
+                if (!context.build().getNotFullyChecked().contains(file.getFilename())) {
+                    context.notFullyChecked(file.getFilename());
+                }
                 trimmed = true;
                 continue;
             }

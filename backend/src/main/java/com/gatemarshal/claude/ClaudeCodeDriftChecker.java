@@ -73,7 +73,7 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
             String answer;
             try {
                 answer = run(label, user);
-            } catch (ClaudeSignInException e) {
+            } catch (ClaudeSignInException | ClaudeTimeoutException e) {
                 throw e;
             } catch (ClaudeException e) {
                 lastProblem = e.getMessage();
@@ -128,7 +128,7 @@ public class ClaudeCodeDriftChecker implements DriftChecker {
             }
             if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
-                throw new ClaudeException("Claude Code did not answer within " + timeoutSeconds + " s");
+                throw new ClaudeTimeoutException("Claude Code did not answer within " + timeoutSeconds + " s", timeoutSeconds);
             }
             String out = stdout.join();
             long elapsed = (System.nanoTime() - start) / 1_000_000;

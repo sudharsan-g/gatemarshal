@@ -98,6 +98,13 @@ public class WebhookPayload {
         return List.copyOf(names);
     }
 
+    /** What an {@code edited} event changed: "title", "body" and/or "base"; empty for other actions (T42). */
+    public List<String> getEditedFields() {
+        List<String> fields = new ArrayList<>();
+        root.path("changes").propertyNames().forEach(fields::add);
+        return List.copyOf(fields);
+    }
+
     /** The label a {@code labeled} or {@code unlabeled} event added or removed; null for other actions. */
     public String getChangedLabelName() {
         return text(root.path("label"), "name");
@@ -162,6 +169,24 @@ public class WebhookPayload {
     public List<Integer> getCheckRunPullRequestNumbers() {
         List<Integer> numbers = new ArrayList<>();
         for (JsonNode pr : checkRun().path("pull_requests")) {
+            numbers.add(pr.path("number").asInt());
+        }
+        return List.copyOf(numbers);
+    }
+
+    // ---- check_suite ("Re-run all checks", T42) ----
+
+    public long getCheckSuiteAppId() {
+        return root.path("check_suite").path("app").path("id").asLong();
+    }
+
+    public String getCheckSuiteHeadSha() {
+        return text(root.path("check_suite"), "head_sha");
+    }
+
+    public List<Integer> getCheckSuitePullRequestNumbers() {
+        List<Integer> numbers = new ArrayList<>();
+        for (JsonNode pr : root.path("check_suite").path("pull_requests")) {
             numbers.add(pr.path("number").asInt());
         }
         return List.copyOf(numbers);

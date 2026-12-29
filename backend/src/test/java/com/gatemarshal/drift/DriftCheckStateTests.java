@@ -31,6 +31,16 @@ class DriftCheckStateTests {
     }
 
     @Test
+    void theLargePrNoteSurvivesAnAccept() {
+        DriftCheckState large = Pay12Fixture.state().toBuilder().contextNote("Large PR: Claude did not see all the changes in 2 files").build();
+        DriftCheckState read = codec.read(codec.commentBody(large, Pay12Fixture.REPO, 11)).orElseThrow();
+        assertThat(read.getContextNote()).isEqualTo("Large PR: Claude did not see all the changes in 2 files");
+        // The comment re-drawn after an accept keeps it.
+        assertThat(DriftReport.context(read, Pay12Fixture.REPO, 11).getContextNote()).startsWith("Large PR");
+        assertThat(codec.read(codec.commentBody(Pay12Fixture.state(), Pay12Fixture.REPO, 11)).orElseThrow().getContextNote()).isNull();
+    }
+
+    @Test
     void anEditedStateIsNotBelieved() {
         String body = codec.commentBody(Pay12Fixture.state(), Pay12Fixture.REPO, 11);
         String forged = codec.commentBody(withAccept(1), Pay12Fixture.REPO, 11);

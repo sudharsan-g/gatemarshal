@@ -43,6 +43,7 @@ public class WebhookDispatcher {
             case "pull_request" -> routePullRequest(deliveryId, payload);
             case "issue_comment" -> routeIssueComment(deliveryId, payload);
             case "check_run" -> routeCheckRun(deliveryId, payload);
+            case "check_suite" -> routeCheckSuite(deliveryId, payload);
             case "ping", "installation", "installation_repositories" ->
                     WebhookRoute.builder().description(event + ": nothing to do").build();
             default -> WebhookRoute.builder().description("event '" + event + "' not handled").build();
@@ -120,6 +121,24 @@ public class WebhookDispatcher {
         return WebhookRoute.builder()
                 .description("check run button '" + run.getActionIdentifier() + "' by " + run.getSender().getLogin())
                 .work(() -> handler.onCheckRunAction(run))
+                .build();
+    }
+
+    /** "Re-run all checks" on a commit sends a check_suite event, not a check_run one (T42). */
+    private WebhookRoute routeCheckSuite(String deliveryId, WebhookPayload payload) {
+        String action = payload.getAction();
+        if (!"rerequested".equals(action)) {
+            return WebhookRoute.builder().description("check_suite." + action).build();
+        }
+        if (appId == 0L || payload.getCheckSuiteAppId() != appId) {
+            return WebhookRoute.builder()
+                    .description("check_suite.rerequested for another app (" + payload.getCheckSuiteAppId() + ")")
+                    .build();
+        }
+        CheckRunActionEventDto run = mapper.toCheckSuiteRerunEvent(deliveryId, payload);
+        return WebhookRoute.builder()
+                .description("re-check all " + run.getRepo().getFullName() + " at " + run.getHeadSha())
+                .work(() -> handler.onRecheckRequested(run))
                 .build();
     }
 

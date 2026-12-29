@@ -89,6 +89,15 @@ class DriftReportTests {
     }
 
     @Test
+    void largePrNoteIsShownOnTheCheckAndTheComment() {
+        String note = "Large PR: Claude did not see all the changes in 1 file (src/B.java), so drifts there may be missed.";
+        DriftReport.Context large = ctx("PAY-9", null).toBuilder().contextNote(note).build();
+        assertThat(DriftReport.checkRun(sample("PAY-9"), large).getSummary()).contains(note);
+        assertThat(DriftReport.comment(sample("PAY-9"), large)).contains("> [!NOTE]\n> " + note);
+        assertThat(DriftReport.comment(sample("PAY-9"), ctx("PAY-9", null))).doesNotContain("Large PR");
+    }
+
+    @Test
     void extraAndMissingDriftsSayWhatIsAbsent() {
         DriftResult result = DriftResult.parse("""
                 {"verdict":"drift","summary":"s","story":{"key":"PAY-7","title":null},

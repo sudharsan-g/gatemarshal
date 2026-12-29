@@ -28,5 +28,8 @@ public class PullRequestEventDto {
     List<String> labels;
     /** The label added or removed, for {@code labeled}/{@code unlabeled} events. */
     String changedLabel;
+    /** What an {@code edited} event changed: "title", "body" and/or "base" (T42). */
+    @Singular
+    List<String> editedFields;
     ActorDto sender;
 }

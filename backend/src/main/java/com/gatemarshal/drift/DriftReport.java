@@ -96,6 +96,9 @@ public final class DriftReport {
         if (ctx.getAmbiguousNote() != null) {
             summary.append("\n\n").append(ctx.getAmbiguousNote());
         }
+        if (ctx.getContextNote() != null) {
+            summary.append("\n\n").append(ctx.getContextNote());
+        }
         if (hasOpenDrifts(result, ctx)) {
             summary.append("\n\n").append(HOW_TO_ACCEPT);
         }
@@ -224,6 +227,9 @@ public final class DriftReport {
         if (result.getReleaseNote() != null) {
             md.append("\n**Release note:** ").append(result.getReleaseNote()).append('\n');
         }
+        if (ctx.getContextNote() != null) {
+            md.append("\n> [!NOTE]\n> ").append(ctx.getContextNote()).append('\n');
+        }
         md.append("\n<sub>").append(ctx.getAmbiguousNote() == null ? "" : ctx.getAmbiguousNote() + " · ")
                 .append("Result from ").append(ctx.getCheckerDescription())
                 .append(". This comment is updated on every push.</sub>\n");
@@ -329,7 +335,8 @@ public final class DriftReport {
     public static Context context(DriftCheckState state, RepoRefDto repo, int pullRequestNumber) {
         return Context.builder().repo(repo).pullRequestNumber(pullRequestNumber).headSha(state.getHeadSha())
                 .storyKey(state.getStoryKey()).checkerDescription(state.getCheckerDescription())
-                .ambiguousNote(state.getAmbiguousNote()).acceptances(state.getAcceptances())
+                .ambiguousNote(state.getAmbiguousNote()).contextNote(state.getContextNote())
+                .acceptances(state.getAcceptances())
                 .newRules(state.getNewRules().stream().flatMap(k -> state.rule(k).stream()).toList())
                 .ruleDecisions(state.getRuleDecisions()).ledgerOrigins(state.getLedgerOrigins()).build();
     }
@@ -363,7 +370,7 @@ public final class DriftReport {
 
     /** Where the result applies, used for links and labels. */
     @lombok.Value
-    @lombok.Builder
+    @lombok.Builder(toBuilder = true)
     public static class Context {
         RepoRefDto repo;
         int pullRequestNumber;
@@ -372,6 +379,8 @@ public final class DriftReport {
         String checkerDescription;
         /** Set when the title held several story keys, e.g. "Several story keys found (...); checked PAY-118." */
         String ambiguousNote;
+        /** Set when part of a big PR was not sent to Claude (T42). */
+        String contextNote;
         @lombok.Singular
         java.util.List<DriftCheckState.Acceptance> acceptances;
 

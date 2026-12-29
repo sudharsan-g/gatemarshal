@@ -32,6 +32,7 @@ public class WebhookEventMapper {
                         .build())
                 .labels(payload.getPullRequestLabels())
                 .changedLabel(payload.getChangedLabelName())
+                .editedFields(payload.getEditedFields())
                 .sender(toSender(payload))
                 .build();
     }
@@ -59,6 +60,18 @@ public class WebhookEventMapper {
                 .headSha(payload.getCheckRunHeadSha())
                 .actionIdentifier(payload.getRequestedActionIdentifier())
                 .pullRequestNumbers(payload.getCheckRunPullRequestNumbers())
+                .sender(toSender(payload))
+                .build();
+    }
+
+    /** "Re-run all checks" on a commit: the same as Re-run on our check (T42). */
+    public CheckRunActionEventDto toCheckSuiteRerunEvent(String deliveryId, WebhookPayload payload) {
+        return CheckRunActionEventDto.builder()
+                .deliveryId(deliveryId)
+                .action(payload.getAction())
+                .repo(toRepo(payload))
+                .headSha(payload.getCheckSuiteHeadSha())
+                .pullRequestNumbers(payload.getCheckSuitePullRequestNumbers())
                 .sender(toSender(payload))
                 .build();
     }

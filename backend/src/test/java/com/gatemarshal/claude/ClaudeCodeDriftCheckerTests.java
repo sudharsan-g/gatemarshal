@@ -125,6 +125,23 @@ class ClaudeCodeDriftCheckerTests {
     }
 
     @Test
+    void aTimeoutIsNotRetried() throws Exception {
+        Files.writeString(script, """
+                #!/bin/sh
+                dir="$(dirname "$0")"
+                n=$(cat "$dir/count" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$dir/count"
+                exec sleep 30
+                """);
+        ClaudeCodeDriftChecker slow = new ClaudeCodeDriftChecker(script.toString(), "claude-opus-5-6", "high", 1,
+                new DriftPrompt("prompts"));
+
+        assertThatThrownBy(() -> slow.check(request()))
+                .isInstanceOfSatisfying(ClaudeTimeoutException.class, e -> assertThat(e.getTimeoutSeconds()).isEqualTo(1))
+                .hasMessageContaining("did not answer within 1 s");
+        assertThat(Files.readString(tmp.resolve("count")).strip()).isEqualTo("1");
+    }
+
+    @Test
     void missingCommandIsAClaudeException() {
         ClaudeCodeDriftChecker missing = new ClaudeCodeDriftChecker(tmp.resolve("no-such-claude").toString(), "claude-opus-5-6",
                 "high", 30, new DriftPrompt("prompts"));

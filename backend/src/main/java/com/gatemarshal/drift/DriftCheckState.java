@@ -36,6 +36,8 @@ public class DriftCheckState {
     long checkRunId;
     String checkerDescription;
     String ambiguousNote;
+    /** Said when part of a big PR was not sent to Claude (T42); null otherwise. */
+    String contextNote;
     DriftResult result;
     @Singular
     List<Acceptance> acceptances;
@@ -163,6 +165,9 @@ public class DriftCheckState {
         node.put("story_key", storyKey);
         node.put("check_run_id", checkRunId);
         node.put("checker", checkerDescription);
+        if (contextNote != null) {
+            node.put("context_note", contextNote);
+        }
         if (ambiguousNote != null) {
             node.put("ambiguous_note", ambiguousNote);
         }
@@ -220,6 +225,7 @@ public class DriftCheckState {
                     .checkRunId(node.path("check_run_id").asLong(0))
                     .checkerDescription(node.path("checker").asString(null))
                     .ambiguousNote(node.path("ambiguous_note").asString(null))
+                    .contextNote(node.path("context_note").asString(null))
                     .result(new DriftResult(node.path("result")));
             for (JsonNode f : node.path("fixed")) {
                 state.fixedDrift(f.asString());

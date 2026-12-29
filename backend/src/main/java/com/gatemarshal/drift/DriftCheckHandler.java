@@ -28,6 +28,7 @@ import com.gatemarshal.story.StoryIdExtractor;
 import com.gatemarshal.story.StoryPolicy;
 import com.gatemarshal.claude.ClaudeException;
 import com.gatemarshal.claude.ClaudeSignInException;
+import com.gatemarshal.claude.ClaudeTimeoutException;
 import com.gatemarshal.context.ContextBuilder;
 import com.gatemarshal.context.DriftContextDto;
 import com.gatemarshal.story.StoryReferenceDto;
@@ -60,6 +61,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final LedgerWriter ledgerWriter;
     private final AuditLog audit;
     private final DriftPrompt prompt;
+    private final java.util.concurrent.ConcurrentHashMap<String, Boolean> inFlight = new java.util.concurrent.ConcurrentHashMap<>();
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
             StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker,
@@ -124,6 +126,32 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             return;
         }
 
+        if ("edited".equals(pr.getAction()) && !pr.getEditedFields().contains("base")) {
+            // A title or description edit that keeps the story and the commit needs no new check (T42).
+            Optional<DriftCheckState> previous = previousState(pr);
+            if (previous.isPresent() && pr.getHeadSha() != null && pr.getHeadSha().equals(previous.get().getHeadSha())
+                    && story.isFound() && story.getStoryKey().equals(previous.get().getStoryKey())) {
+                log.info("{}: edited ({}), but still {} at {}: not checked again", where,
+                        String.join(", ", pr.getEditedFields()), story.getStoryKey(), shortSha(pr.getHeadSha()));
+                return;
+            }
+        }
+        // One check per commit at a time: events that arrive together (opened and edited, a
+        // redelivery) would otherwise ask Claude twice and race for the comment (T42).
+        String running = where + "@" + pr.getHeadSha() + "@" + (story.isFound() ? story.getStoryKey() : "");
+        if (inFlight.putIfAbsent(running, Boolean.TRUE) != null) {
+            log.info("{}: a check of {} is already running, {} event not checked again", where, shortSha(pr.getHeadSha()),
+                    pr.getAction());
+            return;
+        }
+        try {
+            checkPullRequest(pr, story, where);
+        } finally {
+            inFlight.remove(running);
+        }
+    }
+
+    private void checkPullRequest(PullRequestEventDto pr, StoryReferenceDto story, String where) {
         CheckRunDto check;
         try {
             check = github.createCheckRun(pr.getRepo(), CheckRunRequestDto.builder()
@@ -178,6 +206,11 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             completeAsCouldNotCheck(pr, story.getStoryKey(), check.getId(), "GateMarshal could not sign in to Claude",
                     "The Claude Code sign-in on the GateMarshal machine has expired, so " + story.getStoryKey()
                             + " was not checked. Sign in again with `claude` and `/login`.");
+        } catch (ClaudeTimeoutException e) {
+            log.error("Claude timed out on {}: {}", where, e.getMessage());
+            completeAsCouldNotCheck(pr, story.getStoryKey(), check.getId(), "Claude took too long to check " + story.getStoryKey(),
+                    "Claude did not answer within " + e.getTimeoutSeconds() + " seconds, so " + story.getStoryKey()
+                            + " was not checked. A smaller PR checks faster; GATEMARSHAL_CLAUDE_TIMEOUT_SECONDS raises the limit.");
         } catch (ClaudeException e) {
             log.error("Claude could not check {}: {}", where, e.getMessage());
             completeAsCouldNotCheck(pr, story.getStoryKey(), check.getId(), "GateMarshal could not get an answer from Claude",
@@ -273,6 +306,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 .storyKey(story.getStoryKey())
                 .checkRunId(checkRunId)
                 .checkerDescription(checker.getDescription())
+                .contextNote(context == null ? null : context.reviewerNote())
                 .ambiguousNote(story.isAmbiguous()
                         ? "Several story keys found " + story.getAllKeys() + "; checked " + story.getStoryKey() + "."
                         : null)
@@ -285,6 +319,17 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
                 .build();
         CheckRunRequestDto completed = DriftReport.checkRun(state, pr.getRepo(), pr.getNumber());
         github.updateCheckRun(pr.getRepo(), checkRunId, completed);
+        String headNow = currentHead(pr);
+        if (headNow != null && !headNow.equals(pr.getHeadSha())) {
+            // A newer push came in while Claude was answering: the check run stays on its own commit,
+            // but the PR comment is left to the newer check, so it never shows an older result (T42).
+            String runId = saveRun(pr, story.getStoryKey(), request, result.get(), checked, null);
+            log.info("{}: {} finished after {} was pushed; check run updated, PR comment left to the newer check", where,
+                    shortSha(pr.getHeadSha()), shortSha(headNow));
+            audit.record(event(AuditEventType.CHECK, pr, story.getStoryKey()).outcome(checked.getVerdict()).runId(runId)
+                    .summary(completed.getTitle() + " (superseded by " + shortSha(headNow) + ", comment not updated)").build());
+            return;
+        }
         github.upsertPullRequestComment(pr.getRepo(), pr.getNumber(), stateCodec.commentBody(state, pr.getRepo(), pr.getNumber()));
         log.info("{}: {} against {}, posted {} '{}' and the PR comment", where, checked.getVerdict(),
                 story.getStoryKey(), completed.getConclusion().apiValue(), completed.getTitle());
@@ -302,6 +347,17 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             log.warn("{}#{}: could not read the previous GateMarshal comment, no accepts carried over: {}",
                     pr.getRepo().getFullName(), pr.getNumber(), e.getMessage());
             return Optional.empty();
+        }
+    }
+
+    /** The PR's head commit now, or null when GitHub can't say. */
+    private String currentHead(PullRequestEventDto pr) {
+        try {
+            PullRequestDto now = github.getPullRequest(pr.getRepo(), pr.getNumber());
+            return now == null ? null : now.getHeadSha();
+        } catch (RuntimeException e) {
+            log.warn("{}#{}: could not read the PR's head commit: {}", pr.getRepo().getFullName(), pr.getNumber(), e.getMessage());
+            return null;
         }
     }
 

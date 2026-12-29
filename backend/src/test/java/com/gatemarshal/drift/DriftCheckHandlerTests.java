@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -387,5 +388,72 @@ class DriftCheckHandlerTests {
                 .sender(ActorDto.builder().login("lead").type("User").build()).build());
 
         assertThat(completedCheck().getConclusion()).isEqualTo(CheckRunConclusion.NEUTRAL);
+    }
+
+    // ---- T42: robustness ----
+
+    private com.gatemarshal.github.dto.IssueCommentDto commentFromFirstCheck() {
+        ArgumentCaptor<String> first = ArgumentCaptor.forClass(String.class);
+        verify(github).upsertPullRequestComment(eq(REPO), eq(3), first.capture());
+        return com.gatemarshal.github.dto.IssueCommentDto.builder().id(5).body(first.getValue()).build();
+    }
+
+    @Test
+    void aTitleEditThatKeepsTheStoryIsNotCheckedAgain() {
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+        com.gatemarshal.github.dto.IssueCommentDto comment = commentFromFirstCheck();
+        when(github.getGateMarshalComment(REPO, 3)).thenReturn(Optional.of(comment));
+
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts (typo fixed)").action("edited")
+                .editedField("title").build());
+
+        verify(github, times(1)).createCheckRun(eq(REPO), any());
+    }
+
+    @Test
+    void anEditToAnotherStoryOrBaseIsCheckedAgain() {
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+        com.gatemarshal.github.dto.IssueCommentDto comment = commentFromFirstCheck();
+        when(github.getGateMarshalComment(REPO, 3)).thenReturn(Optional.of(comment));
+
+        handler.onPullRequestUpdated(pr("PAY-4: Retry declined payments").action("edited").editedField("title").build());
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").action("edited").editedField("base").build());
+
+        verify(github, times(3)).createCheckRun(eq(REPO), any());
+    }
+
+    @Test
+    void aSecondEventForTheSameCommitWhileCheckingIsSkipped() {
+        PullRequestEventDto opened = pr("PAY-9: Back off on gateway timeouts").build();
+        // GitHub sends "opened" and "edited" a moment apart; the second arrives while the first is checking.
+        when(github.createCheckRun(eq(REPO), any())).thenAnswer(call -> {
+            handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").deliveryId("d-2").action("edited").build());
+            return CheckRunDto.builder().id(777).build();
+        });
+
+        handler.onPullRequestUpdated(opened);
+
+        verify(github, times(1)).createCheckRun(eq(REPO), any());
+        verify(github, times(1)).upsertPullRequestComment(eq(REPO), eq(3), anyString());
+
+        // Once it finishes, a later push of the same commit (a re-run) is checked again.
+        when(github.createCheckRun(eq(REPO), any())).thenReturn(CheckRunDto.builder().id(777).build());
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").deliveryId("d-3").action("rerequested").build());
+        verify(github, times(2)).createCheckRun(eq(REPO), any());
+    }
+
+    @Test
+    void aResultOvertakenByANewerPushLeavesTheCommentAlone() {
+        when(github.getPullRequest(REPO, 3)).thenReturn(com.gatemarshal.github.dto.PullRequestDto.builder()
+                .number(3).headSha("ccccccc1111").build());
+
+        handler.onPullRequestUpdated(pr("PAY-9: Back off on gateway timeouts").build());
+
+        assertThat(completedCheck().getConclusion()).isEqualTo(CheckRunConclusion.FAILURE);
+        verify(github, never()).upsertPullRequestComment(eq(REPO), eq(3), anyString());
+        assertThat(audit.recent(null, null, null, 10)).singleElement().satisfies(e -> {
+            assertThat(e.getSummary()).contains("superseded by ccccccc");
+            assertThat(e.getRunId()).isNotNull();
+        });
     }
 }
