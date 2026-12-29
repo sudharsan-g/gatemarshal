@@ -57,6 +57,19 @@ class LedgerOriginTests {
     }
 
     @Test
+    void aNarrowerDriftKeyIsANewRuleNotTheBroaderLedgerRule() {
+        // Scenario S04 (REF-12): payment.refund_payout_approver is new; only payment.refund_payout is REF-9's.
+        tools.jackson.databind.json.JsonMapper json = tools.jackson.databind.json.JsonMapper.builder().build();
+        List<DriftResult.Drift> drifts = List.of(
+                new DriftResult.Drift(json.readTree("{\"rule_key\":\"payment.refund_payout\"}")),
+                new DriftResult.Drift(json.readTree("{\"rule_key\":\"payment.refund_payout_approver\"}")));
+
+        assertThat(RuleMatcher.origins(drifts, ledger(), "REF-12", "payment-service"))
+                .extracting(DriftCheckState.LedgerOrigin::getRuleKey, DriftCheckState.LedgerOrigin::getStoryKey)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("payment.refund_payout", "REF-9"));
+    }
+
+    @Test
     void anotherServicesRuleIsNotMatchedLoosely() throws IOException {
         assertThat(RuleMatcher.origins(fasterCheckout().getDrifts(), ledger(), "PAY-10", "refund-service")).isEmpty();
     }

@@ -101,9 +101,11 @@ public final class RuleMatcher {
 
     /**
      * The current ledger rule a drift's key names: the same key, or else the one rule of this
-     * service whose key terms contain the drift key's terms or are contained in them
+     * service whose key terms contain all of the drift key's terms, a shortened form of it
      * ({@code payment.manager_approval} is {@code payment.manager_approval_over_50000}). Null when
-     * none or more than one could be meant.
+     * none or more than one could be meant. A drift key with more terms than a ledger key is a
+     * narrower, likely new rule ({@code payment.refund_payout_approver} is not
+     * {@code payment.refund_payout}), so it gets none.
      */
     static JsonNode ledgerRuleFor(String key, JsonNode ledgerRules, String service) {
         for (JsonNode rule : ledgerRules) {
@@ -121,7 +123,7 @@ public final class RuleMatcher {
                 continue;
             }
             Set<String> other = keyTerms(text(rule, "key"), service);
-            if (other.size() >= 2 && (other.containsAll(terms) || terms.containsAll(other))) {
+            if (other.size() >= 2 && other.containsAll(terms)) {
                 if (found != null) {
                     return null;
                 }
