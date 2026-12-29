@@ -1,4 +1,4 @@
-# Drift-check prompt (T07, v1)
+# Drift-check prompt (T07, v2: T43 consistency)
 
 Used once per pull request check. The backend (T16 context builder, T18 orchestration) reads this
 file, sends **System** as the system prompt and **User message** as the only user turn, with each
@@ -84,6 +84,20 @@ when this story also covers the rule, `extra` otherwise; when the conflicting ru
 `<ledger_rules>`, give its `key` as `rule_key`. A sibling that has not shipped is a plan, not a
 rule: flag a clear conflict with it, but do not report work it leaves to this story as missing
 unless this story asks for it.
+
+**Work through it the same way every time.** Two checks of the same pull request should give the
+same findings, so before you decide the verdict, go through these in order and note each one as a
+match, a drift or not touched by this PR: every rule in the story and its acceptance criteria;
+every rule in `<ledger_rules>` whose file or behaviour the PR changes; every rule of the epic and
+of each sibling the PR's behaviour reaches. Then look at what the changed code does beyond them.
+
+- **One drift per cause.** When one change has several effects (holding every payout for a manager
+  also means none is paid instantly any more), report one drift for the change and name its effects
+  in the explanation. Report a second drift only for a separate change in the code.
+- **Edges.** Report what happens with a missing value or a failed step only when the story or a
+  ledger rule says what must happen there, or when the code then moves money, or changes what a
+  customer or operations sees, without the step or record the story asks for. Do not report
+  general robustness (validation, error messages, retries) the story does not mention.
 
 **Evidence.** Every match and drift must rest on evidence you can point to:
 

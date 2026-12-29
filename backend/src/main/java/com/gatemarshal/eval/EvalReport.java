@@ -27,7 +27,7 @@ public final class EvalReport {
         md.append("| Case | Result | Verdict | Expected | Caught | Missed | False alarms | Time |\n");
         md.append("|---|---|---|---|---|---|---|---|\n");
         for (CaseScoreDto s : run.getScores()) {
-            md.append("| ").append(s.getCaseId())
+            md.append("| ").append(s.getCaseId()).append(run.getRounds() > 1 ? " #" + s.getRound() : "")
                     .append(" | ").append(s.getError() != null ? "⚠️ error" : s.isPassed() ? "✅ pass" : "❌ fail")
                     .append(" | ").append(s.getVerdict() == null ? "—" : s.getVerdict())
                     .append(" | ").append(String.join(" or ", s.getExpectedVerdicts()))
@@ -35,6 +35,29 @@ public final class EvalReport {
                     .append(" | ").append(list(s.getMissed()))
                     .append(" | ").append(s.getFalseAlarms().size())
                     .append(" | ").append(s.getMillis() / 1000).append(" s |\n");
+        }
+        if (run.getRounds() > 1) {
+            md.append("\n## Stability\n\nEach case ran ").append(run.getRounds()).append(" times. ")
+                    .append(run.getStablePasses()).append(" of ").append(run.getCaseCount())
+                    .append(" passed every time.");
+            if (run.getUnstableCases().isEmpty()) {
+                md.append(" Every case gave the same outcome each time.\n");
+            } else {
+                md.append(" These gave a different outcome between runs:\n\n");
+                md.append("| Case | Round | Result | Verdict | Caught | Missed | Allowed found | False alarms |\n");
+                md.append("|---|---|---|---|---|---|---|---|\n");
+                for (CaseScoreDto s : run.getScores()) {
+                    if (!run.getUnstableCases().contains(s.getCaseId())) {
+                        continue;
+                    }
+                    md.append("| ").append(s.getCaseId()).append(" | ").append(s.getRound())
+                            .append(" | ").append(s.isPassed() ? "✅ pass" : "❌ fail")
+                            .append(" | ").append(s.getVerdict() == null ? "—" : s.getVerdict())
+                            .append(" | ").append(list(s.getCaught())).append(" | ").append(list(s.getMissed()))
+                            .append(" | ").append(s.getAllowedFound().size()).append(" | ")
+                            .append(s.getFalseAlarms().size()).append(" |\n");
+                }
+            }
         }
         boolean header = false;
         for (CaseScoreDto s : run.getScores()) {
@@ -45,7 +68,7 @@ public final class EvalReport {
                 md.append("\n## Details\n");
                 header = true;
             }
-            md.append("\n### ").append(s.getCaseId()).append(" (").append(s.getStory()).append(")\n\n");
+            md.append("\n### ").append(s.getCaseId()).append(run.getRounds() > 1 ? " #" + s.getRound() : "").append(" (").append(s.getStory()).append(")\n\n");
             if (s.getError() != null) {
                 md.append("- Could not run: ").append(s.getError()).append('\n');
                 continue;
@@ -72,6 +95,8 @@ public final class EvalReport {
         root.put("started_at", run.getStartedAt().toString());
         root.put("engine", run.getEngine());
         root.put("summary", run.getSummary());
+        root.put("rounds", run.getRounds());
+        strings(root.putArray("unstable"), run.getUnstableCases());
         ObjectNode totals = root.putObject("totals");
         totals.put("cases", run.getScores().size());
         totals.put("passed", run.getPassed());
@@ -81,10 +106,12 @@ public final class EvalReport {
         totals.put("false_alarms", run.getFalseAlarms());
         totals.put("unverified", run.getUnverified());
         totals.put("errors", run.getErrors());
+        totals.put("passed_every_round", run.getStablePasses());
         ArrayNode cases = root.putArray("cases");
         for (CaseScoreDto s : run.getScores()) {
             ObjectNode c = cases.addObject();
             c.put("id", s.getCaseId());
+            c.put("round", s.getRound());
             c.put("story", s.getStory());
             c.put("passed", s.isPassed());
             c.put("verdict", s.getVerdict());

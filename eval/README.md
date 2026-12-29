@@ -3,7 +3,7 @@
 Runs the real drift check over every demo scenario and scores what GateMarshal says. Nothing is
 posted to GitHub or Jira.
 
-[`cases.json`](cases.json) has 26 cases: every sprint 6–8 story branch plus the `--fix` branches.
+[`cases.json`](cases.json) has 28 cases: every sprint 6–8 story branch, the `--fix` branches, and the sprint 8 demo tests PAY-13 (S02) and REF-12 (S04), pinned to the commits of their PRs.
 Each case gives:
 
 - the branch and the commit it is compared with (a fixed SHA: the branches are stacked);
@@ -33,10 +33,18 @@ cd F:\Hackathon\gatemarshal\backend
 $env:GATEMARSHAL_EVAL="1"; .\mvnw -q test -Dtest=DriftEvalLiveTests
 ```
 
-To run only some cases, also set `$env:GATEMARSHAL_EVAL_CASES="PAY-9,CHK-14"`. Remove both
-variables afterwards (`Remove-Item Env:GATEMARSHAL_EVAL, Env:GATEMARSHAL_EVAL_CASES`).
+To run only some cases, also set `$env:GATEMARSHAL_EVAL_CASES="PAY-9,CHK-14"`.
 
-All 26 cases take about 10–15 minutes (one Claude call each, about 25 s). The report goes to
+Claude can answer the same PR differently from one run to the next (T43). To see which cases do,
+set `$env:GATEMARSHAL_EVAL_ROUNDS="3"`: each case then runs three times in a row. The report adds a
+**Stability** section, and the score line ends with how many cases passed every time and which were
+unstable (a different verdict, different drifts caught, or a different number of other findings).
+The demo is only safe on cases that pass every time.
+
+Remove the variables afterwards
+(`Remove-Item Env:GATEMARSHAL_EVAL, Env:GATEMARSHAL_EVAL_CASES, Env:GATEMARSHAL_EVAL_ROUNDS`).
+
+All 28 cases take about 12–15 minutes (one Claude call each, about 25 s); three rounds take about 40. The report goes to
 `eval/results/<UTC time>.md`, with a `.json` next to it for comparing runs. The last line of
 the log is the score, e.g.
 `Eval done: 24/26 cases passed · verdicts 25/26 · drifts caught 9/9 · false alarms 2 · unverified 0`.

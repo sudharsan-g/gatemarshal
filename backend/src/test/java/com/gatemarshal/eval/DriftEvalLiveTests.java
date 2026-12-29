@@ -12,7 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 /**
  * Runs the offline eval (T21) with the real configuration from .env: GitHub App, Jira, ledger
  * and the drift engine (GATEMARSHAL_DRIFT_ENGINE). Only when GATEMARSHAL_EVAL=1; set
- * GATEMARSHAL_EVAL_CASES=PAY-9,CHK-14 to run some cases. Writes eval/results/&lt;time&gt;.md.
+ * GATEMARSHAL_EVAL_CASES=PAY-9,CHK-14 to run some cases and
+ * GATEMARSHAL_EVAL_ROUNDS=3 to run each one three times (T43). Writes eval/results/&lt;time&gt;.md.
  * It reports scores; it never fails on them.
  */
 @EnabledIfEnvironmentVariable(named = "GATEMARSHAL_EVAL", matches = "1")
@@ -27,7 +28,8 @@ class DriftEvalLiveTests {
         String only = System.getenv().getOrDefault("GATEMARSHAL_EVAL_CASES", "");
         Set<String> ids = Arrays.stream(only.split(",")).map(String::strip).filter(s -> !s.isEmpty())
                 .collect(Collectors.toSet());
-        EvalRunDto run = runner.run(EvalRunner.defaultCasesFile(), ids);
+        int rounds = Integer.parseInt(System.getenv().getOrDefault("GATEMARSHAL_EVAL_ROUNDS", "1").strip());
+        EvalRunDto run = runner.run(EvalRunner.defaultCasesFile(), ids, rounds);
         System.out.println("EVAL " + run.getSummary());
     }
 }

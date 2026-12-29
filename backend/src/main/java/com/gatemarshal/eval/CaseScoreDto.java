@@ -8,9 +8,11 @@ import lombok.Value;
 
 /** How one case went. */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class CaseScoreDto {
     String caseId;
+    /** Which run of the case this is, from 1, when the eval repeats each case (T43). */
+    int round;
     String story;
     /** The verdict after the guardrail; null when the check failed to run. */
     String verdict;

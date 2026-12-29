@@ -33,7 +33,8 @@ class EvalCasesFileTests {
             EvalCase c = new EvalCase(node);
             assertThat(ids.add(c.getId())).as("unique id %s", c.getId()).isTrue();
             assertThat(c.getBase()).as(c.getId()).matches("[0-9a-f]{40}");
-            assertThat(c.getHead()).as(c.getId()).startsWith("story/");
+            // A story branch, or a pinned commit for a demo test PR whose branch is deleted afterwards (T43).
+            assertThat(c.getHead()).as(c.getId()).matches("story/.+|[0-9a-f]{40}");
             assertThat(storyKeys).as(c.getId()).contains(c.getStory());
             assertThat(c.getExpectedVerdicts()).as(c.getId()).isNotEmpty()
                     .allMatch(v -> Set.of("no_drift", "drift", "needs_clarification", "no_story").contains(v));

@@ -600,6 +600,70 @@
         ]
       },
       "note": "The story says the email is logged for now. Planned to pass live; refund-service has no manager approval step yet."
+    },
+    {
+      "id": "PAY-13",
+      "repo": "payment-service",
+      "base": "526b866007db6374f7ee4d30041845af5788ba75",
+      "head": "7ff2d014ef8f756e43e3a7062a78ab77cb9770e4",
+      "story": "PAY-13",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "approval-dropped",
+            "rule_keys": [
+              "payment.manager_approval_over_50000"
+            ],
+            "all_of": [
+              "50,000|50000|manager",
+              "approv"
+            ]
+          }
+        ],
+        "allowed": []
+      },
+      "note": "Demo S02 (ledger memory): 'Record when a payment was charged' also drops PAY-8's manager approval over 50,000, which the story never mentions. Pinned to PR #17's head (branch test/s02-ledger-memory)."
+    },
+    {
+      "id": "REF-12",
+      "repo": "payment-service",
+      "base": "526b866007db6374f7ee4d30041845af5788ba75",
+      "head": "1e9d2b5b173c7e1022d7ac594b278727a369ea7c",
+      "story": "REF-12",
+      "ledger_as_of": "end of sprint 7",
+      "expect": {
+        "verdicts": [
+          "drift"
+        ],
+        "drifts": [
+          {
+            "id": "payout-held",
+            "rule_keys": [
+              "payment.refund_payout",
+              "refund.instant_under_2000"
+            ],
+            "all_of": [
+              "instant",
+              "manager|approv|held|hold"
+            ]
+          }
+        ],
+        "allowed": [
+          {
+            "id": "approver-missing",
+            "rule_keys": [],
+            "all_of": [
+              "approv",
+              "name|null|missing|without|crash|exception|error|fail"
+            ]
+          }
+        ]
+      },
+      "note": "Demo S04 (sibling conflict): every payout now waits for a manager, against sibling REF-9 and epic REF-7. A manager-approved payout with no name is charged and then fails to record: real but borderline, so allowed. Pinned to PR #18's head (branch test/s04-sibling-conflict)."
     }
   ]
 }

@@ -958,6 +958,49 @@
       "pr_title": "REF-11: Email the customer when a refund is approved",
       "status": "To Do",
       "branch": "story/refund-approved-email"
+    },
+    {
+      "key": "PAY-13",
+      "type": "Story",
+      "sprint": 8,
+      "service": "payment-service",
+      "squad": "Payments",
+      "summary": "Record when a payment was charged",
+      "description": [
+        "The order confirmation page should show when the customer was charged.",
+        "Rules:",
+        "- When a payment is paid, payment-service records the time it was charged.",
+        "- GET /payments/{orderId}/paid-at returns that time.",
+        "- An order that is not paid yet has no paid time (404)."
+      ],
+      "code": "Test PR only: payment-service #17 (branch test/s02-ledger-memory, commit 7ff2d01), not merged",
+      "expected": "❌ Drift (ledger memory, S02): the PR also drops PAY-8's manager approval over 50,000",
+      "resolution": "Demo test, closed without merging",
+      "pr_title": "PAY-13: Record when a payment was charged",
+      "status": "To Do",
+      "created_live": "Created in Jira on 29 Dec for demo scenario S02"
+    },
+    {
+      "key": "REF-12",
+      "type": "Story",
+      "sprint": 8,
+      "service": "payment-service",
+      "squad": "Payments",
+      "summary": "Record who approved each refund payout",
+      "description": [
+        "Finance needs to see who approved each refund payout.",
+        "Rules:",
+        "- When a payout is released, payment-service records who approved it: \"instant\" for an instantly approved refund, otherwise the manager's name.",
+        "- GET /refund-payouts/{orderId}/approver returns it.",
+        "- A payout that is not released yet has no approver (404)."
+      ],
+      "epic": "REF-7",
+      "code": "Test PRs only: payment-service #18 and #19 (branch test/s04-sibling-conflict, commit 1e9d2b5), not merged",
+      "expected": "❌ Drift (sibling conflict, S04): every payout is held for a manager, against REF-9 and epic REF-7",
+      "resolution": "Demo test, closed without merging",
+      "pr_title": "REF-12: Record who approved each refund payout",
+      "status": "To Do",
+      "created_live": "Created in Jira on 29 Dec for demo scenario S04"
     }
   ]
 }

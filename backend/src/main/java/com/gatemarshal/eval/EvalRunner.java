@@ -75,6 +75,15 @@ public class EvalRunner {
      * @return the run, with the report paths logged
      */
     public EvalRunDto run(Path casesFile, Set<String> only) {
+        return run(casesFile, only, 1);
+    }
+
+    /**
+     * Runs each case {@code rounds} times in a row, so answers that change from run to run show up
+     * as unstable cases (T43).
+     */
+    public EvalRunDto run(Path casesFile, Set<String> only, int rounds) {
+        int times = Math.max(1, rounds);
         JsonNode doc;
         try {
             doc = JSON.readTree(Files.readString(casesFile));
@@ -85,25 +94,29 @@ public class EvalRunner {
         List<String> mergeOrder = new ArrayList<>();
         doc.path("merge_order").forEach(k -> mergeOrder.add(k.asString()));
 
-        EvalRunDto.EvalRunDtoBuilder run = EvalRunDto.builder().startedAt(Instant.now()).engine(checker.getDescription());
+        EvalRunDto.EvalRunDtoBuilder run = EvalRunDto.builder().startedAt(Instant.now()).engine(checker.getDescription())
+                .rounds(times);
         for (JsonNode node : doc.path("cases")) {
             EvalCase c = new EvalCase(node);
             if (!only.isEmpty() && !only.contains(c.getId())) {
                 continue;
             }
-            long started = System.currentTimeMillis();
-            CaseScoreDto score;
-            try {
-                score = runCase(owner, c, mergeOrder, started);
-            } catch (RuntimeException e) {
-                log.error("Eval {}: could not run", c.getId(), e);
-                score = EvalScorer.failed(c, e.getClass().getSimpleName() + ": " + e.getMessage(),
-                        System.currentTimeMillis() - started);
+            for (int round = 1; round <= times; round++) {
+                long started = System.currentTimeMillis();
+                CaseScoreDto score;
+                try {
+                    score = runCase(owner, c, mergeOrder, started);
+                } catch (RuntimeException e) {
+                    log.error("Eval {}: could not run", c.getId(), e);
+                    score = EvalScorer.failed(c, e.getClass().getSimpleName() + ": " + e.getMessage(),
+                            System.currentTimeMillis() - started);
+                }
+                score = score.toBuilder().round(round).build();
+                log.info("Eval {}{}: {} (verdict {}, caught {}, missed {}, false alarms {})", c.getId(),
+                        times == 1 ? "" : " round " + round, score.isPassed() ? "pass" : "FAIL", score.getVerdict(),
+                        score.getCaught(), score.getMissed(), score.getFalseAlarms());
+                run.score(score);
             }
-            log.info("Eval {}: {} (verdict {}, caught {}, missed {}, false alarms {})", c.getId(),
-                    score.isPassed() ? "pass" : "FAIL", score.getVerdict(), score.getCaught(), score.getMissed(),
-                    score.getFalseAlarms());
-            run.score(score);
         }
         EvalRunDto done = run.build();
         write(casesFile, done);
