@@ -1,0 +1,32 @@
+# One-command start (T45): GateMarshal with its dashboard on http://localhost:8080, and the smee.io
+# relay that brings GitHub's webhooks to it. Settings come from .env (copy .env.example).
+#
+#   docker compose up --build
+#
+# The GitHub App's private key is mounted from GITHUB_PRIVATE_KEY_FILE (a path on this machine,
+# default ./gatemarshal.private-key.pem). The audit log stays in the gatemarshal-audit volume.
+services:
+  gatemarshal:
+    build: .
+    env_file: .env
+    environment:
+      GITHUB_PRIVATE_KEY_PATH: /app/github-app.pem
+      PORT: "8080"
+    volumes:
+      - ${GITHUB_PRIVATE_KEY_FILE:-./gatemarshal.private-key.pem}:/app/github-app.pem:ro
+      - gatemarshal-audit:/app/audit
+    ports:
+      - "${GATEMARSHAL_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  webhook-relay:
+    image: node:22-alpine
+    command: ["sh", "-c", "npx --yes smee-client@latest --url \"$$SMEE_URL\" --target http://gatemarshal:8080/api/github/webhook"]
+    env_file: .env
+    depends_on:
+      gatemarshal:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  gatemarshal-audit:

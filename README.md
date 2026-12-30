@@ -29,7 +29,12 @@ prompts/     Claude prompts and JSON output schemas
 
 ## Run locally
 
-Needs Java 17+ and Node 22+.
+**New here?** [docs/setup.md](docs/setup.md) goes from nothing to a checked PR: the GitHub App, the
+ledger repo, Jira, Claude, and a one-command start (`docker compose up --build`, or
+`scripts/start.ps1` on Windows and `scripts/start.sh` elsewhere, which start the backend, dashboard
+and webhook relay together).
+
+Each part on its own needs Java 17+ and Node 22+.
 
 ```bash
 cp .env.example .env    # then fill in values as the setup tasks are done

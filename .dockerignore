@@ -1,0 +1,9 @@
+.git
+.env
+*.pem
+**/node_modules
+**/target
+dashboard/dist
+backend/audit
+eval/results
+scripts/__pycache__
