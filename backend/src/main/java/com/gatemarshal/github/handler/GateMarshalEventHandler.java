@@ -24,4 +24,8 @@ public interface GateMarshalEventHandler {
 
     /** Someone clicked "Re-run" on a GateMarshal check. */
     void onRecheckRequested(CheckRunActionEventDto event);
+    /** A human posted a {@code /gatemarshal ...} command on an issue, e.g. the baseline review (T39). */
+    void onIssueCommand(PullRequestCommentEventDto event);
+    /** The App was installed on these repos: read each service's day-one baseline (T39). */
+    void onRepositoriesInstalled(java.util.List<com.gatemarshal.github.dto.RepoRefDto> repos);
 }

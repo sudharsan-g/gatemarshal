@@ -245,6 +245,47 @@ public class GitHubClient {
         }
     }
 
+    /** The paths of the files at a commit, with their sizes in bytes, for the day-one baseline (T39). */
+    public Map<String, Long> listFiles(RepoRefDto repo, String commit) {
+        URI uri = UriComponentsBuilder.fromUri(path(repo, "git", "trees", commit)).queryParam("recursive", "1").build().toUri();
+        JsonNode tree = JSON.readTree(get(repo, uri, null));
+        if (tree.path("truncated").asBoolean(false)) {
+            log.warn("{}: the file list at {} is truncated by GitHub; the baseline reads what it got", repo.getFullName(), commit);
+        }
+        Map<String, Long> files = new java.util.TreeMap<>();
+        for (JsonNode entry : tree.path("tree")) {
+            if ("blob".equals(text(entry, "type"))) {
+                files.put(text(entry, "path"), entry.path("size").asLong());
+            }
+        }
+        return files;
+    }
+
+    /** The repository's default branch, e.g. "main". */
+    public String getDefaultBranch(RepoRefDto repo) {
+        return text(JSON.readTree(get(repo, path(repo), null)), "default_branch");
+    }
+
+    // ---- issues ----
+
+    /** Opens an issue, e.g. the baseline review (T39). Returns its number and link. */
+    public IssueCommentDto createIssue(RepoRefDto repo, String title, String body) {
+        ObjectNode payload = JSON.createObjectNode().put("title", title).put("body", body);
+        JsonNode issue = JSON.readTree(send(repo, HttpMethod.POST, path(repo, "issues"), payload));
+        return IssueCommentDto.builder().id(issue.path("number").asLong()).body(text(issue, "body"))
+                .htmlUrl(text(issue, "html_url")).build();
+    }
+
+    /** The issue's or PR's link on github.com. */
+    public String getIssueUrl(RepoRefDto repo, int number) {
+        return text(JSON.readTree(get(repo, path(repo, "issues", String.valueOf(number)), null)), "html_url");
+    }
+
+    public void closeIssue(RepoRefDto repo, int number) {
+        send(repo, HttpMethod.PATCH, path(repo, "issues", String.valueOf(number)),
+                JSON.createObjectNode().put("state", "closed").put("state_reason", "completed"));
+    }
+
     // ---- check runs ----
 
     public CheckRunDto createCheckRun(RepoRefDto repo, CheckRunRequestDto request) {

@@ -19,7 +19,9 @@ public enum AuditEventType {
     /** A reviewer dropped a new rule, with a reason. */
     RULE_DROPPED,
     /** A merge was recorded in the ledger, or why it was not. */
-    LEDGER;
+    LEDGER,
+    /** A service's day-one baseline was read into the ledger, or why it was not (T39). */
+    BASELINE;
 
     /** The lower-case name used in the log file and the API, e.g. "approval_refused". */
     @JsonValue

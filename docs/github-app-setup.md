@@ -44,7 +44,8 @@ Go to **GitHub → Settings → Developer settings → GitHub Apps → New GitHu
 | Contents | Read and write | Read service code; write ledger commits to `gatemarshal-ledger` only (see note) |
 | Metadata | Read-only | Required by GitHub |
 
-**Subscribe to events:** Pull request, Issue comment, Check run.
+**Subscribe to events:** Pull request, Issue comment, Check run. GitHub also sends every App its
+`installation` and `installation_repositories` events, which start the day-one baseline (T39).
 
 **Where can this GitHub App be installed?** Only on this account.
 

@@ -151,14 +151,20 @@ public class DriftPrompt {
         return out.toString();
     }
 
-    private static String section(String markdown, String heading, String nextHeading) {
+    /** The text under a "## Heading" of a prompt file, up to the next one given (or the end). Also used by the baseline (T39). */
+    public static String section(String markdown, String heading, String nextHeading) {
         int start = markdown.indexOf("\n" + heading + "\n");
         if (start < 0) {
-            throw new IllegalStateException("drift_check.md has no '" + heading + "' section");
+            throw new IllegalStateException("the prompt has no '" + heading + "' section");
         }
         start += heading.length() + 2;
         int end = nextHeading == null ? markdown.length() : markdown.indexOf("\n" + nextHeading + "\n", start);
         return markdown.substring(start, end < 0 ? markdown.length() : end).strip();
+    }
+
+    /** A file in the prompts directory, with Windows line endings turned into \n. */
+    public static String promptFile(String promptsDir, String name) {
+        return read(resolve(promptsDir).resolve(name)).replace("\r\n", "\n").replace('\r', '\n');
     }
 
     private static Path resolve(String dir) {

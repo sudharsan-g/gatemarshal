@@ -177,6 +177,32 @@ Only the PR's last check counts, so a merge of a commit GateMarshal didn't check
 (the PR reply says so). PRs without a story are not recorded. A redelivered webhook doesn't record
 twice. The files keep the format `scripts/seed_ledger.py` seeded, so the history shows only what changed.
 
+## Day-one baseline
+
+When GateMarshal is installed on a service's repo, the ledger has nothing to check its first PRs
+against. The day-one baseline (T39) fills it: Claude reads the service's code on its default branch
+(Java, SQL and configuration, not tests) and writes down the business rules production follows
+today, contracts with other services in the ledger included. Each rule cites the lines that decide
+it; GateMarshal drops a rule whose quote is not in those lines.
+
+- **When:** the App is installed on a repo, or a repo is added to the installation, and the repo has a
+  `.gatemarshal.yml` (that marks it as a service). A reviewer can also type `/gatemarshal baseline`
+  on any issue in the repo, or on the baseline issue to read the code again. Turn the install trigger
+  off with `GATEMARSHAL_BASELINE_ON_INSTALL=false`.
+- **What it writes:** the service and its rules go in the ledger as *awaiting confirmation*, so drift
+  checks use none of them yet, and GateMarshal opens an issue, "GateMarshal baseline: confirm
+  <service>'s business rules", with each rule, its code link, and what was left out.
+- **Confirming:** a reviewer from `.gatemarshal.yml` decides each rule on that issue with the same
+  commands as on a PR (`/gatemarshal confirm all`, `confirm <key> as <wording>`, `drop <key> <reason>`),
+  one ledger commit each. Drift checks use a rule once it is confirmed. The issue closes when every
+  rule is decided.
+- **Reading again** replaces the rules still waiting and keeps the confirmed ones. A service with
+  merged PRs in the ledger is never read again: its rules change only through checked PRs. That is why
+  the three demo services, whose baseline was seeded by hand for sprint 6, are not read.
+
+It needs Claude (`GATEMARSHAL_DRIFT_ENGINE=claude-code` or `claude`) and a ledger (`LEDGER_REPO`).
+The prompt is `prompts/baseline.md`, the answer's schema `prompts/baseline_schema.json`.
+
 ## When things go wrong
 
 GateMarshal never blocks a merge because of its own trouble (T42):

@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "rules"],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "What the service does for the business, in one sentence."
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "statement", "binds", "file", "start_line", "end_line", "quote"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "<key_prefix>.<snake_case_name>, or contract.<snake_case_name> for an API between services."
+          },
+          "statement": {
+            "type": "string",
+            "description": "The rule in plain business words, with the exact values."
+          },
+          "binds": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Every service the rule binds, this one first; other services only from the list given."
+          },
+          "file": { "type": "string", "description": "Path of the file that decides it, as given." },
+          "start_line": { "type": "integer" },
+          "end_line": { "type": "integer" },
+          "quote": {
+            "type": "string",
+            "description": "One line copied exactly from the cited range, without its line number."
+          }
+        }
+      }
+    }
+  }
+}

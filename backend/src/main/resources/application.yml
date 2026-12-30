@@ -64,6 +64,12 @@ gatemarshal:
     api-token: ${JIRA_API_TOKEN:}
     # Jira's field that holds an issue's sprints; customfield_10020 on most Jira Cloud sites.
     sprint-field: ${JIRA_SPRINT_FIELD:customfield_10020}
+  baseline:
+    # Day-one baseline (T39): when the App is installed on a repo with a .gatemarshal.yml, Claude
+    # reads its code and the rules go in the ledger awaiting the tech lead's confirmation on an issue.
+    on-install: ${GATEMARSHAL_BASELINE_ON_INSTALL:true}
+    # Reading a whole service is the hardest read GateMarshal asks of Claude.
+    effort: ${GATEMARSHAL_BASELINE_EFFORT:high}
   ledger:
     # owner/name of the ledger repo; its ledger.json lists the current rules (T17 reads them).
     repo: ${LEDGER_REPO:}

@@ -68,18 +68,31 @@ public final class RuleReview {
                 story = s;
             }
         }
-        if (story == null) {
+        // Or the baseline issue of a service read on day one (T39): its rules have no story.
+        JsonNode baselineOf = null;
+        for (JsonNode s : index.path("services")) {
+            if (story == null && req.getPullRequestUrl().equals(text(s.path("baseline"), "issue_url"))) {
+                baselineOf = s;
+            }
+        }
+        if (story == null && baselineOf == null) {
             return problem("This PR isn't in the ledger, so it has no rules to confirm. GateMarshal records a PR when it "
                     + "merges into main after a drift check.");
         }
-        String storyKey = text(story, "key");
+        String storyKey = story == null ? null : text(story, "key");
+        String baselineService = baselineOf == null ? null : text(baselineOf, "name");
+        String owner = story != null ? storyKey : baselineService + "'s baseline";
+        java.util.function.Predicate<JsonNode> owns = story != null
+                ? r -> storyKey.equals(text(r, "story_key"))
+                : r -> BaselineUpdate.SOURCE.equals(text(r, "source")) && text(r, "story_key") == null
+                        && baselineService.equals(text(r, "service"));
         List<String> waiting = new ArrayList<>();
         for (JsonNode rule : rules) {
-            if (RuleMatcher.AWAITING.equals(text(rule, "status")) && storyKey.equals(text(rule, "story_key"))) {
+            if (RuleMatcher.AWAITING.equals(text(rule, "status")) && owns.test(rule)) {
                 waiting.add(text(rule, "key"));
             }
         }
-        String waitingList = waiting.isEmpty() ? "No rules from " + storyKey + " are waiting for confirmation."
+        String waitingList = waiting.isEmpty() ? "No rules from " + owner + " are waiting for confirmation."
                 : "Waiting for confirmation: " + waiting.stream().map(k -> "`" + k + "`").collect(Collectors.joining(", ")) + ".";
 
         List<String> targets = new ArrayList<>(req.isAllRules() ? waiting : req.getRuleKeys());
@@ -95,8 +108,10 @@ public final class RuleReview {
             if (!RuleMatcher.AWAITING.equals(text(rule, "status"))) {
                 return problem("`" + key + "` isn't waiting for confirmation: it is " + text(rule, "status").replace('_', ' ') + ".");
             }
-            if (!storyKey.equals(text(rule, "story_key"))) {
-                return problem("`" + key + "` came from " + text(rule, "story_key") + "; confirm or drop it on that story's PR.");
+            if (!owns.test(rule)) {
+                return problem("`" + key + "` came from " + (text(rule, "story_key") != null ? text(rule, "story_key")
+                        + "; confirm or drop it on that story's PR." : text(rule, "service")
+                        + "'s baseline; confirm or drop it on that service's baseline issue."));
             }
         }
         if (req.getStatement() != null && (targets.size() != 1 || req.getStatement().isBlank())) {
@@ -111,7 +126,7 @@ public final class RuleReview {
             String status = req.isDrop() ? DROPPED : RuleMatcher.CURRENT;
             ObjectNode entry = null;
             for (JsonNode t : rule.path("timeline")) {
-                if (storyKey.equals(text(t, "story_key")) && RuleMatcher.AWAITING.equals(text(t, "status"))) {
+                if (java.util.Objects.equals(storyKey, text(t, "story_key")) && RuleMatcher.AWAITING.equals(text(t, "status"))) {
                     entry = (ObjectNode) t;
                 }
             }
@@ -141,9 +156,11 @@ public final class RuleReview {
                 services.add(s.asString());
             }
         }
-        String storyNode = text(story, "node");
-        change.file(storyNode, LedgerRenderer.story(index, story,
-                LedgerRenderer.storyTextOf(currentFile.apply(storyNode).orElse(null))));
+        if (story != null) {
+            String storyNode = text(story, "node");
+            change.file(storyNode, LedgerRenderer.story(index, story,
+                    LedgerRenderer.storyTextOf(currentFile.apply(storyNode).orElse(null))));
+        }
         for (String name : services) {
             for (JsonNode s : index.path("services")) {
                 if (name.equals(text(s, "name"))) {
@@ -154,8 +171,16 @@ public final class RuleReview {
         }
         change.file("ledger.json", PythonJson.write(index));
         String what = targets.size() == 1 ? "rule " + targets.get(0) : targets.size() + " rules";
-        return Outcome.builder().change(change.message(storyKey + ": " + what + (req.isDrop() ? " dropped" : " confirmed")
+        return Outcome.builder().change(change.message(owner + ": " + what + (req.isDrop() ? " dropped" : " confirmed")
                 + " by @" + req.getBy() + (req.getStatement() != null ? " (reworded)" : "")).build()).build();
+    }
+
+    /** How many rules from the merged PR or baseline issue at this link are still waiting for confirmation. */
+    public static int waitingOn(String ledgerJson, String url) {
+        Request probe = Request.builder().pullRequestUrl(url).allRules(true).by("-").on(LocalDate.EPOCH).build();
+        Outcome outcome = apply(ledgerJson, probe, path -> Optional.empty());
+        return outcome.getChange() == null ? 0 : outcome.getChange().getFiles().keySet().stream()
+                .filter(f -> f.startsWith("rules/")).mapToInt(f -> 1).sum();
     }
 
     private static Outcome problem(String text) {

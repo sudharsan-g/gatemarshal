@@ -75,4 +75,9 @@ class AcceptCommandTests {
         assertThat(reject.getKind()).isEqualTo(AcceptCommand.Kind.UNKNOWN);
         assertThat(reject.getWord()).isEqualTo("reject");
     }
+
+    @Test
+    void baselineIsACommand() {
+        assertThat(AcceptCommand.parse("/gatemarshal baseline").getKind()).isEqualTo(AcceptCommand.Kind.BASELINE);
+    }
 }

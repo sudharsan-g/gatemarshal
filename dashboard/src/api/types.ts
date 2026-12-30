@@ -158,7 +158,7 @@ export type AskAnswer = {
 // Audit log (backend audit/AuditEventDto.java, CheckRunRecordDto.java), T41.
 
 export type AuditEventType =
-  | 'check' | 'check_failed' | 'rerun' | 'accept' | 'approval_refused' | 'rule_confirmed' | 'rule_dropped' | 'ledger'
+  | 'check' | 'check_failed' | 'rerun' | 'accept' | 'approval_refused' | 'rule_confirmed' | 'rule_dropped' | 'ledger' | 'baseline'
 
 export type AuditEvent = {
   at: string

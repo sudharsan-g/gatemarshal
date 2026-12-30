@@ -1,0 +1,10 @@
+{
+  "action": "added",
+  "installation": { "id": 99887766 },
+  "repository_selection": "selected",
+  "repositories_added": [
+    { "id": 5, "name": "inventory-service", "full_name": "sudharsan-g/inventory-service", "private": false }
+  ],
+  "repositories_removed": [],
+  "sender": { "login": "tech-lead", "type": "User" }
+}

@@ -16,7 +16,7 @@ import lombok.Value;
 @Builder
 public class AcceptCommand {
 
-    public enum Kind { ACCEPT, CONFIRM, DROP, HELP, UNKNOWN }
+    public enum Kind { ACCEPT, CONFIRM, DROP, BASELINE, HELP, UNKNOWN }
 
     public static final String PREFIX = "/gatemarshal";
 
@@ -55,6 +55,8 @@ public class AcceptCommand {
         switch (word.toLowerCase(Locale.ROOT)) {
             case "help":
                 return AcceptCommand.builder().kind(Kind.HELP).word(word).reason("").build();
+            case "baseline":
+                return AcceptCommand.builder().kind(Kind.BASELINE).word(word).reason("").build();
             case "accept":
                 Matcher m = NUMBER_THEN_REASON.matcher(args);
                 if (m.matches()) {
@@ -131,6 +133,16 @@ public class AcceptCommand {
                 + "- `/gatemarshal confirm <rule key>` (or `confirm all`): confirm a rule new to the ledger; each new rule needs a confirm or drop before the merge\n"
                 + "- `/gatemarshal confirm <rule key> as <rule in your words>`: confirm a rule, reworded\n"
                 + "- `/gatemarshal drop <rule key> <reason>`: drop a rule GateMarshal got wrong\n"
+                + "- `/gatemarshal help`: show this list";
+    }
+
+    /** The commands on a baseline issue (T39). */
+    public static String baselineUsage() {
+        return "- `/gatemarshal confirm all`: confirm every rule still waiting\n"
+                + "- `/gatemarshal confirm <rule key>`: confirm one rule (or several, separated by spaces)\n"
+                + "- `/gatemarshal confirm <rule key> as <rule in your words>`: confirm a rule, reworded\n"
+                + "- `/gatemarshal drop <rule key> <reason>`: drop a rule GateMarshal got wrong\n"
+                + "- `/gatemarshal baseline`: read the code again; rules still waiting are replaced, confirmed ones are kept\n"
                 + "- `/gatemarshal help`: show this list";
     }
 }

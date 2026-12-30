@@ -75,6 +75,13 @@ public class WebhookEventMapper {
                 .build();
     }
 
+    /** The repos an installation event added, ready to act on with the installation's token (T39). */
+    public java.util.List<RepoRefDto> toInstalledRepos(WebhookPayload payload) {
+        return payload.getInstalledRepositories().stream().map(full -> RepoRefDto.builder()
+                .owner(full.substring(0, full.indexOf('/'))).name(full.substring(full.indexOf('/') + 1))
+                .installationId(payload.getInstallationId()).build()).toList();
+    }
+
     private RepoRefDto toRepo(WebhookPayload payload) {
         return RepoRefDto.builder()
                 .owner(payload.getRepoOwner())

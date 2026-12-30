@@ -24,16 +24,16 @@ public final class LedgerRenderer {
         body.add("");
         if (RuleReview.DROPPED.equals(text(rule, "status"))) {
             JsonNode dropped = rule.path("dropped");
-            body.add("**Dropped** (from [[" + text(rule, "story_key") + "]]) by " + text(dropped, "by") + " on "
+            body.add("**Dropped** (from " + origin(rule) + ") by " + text(dropped, "by") + " on "
                     + text(dropped, "on") + ": \"" + text(dropped, "reason") + "\". As extracted: " + text(rule, "statement"));
         } else if ("removed".equals(text(rule, "status"))) {
-            body.add("**Removed** (by [[" + text(rule, "story_key") + "]]). Last rule: " + text(rule, "statement"));
+            body.add("**Removed** (by " + origin(rule) + "). Last rule: " + text(rule, "statement"));
         } else if (RuleMatcher.AWAITING.equals(text(rule, "status"))) {
-            body.add("**Awaiting confirmation** (from [[" + text(rule, "story_key") + "]]): " + text(rule, "statement"));
+            body.add("**Awaiting confirmation** (from " + origin(rule) + "): " + text(rule, "statement"));
             body.add("");
             body.add("New to the ledger: drift checks use it once a tech lead confirms it.");
         } else {
-            body.add("**Current rule** (" + text(rule, "status") + ", from [[" + text(rule, "story_key") + "]]): "
+            body.add("**Current rule** (" + text(rule, "status") + ", from " + origin(rule) + "): "
                     + text(rule, "statement"));
         }
         body.add("");
@@ -49,9 +49,9 @@ public final class LedgerRenderer {
             body.add("- Code: [`" + text(code, "file") + "` lines " + code.path("start_line").asInt() + "-"
                     + code.path("end_line").asInt() + "](" + text(code, "url") + ")");
         }
-        body.add("- Recorded from: " + ("baseline".equals(text(rule, "source"))
-                ? "the baseline read at sprint " + index.path("baseline").path("sprint").asInt()
-                : "a merged PR checked by GateMarshal"));
+        body.add("- Recorded from: " + (!"baseline".equals(text(rule, "source")) ? "a merged PR checked by GateMarshal"
+                : baselineDate(rule) != null ? "the day-one baseline, read from the code on " + baselineDate(rule)
+                : "the baseline read at sprint " + index.path("baseline").path("sprint").asInt()));
         JsonNode confirmed = rule.path("confirmed");
         if (confirmed.isObject()) {
             body.add("- Confirmed by " + text(confirmed, "by") + " on " + text(confirmed, "on")
@@ -67,8 +67,10 @@ public final class LedgerRenderer {
         body.add("## Timeline");
         body.add("");
         for (JsonNode t : rule.path("timeline")) {
-            body.add("- Sprint " + sprintOf(index, text(t, "story_key")) + ", [[" + text(t, "story_key") + "]] ("
-                    + text(t, "status") + "): " + text(t, "statement"));
+            body.add(text(t, "story_key") == null
+                    ? "- Baseline, read on " + text(t, "baseline") + " (" + text(t, "status") + "): " + text(t, "statement")
+                    : "- Sprint " + sprintOf(index, text(t, "story_key")) + ", [[" + text(t, "story_key") + "]] ("
+                            + text(t, "status") + "): " + text(t, "statement"));
         }
         JsonNode accepted = rule.path("accepted_drift");
         if (accepted.isObject()) {
@@ -88,8 +90,12 @@ public final class LedgerRenderer {
         body.add("");
         body.add(nullToEmpty(text(service, "summary")));
         body.add("");
-        body.add("- Squad: " + text(service, "squad") + " · Tech lead: " + text(service, "tech_lead"));
-        body.add("- Baseline: " + text(index.path("baseline"), "note"));
+        body.add("- Squad: " + orNotSet(text(service, "squad")) + " · Tech lead: " + orNotSet(text(service, "tech_lead")));
+        JsonNode own = service.path("baseline");
+        body.add("- Baseline: " + (own.isObject()
+                ? "read from the code on " + text(own, "read_on") + " at `" + shortSha(text(own, "commit")) + "` (" + own.path("files_read")
+                        .asInt() + " files); its rules are confirmed or dropped on [the baseline issue](" + text(own, "issue_url") + ")"
+                : text(index.path("baseline"), "note")));
         body.add("- Ledger built from main at `" + shortSha(text(service, "head")) + "`");
         body.add("");
         body.add("## Current rules");
@@ -224,7 +230,7 @@ public final class LedgerRenderer {
 
     static JsonNode find(JsonNode array, String key) {
         for (JsonNode item : array) {
-            if (key.equals(text(item, "key"))) {
+            if (key != null && key.equals(text(item, "key"))) {
                 return item;
             }
         }
@@ -254,6 +260,36 @@ public final class LedgerRenderer {
 
     private static String shortSha(String sha) {
         return sha == null ? "?" : sha.substring(0, Math.min(7, sha.length()));
+    }
+
+    /** The service of that name in the ledger's services, or null. */
+    static JsonNode findService(JsonNode services, String name) {
+        for (JsonNode s : services) {
+            if (name != null && name.equals(text(s, "name"))) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** "[[PAY-7]]", or the day-one baseline for a rule read from the code (T39). */
+    private static String origin(JsonNode rule) {
+        String story = text(rule, "story_key");
+        return story != null ? "[[" + story + "]]" : "the baseline read on " + baselineDate(rule);
+    }
+
+    /** The day a day-one baseline read this rule, or null for a rule from a story. */
+    private static String baselineDate(JsonNode rule) {
+        for (JsonNode t : rule.path("timeline")) {
+            if (text(t, "baseline") != null) {
+                return text(t, "baseline");
+            }
+        }
+        return null;
+    }
+
+    private static String orNotSet(String s) {
+        return s == null || s.isBlank() ? "not set" : s;
     }
 
     private static String nullToEmpty(String s) {

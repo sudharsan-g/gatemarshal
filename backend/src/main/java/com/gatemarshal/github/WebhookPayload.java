@@ -111,6 +111,24 @@ public class WebhookPayload {
         return text(pullRequest().path("user"), "type");
     }
 
+    // ---- installation, installation_repositories ----
+
+    /**
+     * The repositories an installation event adds: all of them for {@code installation.created},
+     * the new ones for {@code installation_repositories.added}. Full names, e.g. "acme/payment-service".
+     */
+    public java.util.List<String> getInstalledRepositories() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        JsonNode list = root.has("repositories_added") ? root.path("repositories_added") : root.path("repositories");
+        for (JsonNode r : list) {
+            String name = text(r, "full_name");
+            if (name != null) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
     // ---- issue_comment ----
 
     /** Number of the issue or PR the comment is on. */

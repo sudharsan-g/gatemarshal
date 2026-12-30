@@ -10,6 +10,7 @@ export const AUDIT_TYPES: Record<AuditEventType, { label: string; icon: string; 
   rule_confirmed: { label: 'Rule confirmed', icon: '✓', tone: 'good' },
   rule_dropped: { label: 'Rule dropped', icon: '−', tone: 'muted' },
   ledger: { label: 'Ledger', icon: '▤', tone: 'muted' },
+  baseline: { label: 'Baseline', icon: '▦', tone: 'muted' },
 }
 
 export function formatTime(iso: string | null | undefined) {

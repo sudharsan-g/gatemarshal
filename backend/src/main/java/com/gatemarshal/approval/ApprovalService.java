@@ -87,6 +87,11 @@ public class ApprovalService {
             reply(repo, number, "@" + who + ", GateMarshal commands:\n\n" + AcceptCommand.usage());
             return;
         }
+        if (command.getKind() == AcceptCommand.Kind.BASELINE) {
+            reply(repo, number, "@" + who + ", `/gatemarshal baseline` reads a whole service's rules from its code. Type it "
+                    + "on an issue in the service's repo, not on a PR: the PR's own rules are read when it is checked.");
+            return;
+        }
         if (command.getKind() == AcceptCommand.Kind.UNKNOWN) {
             String typed = command.getWord() == null ? "" : " " + command.getWord();
             String extra = "reject".equalsIgnoreCase(command.getWord())

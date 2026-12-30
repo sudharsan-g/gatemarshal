@@ -88,6 +88,32 @@ class WebhookDispatcherTests {
     }
 
     @Test
+    void commandOnAnIssueGoesToTheBaseline() {
+        WebhookRoute route = route("issue_comment", "issue_comment_on_issue.json");
+        assertThat(route.getDescription()).startsWith("command on issue sudharsan-g/payment-service#7");
+        route.getWork().run();
+        verify(handler).onIssueCommand(any());
+        verify(handler, org.mockito.Mockito.never()).onCommand(any());
+    }
+
+    @Test
+    void reposAddedToTheAppGetABaseline() {
+        WebhookRoute route = route("installation_repositories", "installation_repositories_added.json");
+        route.getWork().run();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<java.util.List<com.gatemarshal.github.dto.RepoRefDto>> repos = ArgumentCaptor.forClass(java.util.List.class);
+        verify(handler).onRepositoriesInstalled(repos.capture());
+        assertThat(repos.getValue()).extracting(com.gatemarshal.github.dto.RepoRefDto::getFullName)
+                .containsExactly("sudharsan-g/inventory-service");
+        assertThat(repos.getValue().get(0).getInstallationId()).isEqualTo(99887766L);
+    }
+
+    @Test
+    void reposRemovedFromTheAppAreIgnored() {
+        assertThat(route("installation_repositories", "installation_repositories_removed.json").getWork()).isNull();
+    }
+
+    @Test
     void checkRunButtonIsRouted() {
         route("check_run", "check_run_requested_action.json").getWork().run();
         ArgumentCaptor<CheckRunActionEventDto> captor = ArgumentCaptor.forClass(CheckRunActionEventDto.class);
@@ -125,7 +151,6 @@ class WebhookDispatcherTests {
         "pull_request,  pull_request_labeled.json",
         "issue_comment, issue_comment_command_bot.json",
         "issue_comment, issue_comment_plain.json",
-        "issue_comment, issue_comment_on_issue.json",
         "issue_comment, issue_comment_edited.json",
         "check_run,     check_run_other_app.json",
         "check_run,     check_run_completed.json",

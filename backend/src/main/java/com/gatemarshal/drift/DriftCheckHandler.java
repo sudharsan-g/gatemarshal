@@ -11,6 +11,7 @@ import com.gatemarshal.audit.AuditLog;
 import com.gatemarshal.audit.CheckRunRecordDto;
 import com.gatemarshal.claude.DriftPrompt;
 import com.gatemarshal.approval.ApprovalService;
+import com.gatemarshal.baseline.BaselineService;
 import com.gatemarshal.ledger.LedgerWriter;
 import com.gatemarshal.github.api.GitHubAppJwtFactory;
 import com.gatemarshal.github.api.GitHubClient;
@@ -23,6 +24,7 @@ import com.gatemarshal.github.dto.CheckRunStatus;
 import com.gatemarshal.github.dto.PullRequestCommentEventDto;
 import com.gatemarshal.github.dto.PullRequestDto;
 import com.gatemarshal.github.dto.PullRequestEventDto;
+import com.gatemarshal.github.dto.RepoRefDto;
 import com.gatemarshal.github.handler.GateMarshalEventHandler;
 import com.gatemarshal.story.StoryIdExtractor;
 import com.gatemarshal.story.StoryPolicy;
@@ -61,12 +63,13 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
     private final LedgerWriter ledgerWriter;
     private final AuditLog audit;
     private final DriftPrompt prompt;
+    private final BaselineService baseline;
     private final java.util.concurrent.ConcurrentHashMap<String, Boolean> inFlight = new java.util.concurrent.ConcurrentHashMap<>();
 
     public DriftCheckHandler(GitHubClient github, GitHubAppJwtFactory appCredentials, StoryIdExtractor storyIds,
             StoryPolicy storyPolicy, DriftChecker checker, BaseBranchPolicy baseBranches, TrackerClient tracker,
             ContextBuilder contextBuilder, DriftStateCodec stateCodec, ApprovalService approvals,
-            LedgerWriter ledgerWriter, AuditLog audit, DriftPrompt prompt) {
+            LedgerWriter ledgerWriter, AuditLog audit, DriftPrompt prompt, BaselineService baseline) {
         this.github = github;
         this.appCredentials = appCredentials;
         this.storyIds = storyIds;
@@ -80,6 +83,7 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
         this.ledgerWriter = ledgerWriter;
         this.audit = audit;
         this.prompt = prompt;
+        this.baseline = baseline;
     }
 
     /**
@@ -449,6 +453,26 @@ public class DriftCheckHandler implements GateMarshalEventHandler {
             return;
         }
         approvals.onCommand(e);
+    }
+
+    @Override
+    public void onIssueCommand(PullRequestCommentEventDto e) {
+        log.info("Command on issue {}#{} by {}: {}",
+                e.getRepo().getFullName(), e.getPullRequestNumber(), e.getCommenter().getLogin(), e.getBody());
+        if (!appCredentials.isConfigured()) {
+            log.info("GitHub App not configured: command not handled");
+            return;
+        }
+        baseline.onIssueCommand(e);
+    }
+
+    @Override
+    public void onRepositoriesInstalled(List<RepoRefDto> repos) {
+        if (!appCredentials.isConfigured()) {
+            log.info("GitHub App not configured: no baseline read");
+            return;
+        }
+        baseline.onRepositoriesInstalled(repos);
     }
 
     @Override

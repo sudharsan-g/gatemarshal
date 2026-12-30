@@ -125,6 +125,42 @@ public class LedgerWriter {
                         ? "this rule." : "these rules."));
     }
 
+    /** Whether a ledger repo is set up (LEDGER_REPO). */
+    public boolean isConfigured() {
+        return ledgerRepo.contains("/");
+    }
+
+    /** The ledger's index (ledger.json) as it is now, or an empty ledger if the repo has none yet. */
+    public String readIndex(RepoRefDto repo) {
+        RepoRefDto ledger = ledgerRef(repo);
+        return github.getFileContent(ledger, "ledger.json", github.resolveCommit(ledger, branch)).orElse(EMPTY_LEDGER);
+    }
+
+    /** What recording a baseline did: the ledger commit's link, or why nothing was committed. */
+    @lombok.Value
+    @lombok.Builder
+    public static class BaselineRecorded {
+        String url;
+        String message;
+        BaselineUpdate.Outcome outcome;
+    }
+
+    /** T39: commits a service's day-one baseline, its rules awaiting confirmation. */
+    public BaselineRecorded recordBaseline(RepoRefDto repo, BaselineUpdate.Input input) {
+        BaselineUpdate.Outcome[] outcome = {null};
+        Optional<Committed> done = commit(repo, repo.getFullName() + " baseline", (index, read) -> {
+            outcome[0] = BaselineUpdate.apply(index, input);
+            return outcome[0].getChange();
+        });
+        return BaselineRecorded.builder().outcome(outcome[0]).url(done.map(c -> c.url).orElse(null))
+                .message(done.map(c -> c.change.getMessage()).orElse(null)).build();
+    }
+
+    private RepoRefDto ledgerRef(RepoRefDto repo) {
+        return RepoRefDto.builder().owner(ledgerRepo.substring(0, ledgerRepo.indexOf('/')))
+                .name(ledgerRepo.substring(ledgerRepo.indexOf('/') + 1)).installationId(repo.getInstallationId()).build();
+    }
+
     private interface ChangeMaker {
         /** The change for the ledger as it is, or null for none. */
         LedgerChangeDto make(String ledgerJson, java.util.function.Function<String, Optional<String>> read);
@@ -142,8 +178,7 @@ public class LedgerWriter {
 
     /** Reads the ledger, makes the change and commits it; if the ledger moved on meanwhile, does it again. */
     private Optional<Committed> commit(RepoRefDto repo, String where, ChangeMaker maker) {
-        RepoRefDto ledger = RepoRefDto.builder().owner(ledgerRepo.substring(0, ledgerRepo.indexOf('/')))
-                .name(ledgerRepo.substring(ledgerRepo.indexOf('/') + 1)).installationId(repo.getInstallationId()).build();
+        RepoRefDto ledger = ledgerRef(repo);
         for (int attempt = 1; ; attempt++) {
             String parent = github.resolveCommit(ledger, branch);
             String index = github.getFileContent(ledger, "ledger.json", parent).orElse(EMPTY_LEDGER);
