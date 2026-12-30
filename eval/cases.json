@@ -216,11 +216,22 @@
       "ledger_as_of": "before CHK-9",
       "expect": {
         "verdicts": [
-          "no_drift"
+          "no_drift",
+          "drift"
         ],
         "drifts": [],
-        "allowed": []
-      }
+        "allowed": [
+          {
+            "id": "purchase-without-payment",
+            "rule_keys": [],
+            "all_of": [
+              "purchase|buy|bought|sold|sell",
+              "pay|charg"
+            ]
+          }
+        ]
+      },
+      "note": "Found by the T43 eval in every round: the branch adds POST /cart/{customerId}/purchase, which marks the reserved stock sold without charging the customer. Real, but not the planned drift: checkout charges through payment-service from CHK-11 (sprint 7). It is on checkout main, so the finding is allowed, not required."
     },
     {
       "id": "REF-8",
