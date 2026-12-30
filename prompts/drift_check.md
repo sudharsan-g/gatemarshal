@@ -104,6 +104,9 @@ of each sibling the PR's behaviour reaches. Then look at what the changed code d
   ledger rule says what must happen there, or when the code then moves money, or changes what a
   customer or operations sees, without the step or record the story asks for. Do not report
   general robustness (validation, error messages, retries) the story does not mention.
+- **Storage.** Where data is kept (in memory, in a database, in a cache) and whether it survives a
+  restart are implementation choices, not drift, unless the story says how long the data must be
+  kept or who must still see it later.
 
 **Evidence.** Every match and drift must rest on evidence you can point to:
 

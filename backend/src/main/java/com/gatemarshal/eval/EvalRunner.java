@@ -136,6 +136,7 @@ public class EvalRunner {
                 return EvalScorer.failed(c, "story " + c.getStory() + " not found", System.currentTimeMillis() - started);
             }
             story = found.get();
+            story = asOf(story, notYetMerged(c, mergeOrder));
             if (c.getStoryUpdate() != null) {
                 story = story.toBuilder().description(story.getDescription() + "\n\n" + c.getStoryUpdate()).build();
             }
@@ -167,6 +168,20 @@ public class EvalRunner {
                 path -> fetched.computeIfAbsent(path, p -> github.getFileContent(repo, p, headSha))));
         log.info("Eval {}: {}", c.getId(), guarded.getSummary());
         return EvalScorer.score(c, guarded.getResult(), System.currentTimeMillis() - started);
+    }
+
+    /**
+     * The story as it looked before it merged: siblings merged at or after it are left out of the
+     * epic, as the ledger leaves out their rules (T43). Otherwise a sprint 6 story is judged against
+     * what its sprint 7 siblings built later.
+     */
+    static StoryDto asOf(StoryDto story, Set<String> notYetMerged) {
+        if (notYetMerged.isEmpty() || story.getSiblings() == null) {
+            return story;
+        }
+        return story.toBuilder().clearSiblings()
+                .siblings(story.getSiblings().stream().filter(s -> !notYetMerged.contains(s.getKey())).toList())
+                .build();
     }
 
     /** The stories merged at or after this case's story; "end of sprint 7" means none. */
